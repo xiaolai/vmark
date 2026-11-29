@@ -49,7 +49,7 @@ function stub(label, { exitVar = "", args = '"$*"' } = {}) {
  * A scratch git repo with one commit, a lightweight tag and an annotated tag,
  * plus stub implementations of every command the hook shells out to.
  */
-function scratchRepo() {
+function scratchRepo({ pnpmArgs = '"$*"' } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), "pre-push-hook-"));
   const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim();
   git("init", "-b", "main");
@@ -84,7 +84,7 @@ function scratchRepo() {
   const bin = path.join(dir, "stubbin");
   mkdirSync(bin, { recursive: true });
   writeFileSync(path.join(bin, "cargo"), stub("cargo", { args: '"$1"' }), { mode: 0o755 });
-  writeFileSync(path.join(bin, "pnpm"), stub("pnpm"), { mode: 0o755 });
+  writeFileSync(path.join(bin, "pnpm"), stub("pnpm", { args: pnpmArgs }), { mode: 0o755 });
   writeFileSync(path.join(bin, "gh"), stub("gh"), { mode: 0o755 });
 
   return { dir, bin, commit, annotated, log: path.join(dir, "gate.log") };
@@ -206,6 +206,17 @@ describe(".githooks/pre-push — VMARK_OFFLINE_GATE=1 runs the legacy local gate
     const r = runHook(repo, pushLine("refs/heads/main", repo.commit), { VMARK_OFFLINE_GATE: "1" });
     expect(r.status).toBe(0);
     expect(r.calls).toEqual(EXPECTED);
+  });
+
+  // `pnpm check:all` runs this very suite. An inherited sentinel makes the
+  // inner hook invocations take the offline path, so the gate can never pass
+  // its own tests. The sentinel is the hook's private decision, not the
+  // environment of the project code it checks.
+  it("keeps the offline sentinel out of the commands it runs", () => {
+    const repo = scratchRepo({ pnpmArgs: '"$* env=${VMARK_OFFLINE_GATE:-unset}"' });
+    const r = runHook(repo, pushLine("refs/heads/main", repo.commit), { VMARK_OFFLINE_GATE: "1" });
+    expect(r.status).toBe(0);
+    expect(r.calls).toContain("pnpm check:all env=unset");
   });
 
   it("blocks on the first failing leg and does not run the later ones", () => {
