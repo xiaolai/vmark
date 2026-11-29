@@ -1,5 +1,5 @@
 // WI-AL3.2 — jsdom with the WebKit focus model installed obeys the same focus facts measured in real WebKit: a click focuses nothing, a focused button that becomes disabled falls to the page with a focusout at the end of the next modelled frame (after its animation-frame callbacks) unless re-enabled first, a click elsewhere takes focus to the page with a focusout, focus() on a disabled button does nothing, and removing the focused element fires no focusout; a fact is marked pointer exactly when it clicks, so the in-app WKWebView runner skips only those
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // timer-isolation: intentional real timers — the model is a frame clock built on timers, held to the same facts the real-WebKit runner measures on real time; uninstall clears its pending frame.
 import { useFocusFactHost } from "./focusFactHost";
 import { FOCUS_FACTS, type FocusEngine } from "./focusFacts";
@@ -37,28 +37,46 @@ function nativeFocusFixup(): () => void {
 // active alongside this model, focus would move on jsdom's clock instead of
 // the modelled frame, so these tests pin the suspension in both directions.
 describe("jsdom's own focus fixup", () => {
-  it("is suspended while the model is installed and restored on uninstall", async () => {
+  it("stays through jsdom's rendering tick and moves only on the modelled frame", async () => {
     const internals = jsdomWindowInternals();
     uninstall(); // drop the beforeEach installation
     const native = nativeFocusFixup();
 
-    const button = document.createElement("button");
-    document.body.appendChild(button);
-    button.focus();
+    // Suppress the model's own timer so the wait below crosses jsdom's tick
+    // alone: a disable normally schedules a modelled frame through this observer.
+    class NoopMutationObserver {
+      observe() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("MutationObserver", NoopMutationObserver);
+    try {
+      uninstall = installWebKitFocusModel();
+      expect(internals._requestFocusFixup).not.toBe(native);
 
-    uninstall = installWebKitFocusModel();
-    expect(internals._requestFocusFixup).not.toBe(native);
+      const button = document.createElement("button");
+      document.body.appendChild(button);
+      button.focus();
+      button.disabled = true;
+      expect(document.activeElement).toBe(button);
 
-    // The modelled frame, not jsdom's tick, moves focus off the disabled button.
-    button.disabled = true;
-    await nextFrame();
-    expect(document.activeElement).not.toBe(button);
+      // Several of jsdom's own rendering ticks (1000/60 ms). While suspended
+      // none of them may move focus; without the shim this is where jsdom
+      // blurs the disabled button, before the modelled frame ever runs.
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(document.activeElement).toBe(button);
+
+      // The modelled frame is the only clock that moves it.
+      await nextFrame();
+      expect(document.activeElement).not.toBe(button);
+      button.remove();
+    } finally {
+      vi.unstubAllGlobals();
+    }
 
     uninstall();
     expect(internals._requestFocusFixup).toBe(native);
 
     uninstall = () => undefined; // afterEach: already uninstalled
-    button.remove();
   });
 
   it("moves focus off a disabled button on jsdom's own rendering tick when the model is not installed", async () => {
