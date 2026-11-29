@@ -11,6 +11,12 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-11-30
+
+### Changed
+
+- Updated the test DOM environment to jsdom 31. Tests now follow jsdom's standards-compliant computed style, CSSOM serialization, focus fixup and style loading; there is no user-facing change.
+
 ## [1.0.4] - 2026-11-29
 
 ### Changed
@@ -728,6 +734,7 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
 [Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.4...HEAD
+[1.0.5]: https://github.com/xiaolai/vmark/releases/tag/v1.0.5
 [1.0.4]: https://github.com/xiaolai/vmark/releases/tag/v1.0.4
 [1.0.3]: https://github.com/xiaolai/vmark/releases/tag/v1.0.3
 [1.0.2]: https://github.com/xiaolai/vmark/releases/tag/v1.0.2
