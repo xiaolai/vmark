@@ -19,6 +19,77 @@ const engine: FocusEngine = {
   settle: nextFrame,
 };
 
+/** The real jsdom Window, which Document-impl calls for a focus fixup. */
+function jsdomWindowInternals(): { _requestFocusFixup?: () => void } {
+  const internals = (window as unknown as { _globalObject?: { _requestFocusFixup?: () => void } })._globalObject;
+  if (!internals) throw new Error("test setup: the jsdom Window internals are not reachable");
+  return internals;
+}
+
+/** jsdom's native focus-fixup entry point, failing the test if it is absent. */
+function nativeFocusFixup(): () => void {
+  const fixup = jsdomWindowInternals()._requestFocusFixup;
+  if (typeof fixup !== "function") throw new Error("test setup: jsdom's focus-fixup entry point is missing");
+  return fixup;
+}
+
+// jsdom 31 runs its own focus fixup on a 60fps rendering tick. If it were
+// active alongside this model, focus would move on jsdom's clock instead of
+// the modelled frame, so these tests pin the suspension in both directions.
+describe("jsdom's own focus fixup", () => {
+  it("is suspended while the model is installed and restored on uninstall", async () => {
+    const internals = jsdomWindowInternals();
+    uninstall(); // drop the beforeEach installation
+    const native = nativeFocusFixup();
+
+    const button = document.createElement("button");
+    document.body.appendChild(button);
+    button.focus();
+
+    uninstall = installWebKitFocusModel();
+    expect(internals._requestFocusFixup).not.toBe(native);
+
+    // The modelled frame, not jsdom's tick, moves focus off the disabled button.
+    button.disabled = true;
+    await nextFrame();
+    expect(document.activeElement).not.toBe(button);
+
+    uninstall();
+    expect(internals._requestFocusFixup).toBe(native);
+
+    uninstall = () => undefined; // afterEach: already uninstalled
+    button.remove();
+  });
+
+  it("moves focus off a disabled button on jsdom's own rendering tick when the model is not installed", async () => {
+    uninstall();
+    uninstall = () => undefined;
+    const button = document.createElement("button");
+    document.body.appendChild(button);
+    button.focus();
+    button.disabled = true;
+    expect(document.activeElement).toBe(button);
+
+    // Cross at least one jsdom rendering tick (1000/60 ms).
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.activeElement).not.toBe(button);
+    button.remove();
+  });
+
+  it("refuses to install when jsdom's focus-fixup entry point is missing", () => {
+    const internals = jsdomWindowInternals();
+    uninstall();
+    const native = nativeFocusFixup();
+    delete internals._requestFocusFixup;
+    try {
+      expect(() => installWebKitFocusModel()).toThrow(/focus-fixup entry point/);
+    } finally {
+      internals._requestFocusFixup = native;
+      uninstall = () => undefined; // afterEach: never installed
+    }
+  });
+});
+
 describe(`focus facts (${engine.name})`, () => {
   useFocusFactHost();
   it.each(FOCUS_FACTS)("$name", (fact) => fact.run(engine));

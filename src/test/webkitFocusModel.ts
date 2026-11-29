@@ -97,14 +97,25 @@ export function installWebKitFocusModel(): () => void {
   // is the only clock that moves focus. The vitest `window` is the global
   // proxy; Document-impl calls the real jsdom Window, reachable as
   // `_globalObject`, so that is the object to patch.
+  //
+  // A missing entry point is an ERROR, not a skip: jsdom is pinned to the
+  // major that has it, and a silent no-op would leave jsdom's rendering tick
+  // competing with this model's frame — the very bug this patch prevents.
+  // Failing here makes a jsdom bump that renames the internal fail loudly.
   const internals = (window as unknown as { _globalObject?: { _requestFocusFixup?: () => void } })._globalObject;
   const nativeFocusFixup = internals?._requestFocusFixup;
-  if (internals && typeof nativeFocusFixup === "function") internals._requestFocusFixup = () => {};
+  if (!internals || typeof nativeFocusFixup !== "function") {
+    throw new Error(
+      "webkitFocusModel: jsdom's focus-fixup entry point (Window._requestFocusFixup) was not found — " +
+        "re-check this model against the installed jsdom version",
+    );
+  }
+  internals._requestFocusFixup = () => {};
   clock = installed;
   return () => {
     observer.disconnect();
     if (timer !== null) clearTimeout(timer);
-    if (internals && typeof nativeFocusFixup === "function") internals._requestFocusFixup = nativeFocusFixup;
+    internals._requestFocusFixup = nativeFocusFixup;
     for (const { target, request, cancel } of originals) {
       target.requestAnimationFrame = request;
       target.cancelAnimationFrame = cancel;
