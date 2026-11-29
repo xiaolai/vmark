@@ -14,6 +14,10 @@
  *     the end of that same frame.
  *   - A disable schedules a frame even when nothing asked for one, as a
  *     style change schedules a rendering update in WebKit.
+ *   - jsdom 31 performs the HTML focus fixup itself, on its own 60fps
+ *     rendering update. Two clocks move focus at different moments, so the
+ *     frame under way stops losing focus where this model says it does;
+ *     jsdom's entry point is suspended while the model is installed.
  *   - `mouseClick` is a mouse click on a button: it focuses nothing and takes
  *     focus from whatever held it. A text control is refused, since a real
  *     click on one would focus it.
@@ -88,10 +92,30 @@ export function installWebKitFocusModel(): () => void {
   }
   const observer = new MutationObserver(schedule);
   observer.observe(document, { attributes: true, attributeFilter: ["disabled"], subtree: true });
+  // jsdom 31 models "update the rendering" and runs its own focus fixup on a
+  // 60fps interval. Suspend it for the model's lifetime so the modelled frame
+  // is the only clock that moves focus. The vitest `window` is the global
+  // proxy; Document-impl calls the real jsdom Window, reachable as
+  // `_globalObject`, so that is the object to patch.
+  //
+  // A missing entry point is an ERROR, not a skip: jsdom is pinned to the
+  // major that has it, and a silent no-op would leave jsdom's rendering tick
+  // competing with this model's frame — the very bug this patch prevents.
+  // Failing here makes a jsdom bump that renames the internal fail loudly.
+  const internals = (window as unknown as { _globalObject?: { _requestFocusFixup?: () => void } })._globalObject;
+  const nativeFocusFixup = internals?._requestFocusFixup;
+  if (!internals || typeof nativeFocusFixup !== "function") {
+    throw new Error(
+      "webkitFocusModel: jsdom's focus-fixup entry point (Window._requestFocusFixup) was not found — " +
+        "re-check this model against the installed jsdom version",
+    );
+  }
+  internals._requestFocusFixup = () => {};
   clock = installed;
   return () => {
     observer.disconnect();
     if (timer !== null) clearTimeout(timer);
+    internals._requestFocusFixup = nativeFocusFixup;
     for (const { target, request, cancel } of originals) {
       target.requestAnimationFrame = request;
       target.cancelAnimationFrame = cancel;

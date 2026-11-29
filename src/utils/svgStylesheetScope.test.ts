@@ -10,6 +10,18 @@ import { scopeStylesheet, SVG_STYLE_SCOPE_ATTR, splitSelectorList } from "./svgS
 const KEY = "k1";
 const PREFIX = `:is([${SVG_STYLE_SCOPE_ATTR}="${KEY}"], [${SVG_STYLE_SCOPE_ATTR}="${KEY}"] *)`;
 
+/** The declaration block of the first style rule whose selector contains `needle`. */
+function styleOf(css: string, needle: string): CSSStyleDeclaration {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(css);
+  for (const rule of Array.from(sheet.cssRules)) {
+    if (rule.type === CSSRule.STYLE_RULE && (rule as CSSStyleRule).selectorText.includes(needle)) {
+      return (rule as CSSStyleRule).style;
+    }
+  }
+  throw new Error(`no style rule matching ${needle}`);
+}
+
 /** Every selector of every style rule in `css`, wherever it is nested. */
 function selectorsOf(css: string): string[] {
   const sheet = new CSSStyleSheet();
@@ -57,7 +69,7 @@ describe("scopeStylesheet — every selector is confined to the SVG", () => {
   it("keeps a pseudo-element outside :is(), where it is valid", () => {
     expect(selectorsOf(scopeStylesheet(".a::before, .b:after, ::selection{color:red}", KEY))).toEqual([
       `${PREFIX}:is(.a)::before`,
-      `${PREFIX}:is(.b):after`,
+      `${PREFIX}:is(.b)::after`,
       `${PREFIX}:is(*)::selection`,
     ]);
   });
@@ -103,12 +115,21 @@ describe("scopeStylesheet — keyframes live in their own namespace", () => {
     );
     expect(out).toContain(`@keyframes vmark-${KEY}-dash`);
     expect(out).not.toMatch(/@keyframes dash\b/);
-    expect(out).toContain(`vmark-${KEY}-dash 20s linear infinite`);
-    expect(out).toMatch(new RegExp(`animation-name: vmark-${KEY}-dash, other`));
+    // Read the animations back through CSSOM: the engine's serialization may
+    // keep the shorthand or expand it into longhands (jsdom 31 does the latter),
+    // both are the same animation.
+    const animated = styleOf(out, ".e");
+    expect(animated.animationName).toBe(`vmark-${KEY}-dash`);
+    expect(animated.animationDuration).toBe("20s");
+    expect(animated.animationTimingFunction).toBe("linear");
+    expect(animated.animationIterationCount).toBe("infinite");
+    expect(styleOf(out, ".f").animationName).toBe(`vmark-${KEY}-dash, other`);
   });
 
   it("leaves a reference to a keyframes rule it did not define alone", () => {
-    expect(scopeStylesheet(".e{animation:vm-spin 1s}", KEY)).toContain("animation: vm-spin 1s");
+    const style = styleOf(scopeStylesheet(".e{animation:vm-spin 1s}", KEY), ".e");
+    expect(style.animationName).toBe("vm-spin");
+    expect(style.animationDuration).toBe("1s");
   });
 
   it("drops a keyframes rule whose name is not a plain identifier", () => {
