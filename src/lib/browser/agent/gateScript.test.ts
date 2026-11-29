@@ -2,7 +2,7 @@
 // attribute tier of the widget/password checks. jsdom has no layout, so the
 // rendered-size checks self-disable here (attribute tier) and are exercised in
 // gateScript.webkit.test.ts against real WebKit.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { buildGateSignalsScript } from "./gateScript";
 import type { GateSignals } from "../gates";
 
@@ -11,11 +11,23 @@ function exec(doc: Document): GateSignals {
   return JSON.parse(fn(doc, { href: "https://x.example.com/p" }) as string) as GateSignals;
 }
 
+/**
+ * Build the fixture in the LIVE document. The script calls the global
+ * `getComputedStyle`, and jsdom 31 returns "" for an element owned by a
+ * DOMParser document (no defaultView). In the app the script runs against the
+ * live page document, so the fixture must be one too for the computed-style
+ * tier to be exercised.
+ */
 function parse(html: string, title = ""): Document {
-  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
-  if (title) doc.title = title;
-  return doc;
+  document.body.innerHTML = html;
+  document.title = title;
+  return document;
 }
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  document.title = "";
+});
 
 describe("buildGateSignalsScript", () => {
   it("extracts title, url, and the head of the visible text", () => {

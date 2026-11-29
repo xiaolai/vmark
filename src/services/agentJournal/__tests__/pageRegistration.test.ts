@@ -4,6 +4,23 @@ import { invoke } from "@tauri-apps/api/core";
 
 vi.unmock("@/services/agentJournal/journalTransport");
 
+// sonner injects a <style> element when its module is evaluated. jsdom 31 now
+// processes style blocks asynchronously (HTMLStyleElement fetches @imports and
+// queues the load event via setImmediate), so that unrelated UI dependency
+// would add pending fake timers and fail the "no timer at import" assertion
+// below. This test is about the journal modules' containment, not toasts.
+vi.mock("sonner", () => ({
+  toast: Object.assign(() => "id", {
+    success: () => "id",
+    error: () => "id",
+    warning: () => "id",
+    info: () => "id",
+    message: () => "id",
+    loading: () => "id",
+    dismiss: () => {},
+  }),
+}));
+
 import { acquirePage, noteStalePage, pageLifetime, releasePage, resetPageRegistration } from "../pageRegistration";
 import { INCARNATION, registered, scriptWire } from "./journalWire";
 

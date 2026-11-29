@@ -67,6 +67,10 @@ function makeElement(): HTMLElement {
   el.getBoundingClientRect = () =>
     ({ height: BORDER_BOX, width: 200, top: 0, left: 0, right: 200, bottom: BORDER_BOX, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
   Object.defineProperty(el, "clientHeight", { value: BORDER_BOX, configurable: true });
+  // A callback ref receives an element React has already inserted, so computed
+  // style resolves its padding. jsdom 31 returns "" for a detached element's
+  // computed style; attach it to match what the hook really sees.
+  document.body.appendChild(el);
   return el;
 }
 
@@ -88,6 +92,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  document.body.innerHTML = "";
 });
 
 describe("useObservedHeight", () => {
