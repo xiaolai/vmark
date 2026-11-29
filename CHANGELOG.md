@@ -11,6 +11,15 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-11-29
+
+### Changed
+
+- Updated react-i18next to 18.0.3. A screen now follows a language change even when the component around it does not re-render, and text inserted into a translation is decoded once instead of twice.
+- Updated the Rust file watcher (notify 9.0.0): more reliable recursive watching on macOS and Linux, clearer errors when a watch cannot start, and fewer duplicate rename events. Building from source now needs Rust 1.91.
+- Updated the routine npm dependencies, including i18next, Lucide, React Router, the Tauri CLI, Testing Library's user-event, fast-check, markdownlint, the sidecar's pkg runtime and the website's Vue.
+- Updated the GitHub Actions pins used by CI and the release pipeline.
+
 ## [1.0.3] - 2026-11-25
 
 ### Changed
@@ -718,7 +727,8 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
-[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.3...HEAD
+[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/xiaolai/vmark/releases/tag/v1.0.4
 [1.0.3]: https://github.com/xiaolai/vmark/releases/tag/v1.0.3
 [1.0.2]: https://github.com/xiaolai/vmark/releases/tag/v1.0.2
 [1.0.1]: https://github.com/xiaolai/vmark/releases/tag/v1.0.1
