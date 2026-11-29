@@ -125,7 +125,7 @@ run_full_local_gate() {
   # row). Soft-skips with a warning if the mingw toolchain isn't installed;
   # see scripts/check-cross-target.sh for setup.
   echo "pre-push (offline gate): cross-target compile check…"
-  if ! bash scripts/check-cross-target.sh; then
+  if ! env -u VMARK_OFFLINE_GATE bash scripts/check-cross-target.sh; then
     cat >&2 <<'MSG'
 
 ✖ pre-push blocked: cross-target compile check failed.
@@ -141,7 +141,7 @@ MSG
   # stable bump) rides straight onto main and only trips CI's Linux-only
   # Format check. Run the exact CI command here so main stays fmt-clean.
   echo "pre-push (offline gate): cargo fmt --check…"
-  if ! cargo fmt --manifest-path src-tauri/Cargo.toml --check; then
+  if ! env -u VMARK_OFFLINE_GATE cargo fmt --manifest-path src-tauri/Cargo.toml --check; then
     cat >&2 <<'MSG'
 
 ✖ pre-push blocked: cargo fmt --check found unformatted Rust.
@@ -157,7 +157,7 @@ MSG
   # triage) land on main red. This is the exact command CI's rust-test job
   # runs; main must be clippy-clean.
   echo "pre-push (offline gate): cargo clippy (warnings as errors)…"
-  if ! cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings; then
+  if ! env -u VMARK_OFFLINE_GATE cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings; then
     cat >&2 <<'MSG'
 
 ✖ pre-push blocked: cargo clippy reported warnings (treated as errors).
@@ -169,7 +169,12 @@ MSG
   fi
 
   echo "pre-push (offline gate): running the full quality gate (pnpm check:all)…"
-  if ! pnpm check:all; then
+  # The sentinel is this hook's private decision. `pnpm check:all` runs the
+  # gates suite, including pre-push-hook.test.mjs, which drives this hook in a
+  # scratch repo with the inherited environment: a leaked sentinel makes those
+  # inner invocations take the offline path, so the offline gate could never
+  # pass its own tests. Strip it from every command the gate runs.
+  if ! env -u VMARK_OFFLINE_GATE pnpm check:all; then
     cat >&2 <<'MSG'
 
 ✖ pre-push blocked: `pnpm check:all` failed.
