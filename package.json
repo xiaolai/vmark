@@ -181,7 +181,7 @@
     "mdast-util-find-and-replace": "^3.0.2",
     "mermaid": "^12.3.0",
     "react": "^19.3.1",
-    "react-arborist": "^4.1.2",
+    "react-arborist": "^4.0.1",
     "react-dnd": "^16.0.1",
     "react-dnd-html5-backend": "^16.0.1",
     "react-dom": "^19.3.1",

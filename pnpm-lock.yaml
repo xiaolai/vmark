@@ -302,8 +302,8 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
       react-arborist:
-        specifier: ^4.1.2
-        version: 4.1.2(react-dnd-html5-backend@16.0.1)(react-dnd@16.0.1(@types/node@22.20.5)(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^4.0.1
+        version: 4.0.1(react-dnd-html5-backend@16.0.1)(react-dnd@16.0.1(@types/node@22.20.5)(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-dnd:
         specifier: ^16.0.1
         version: 16.0.1(@types/node@22.20.5)(@types/react@19.3.0)(react@19.3.1)
@@ -8110,8 +8110,8 @@ packages:
     resolution: {integrity: sha512-E2FVgqD2mzJ+ZmMSHLnkOvZ7PiZ4FgMdfVCA3YsJWs9gtyoaKmUMxyVPCXS1yK209/mz3XkdT7kr3OlMWW2Fww==}
     engines: {node: '>=20.0.0'}
 
-  react-arborist@4.1.2:
-    resolution: {integrity: sha512-FxJCZo1MXYFe/ixjMN1Cmmn27XpdrH5gp2oKEmTatR8WTnIvEJ3pFmCzqmKWkYBrErrZS077UCEqw/D4s91O0w==}
+  react-arborist@4.0.1:
+    resolution: {integrity: sha512-rhpgQjVL6SRCOpg9cmaxn08y2Qtc1zrd+eVO4R9IvdRLF9Pz619HLr10NKV5AmC9QkGvM2dRTHglevdugQEHSw==}
     engines: {node: '>=22.12'}
     peerDependencies:
       react: '>= 18'
@@ -18488,7 +18488,7 @@ snapshots:
 
   re2js@2.8.8: {}
 
-  react-arborist@4.1.2(react-dnd-html5-backend@16.0.1)(react-dnd@16.0.1(@types/node@22.20.5)(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  react-arborist@4.0.1(react-dnd-html5-backend@16.0.1)(react-dnd@16.0.1(@types/node@22.20.5)(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@types/react-window': 1.8.8
       react: 19.3.1
