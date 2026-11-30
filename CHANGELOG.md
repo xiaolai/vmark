@@ -11,6 +11,12 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-01
+
+### Changed
+
+- Updated the file explorer's tree component (react-arborist 4) and the drag-and-drop libraries it shares with the editor (react-dnd 16). The tree and the editor now share one drag-and-drop instance, so dragging files after switching workspaces no longer risks the "two HTML5 backends" failure.
+
 ## [1.0.5] - 2026-11-30
 
 ### Changed
@@ -734,6 +740,7 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
 [Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.4...HEAD
+[1.0.6]: https://github.com/xiaolai/vmark/releases/tag/v1.0.6
 [1.0.5]: https://github.com/xiaolai/vmark/releases/tag/v1.0.5
 [1.0.4]: https://github.com/xiaolai/vmark/releases/tag/v1.0.4
 [1.0.3]: https://github.com/xiaolai/vmark/releases/tag/v1.0.3
