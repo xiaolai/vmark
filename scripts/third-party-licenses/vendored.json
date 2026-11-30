@@ -38,11 +38,25 @@
       "file": "format-0.2.2.txt"
     },
     {
-      "name": "react-arborist",
-      "version": "3.16.0",
+      "name": "@react-dnd/invariant",
+      "version": "4.0.2",
       "license": "MIT",
-      "source": "https://github.com/jameskerr/react-arborist/blob/v3.16.0/LICENSE",
-      "file": "react-arborist-3.16.0.txt"
+      "source": "https://github.com/react-dnd/react-dnd/blob/v16.0.0/LICENSE (the package tarball ships no license file and the repo has no v16.0.1 tag; this is the v16 release line that publishes the 4.0.2 packages)",
+      "file": "react-dnd-invariant-4.0.2.txt"
+    },
+    {
+      "name": "@react-dnd/shallowequal",
+      "version": "4.0.2",
+      "license": "MIT",
+      "source": "https://github.com/react-dnd/react-dnd/blob/v16.0.0/LICENSE (the package tarball ships no license file and the repo has no v16.0.1 tag; this is the v16 release line that publishes the 4.0.2 packages)",
+      "file": "react-dnd-shallowequal-4.0.2.txt"
+    },
+    {
+      "name": "react-arborist",
+      "version": "4.0.1",
+      "license": "MIT",
+      "source": "https://github.com/jameskerr/react-arborist/blob/v4.0.1/LICENSE",
+      "file": "react-arborist-4.0.1.txt"
     },
     {
       "name": "remark-math",
