@@ -232,3 +232,147 @@ fn the_fs_plugin_still_reports_a_scope_refusal_as_forbidden_path() {
     let err = tauri_plugin_fs::Error::PathForbidden(std::path::PathBuf::from("/opt/x"));
     assert!(err.to_string().starts_with("forbidden path: "), "{err}");
 }
+
+// -- denied_location: the protected-location list ------------------------------
+//
+// Pure: synthetic paths, nothing touches the disk. The list itself is the
+// shared `src/plugins/shared/mediaSecurityDeniedLocations.json`, which the
+// frontend's media gate reads too.
+
+mod denied_locations {
+    use super::super::{denied_location, parse_denied_locations, DENIED_LOCATIONS_JSON};
+    use std::path::Path;
+
+    #[test]
+    fn credential_directories_are_denied_at_any_depth() {
+        for p in [
+            "/Users/me/.ssh/id_rsa",
+            "/home/me/.aws/credentials",
+            "/Users/me/.config/gcloud/creds.json",
+            "/Users/me/Library/Keychains/login.keychain-db",
+            "/Volumes/backup/Users/me/.gnupg/pubring.kbx",
+            "/Users/me/.SSH/config",
+        ] {
+            assert!(denied_location(Path::new(p)).is_some(), "{p}");
+        }
+    }
+
+    #[test]
+    fn system_roots_are_denied_only_at_the_root() {
+        for p in [
+            "/etc/passwd",
+            "/private/etc/hosts",
+            "/System/Library/x.plist",
+            "/proc/self/environ",
+            "/dev/null",
+        ] {
+            assert!(denied_location(Path::new(p)).is_some(), "{p}");
+        }
+        for p in [
+            "/Users/me/etc/notes.md",
+            "/Users/me/dev/readme.md",
+            "/Users/me/System/a.md",
+        ] {
+            assert_eq!(denied_location(Path::new(p)), None, "{p}");
+        }
+    }
+
+    #[test]
+    fn parent_segments_fold_but_never_climb_above_a_drive() {
+        // Same folding as the renderer's `deniedMediaLocation`: `..` pops a
+        // segment, but `C:/..` is still on C:.
+        assert_eq!(
+            denied_location(Path::new("/Users/me/docs/../.ssh/k.png")).as_deref(),
+            Some(".ssh")
+        );
+        assert_eq!(
+            denied_location(Path::new("/tmp/../etc/passwd")).as_deref(),
+            Some("/etc")
+        );
+        assert_eq!(denied_location(Path::new("/etc/../Users/me/a.png")), None);
+        assert_eq!(
+            denied_location(Path::new("C:/../Windows/x.png")).as_deref(),
+            Some("C:/Windows")
+        );
+    }
+
+    #[test]
+    fn ordinary_and_lookalike_paths_are_not_denied() {
+        for p in [
+            "/Users/me/notes/a.md",
+            "/Users/me/.sshkeys/a.md",
+            "/Users/me/ssh/a.md",
+            "/Users/me/Library/Mobile Documents/a.md",
+            "/Users/me/.config/other/a.md",
+            "/etcetera/a.md",
+            "/",
+        ] {
+            assert_eq!(denied_location(Path::new(p)), None, "{p}");
+        }
+    }
+
+    #[test]
+    fn the_match_names_the_entry_that_denied_it() {
+        assert_eq!(
+            denied_location(Path::new("/Users/me/.config/gcloud/x")).as_deref(),
+            Some(".config/gcloud")
+        );
+        assert_eq!(
+            denied_location(Path::new("/etc/x")).as_deref(),
+            Some("/etc")
+        );
+    }
+
+    #[test]
+    fn the_embedded_list_parses_and_holds_the_core_entries() {
+        let parsed = parse_denied_locations(DENIED_LOCATIONS_JSON).expect("embedded file parses");
+        for entry in [".ssh", ".gnupg", ".aws", "Library/Keychains"] {
+            assert!(
+                parsed.credential_dirs.iter().any(|d| d.spec == entry),
+                "{entry}"
+            );
+        }
+        for entry in ["/etc", "/private/etc", "C:/Windows"] {
+            assert!(
+                parsed.system_roots.iter().any(|d| d.spec == entry),
+                "{entry}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_malformed_list_is_refused_by_name() {
+        for (json, why) in [
+            ("not json", "JSON"),
+            ("[]", "object"),
+            (r#"{"credentialDirs":[".ssh"]}"#, "\"systemRoots\""),
+            (
+                r#"{"credentialDirs":[".ssh"],"systemRoots":["/etc"],"x":[]}"#,
+                "\"x\"",
+            ),
+            (r#"{"credentialDirs":[],"systemRoots":["/etc"]}"#, "empty"),
+            (
+                r#"{"credentialDirs":["/abs"],"systemRoots":["/etc"]}"#,
+                "/abs",
+            ),
+            (
+                r#"{"credentialDirs":[".ssh"],"systemRoots":["etc"]}"#,
+                "etc",
+            ),
+            (
+                r#"{"credentialDirs":["a/../b"],"systemRoots":["/etc"]}"#,
+                "a/../b",
+            ),
+            (
+                r#"{"credentialDirs":[".ssh",".ssh"],"systemRoots":["/etc"]}"#,
+                "twice",
+            ),
+            (r#"{"credentialDirs":[1],"systemRoots":["/etc"]}"#, "1"),
+        ] {
+            let err = parse_denied_locations(json)
+                .err()
+                .unwrap_or_else(|| panic!("{json} parsed"));
+            assert!(err.contains(why), "{json}: expected {why:?} in {err:?}");
+        }
+    }
+}

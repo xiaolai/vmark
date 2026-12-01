@@ -1,0 +1,22 @@
+{
+  "credentialDirs": [
+    ".ssh",
+    ".gnupg",
+    ".aws",
+    ".azure",
+    ".kube",
+    ".docker",
+    ".password-store",
+    ".config/gcloud",
+    "Library/Keychains"
+  ],
+  "systemRoots": [
+    "/etc",
+    "/private/etc",
+    "/System",
+    "/proc",
+    "/sys",
+    "/dev",
+    "C:/Windows"
+  ]
+}

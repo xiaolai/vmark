@@ -181,3 +181,116 @@ mod granting {
         assert!(!app.asset_protocol_scope().is_allowed(Path::new(&gone)));
     }
 }
+
+// -- Only a regular media file outside a protected location is granted ---------
+#[cfg(not(target_os = "windows"))]
+mod narrowing {
+    use std::path::Path;
+
+    use tauri::Manager;
+    use tauri_plugin_fs::FsExt;
+
+    use super::super::grant_media;
+
+    fn mock_app() -> tauri::App<tauri::test::MockRuntime> {
+        tauri::test::mock_builder()
+            .plugin(tauri_plugin_fs::init())
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .expect("build mock app")
+    }
+
+    fn nothing_granted(app: &tauri::App<tauri::test::MockRuntime>, path: &Path) {
+        assert!(
+            !app.asset_protocol_scope().is_allowed(path),
+            "asset: {path:?}"
+        );
+        assert!(!app.fs_scope().is_allowed(path), "fs: {path:?}");
+    }
+
+    /// A directory named `evil.png` passes every extension check; granting it
+    /// would let asset:// serve the directory's path to anything that asks.
+    #[test]
+    fn a_directory_disguised_as_an_image_is_refused() {
+        let app = mock_app();
+        let base = tempfile::tempdir().expect("tempdir");
+        let dir = base.path().join("evil.png");
+        std::fs::create_dir(&dir).expect("mkdir");
+
+        let err = grant_media(app.handle(), &dir).expect_err("a directory");
+
+        assert!(err.contains("not a regular file"), "{err}");
+        nothing_granted(&app, &dir);
+    }
+
+    #[test]
+    fn a_media_file_in_a_credential_directory_is_refused() {
+        let app = mock_app();
+        let base = tempfile::tempdir().expect("tempdir");
+        let keys = base.path().join(".ssh");
+        std::fs::create_dir(&keys).expect("mkdir");
+        let file = keys.join("qr.png");
+        std::fs::write(&file, b"\x89PNG").expect("write");
+
+        let err = grant_media(app.handle(), &file).expect_err("protected");
+
+        assert!(err.contains("protected location"), "{err}");
+        nothing_granted(&app, &file);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_to_a_media_file_in_a_credential_directory_is_refused() {
+        let app = mock_app();
+        let base = tempfile::tempdir().expect("tempdir");
+        let keys = base.path().join(".gnupg");
+        std::fs::create_dir(&keys).expect("mkdir");
+        let secret = keys.join("backup.png");
+        std::fs::write(&secret, b"\x89PNG").expect("write");
+        let docs = tempfile::tempdir().expect("docs");
+        let link = docs.path().join("alias.png");
+        std::os::unix::fs::symlink(&secret, &link).expect("link");
+
+        let err = grant_media(app.handle(), &link).expect_err("protected target");
+
+        assert!(err.contains("protected location"), "{err}");
+        nothing_granted(&app, &secret);
+        nothing_granted(&app, &link);
+    }
+
+    #[test]
+    fn a_non_media_extension_is_refused_before_resolving() {
+        let app = mock_app();
+        let base = tempfile::tempdir().expect("tempdir");
+        let file = base.path().join("notes.txt");
+        std::fs::write(&file, b"x").expect("write");
+
+        let err = grant_media(app.handle(), &file).expect_err("not media");
+
+        assert!(err.contains("not a previewable media file"), "{err}");
+        nothing_granted(&app, &file);
+    }
+
+    #[test]
+    fn a_missing_media_file_is_refused_with_its_reason() {
+        let app = mock_app();
+        let base = tempfile::tempdir().expect("tempdir");
+        let gone = base.path().join("gone.png");
+
+        let err = grant_media(app.handle(), &gone).expect_err("missing");
+
+        assert!(err.contains("cannot resolve the media file"), "{err}");
+        nothing_granted(&app, &gone);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_device_node_named_by_a_media_link_is_refused() {
+        let app = mock_app();
+        let docs = tempfile::tempdir().expect("docs");
+        let link = docs.path().join("null.png");
+        std::os::unix::fs::symlink("/dev/null", &link).expect("link");
+
+        assert!(grant_media(app.handle(), &link).is_err());
+        nothing_granted(&app, Path::new("/dev/null"));
+    }
+}
