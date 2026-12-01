@@ -37,11 +37,28 @@ interface InstrumentOptions {
   throwForForeignObject?: boolean;
   /** Make `getBBox()` throw only for matching foreignObjects. */
   throwFor?: (foreignObject: Element) => boolean;
+  /**
+   * Keep the containing group's simulated stale bbox through layout even
+   * after the patch re-mounts. Used by the control that proves the fault
+   * actually changes the layout.
+   */
+  persistLayoutFault?: boolean;
+}
+
+interface GroupBoxRead {
+  /** The label text of the foreignObject the group contains. */
+  text: string;
+  width: number;
+  height: number;
+  /** True when the read returned the simulated stale box. */
+  stale: boolean;
 }
 
 interface Instrumentation {
   /** ForeignObjects the patch moved back onto their existing parent. */
   remounted: Element[];
+  /** Every layout-level group bbox read for a stale label, in order. */
+  groupBoxes: GroupBoxRead[];
   restore(): void;
 }
 
@@ -58,6 +75,7 @@ function instrument(options: InstrumentOptions = {}): Instrumentation {
   const snapshots = new WeakMap<Element, { width: number | null; height: number | null }>();
   const remounted: Element[] = [];
   const remountedSet = new WeakSet<Element>();
+  const groupBoxes: GroupBoxRead[] = [];
   // `getBBox` lives on SVGGraphicsElement, so patching SVGElement would be
   // shadowed. Own both props on the foreignObject prototype to keep the
   // simulation scoped to label elements.
@@ -69,6 +87,13 @@ function instrument(options: InstrumentOptions = {}): Instrumentation {
     "setAttribute",
   );
   const getBBoxDescriptor = Object.getOwnPropertyDescriptor(foreignObjectProto, "getBBox");
+  // The layout Mermaid consumes is the SHAPE GROUP's bbox, not the
+  // foreignObject's: `updateNodeBounds` reads `element.node().getBBox()` on
+  // the group. Simulate WebView2 at that level too, or the viewBox control
+  // cannot tell a stale measurement from a healthy one.
+  const graphicsProto = SVGGraphicsElement.prototype;
+  const originalGroupGetBBox = graphicsProto.getBBox;
+  const groupGetBBoxDescriptor = Object.getOwnPropertyDescriptor(graphicsProto, "getBBox");
   const originalAppendChild = Node.prototype.appendChild;
   const simulate =
     options.stale !== undefined ||
@@ -116,6 +141,47 @@ function instrument(options: InstrumentOptions = {}): Instrumentation {
       // Correct engine: the attributes were just resized to the final box.
       return originalGetBBox.call(this);
     };
+
+    // WebView2's stale foreignObject inflates the bbox of every group that
+    // contains it; that group bbox is what dagre lays out. Return the stale
+    // pre-resize box for such groups until the patch re-mounts the label.
+    graphicsProto.getBBox = function (this: SVGGraphicsElement): DOMRect {
+      const foreignObject = options.stale ? this.querySelector?.("foreignObject") : null;
+      const staleNow =
+        foreignObject &&
+        options.stale?.(foreignObject) &&
+        snapshots.has(foreignObject) &&
+        (options.persistLayoutFault || !remountedSet.has(foreignObject));
+      if (staleNow) {
+        const snapshot = snapshots.get(foreignObject);
+        const width = snapshot?.width ?? null;
+        const height = snapshot?.height ?? null;
+        if (
+          typeof width === "number" &&
+          typeof height === "number" &&
+          Number.isFinite(width) &&
+          Number.isFinite(height)
+        ) {
+          groupBoxes.push({
+            text: foreignObject.textContent ?? "",
+            width,
+            height,
+            stale: true,
+          });
+          return { x: 0, y: 0, width, height } as DOMRect;
+        }
+      }
+      const native = originalGroupGetBBox.call(this);
+      if (foreignObject && options.stale?.(foreignObject)) {
+        groupBoxes.push({
+          text: foreignObject.textContent ?? "",
+          width: native.width,
+          height: native.height,
+          stale: false,
+        });
+      }
+      return native;
+    };
   }
 
   Node.prototype.appendChild = function <T extends Node>(this: Node, node: T): T {
@@ -128,6 +194,7 @@ function instrument(options: InstrumentOptions = {}): Instrumentation {
 
   return {
     remounted,
+    groupBoxes,
     restore(): void {
       if (setAttributeDescriptor) {
         Object.defineProperty(foreignObjectProto, "setAttribute", setAttributeDescriptor);
@@ -140,6 +207,11 @@ function instrument(options: InstrumentOptions = {}): Instrumentation {
         Reflect.deleteProperty(foreignObjectProto, "getBBox");
       }
       Node.prototype.appendChild = originalAppendChild;
+      if (groupGetBBoxDescriptor) {
+        Object.defineProperty(graphicsProto, "getBBox", groupGetBBoxDescriptor);
+      } else {
+        Reflect.deleteProperty(graphicsProto, "getBBox");
+      }
     },
   };
 }
@@ -160,6 +232,13 @@ async function render(source: string, id: string): Promise<string> {
   const svg = await renderMermaid(source, id);
   expect(svg).not.toBeNull();
   return svg as string;
+}
+
+/** The `viewBox` of a rendered SVG string. */
+function viewBoxOf(svg: string): string | null {
+  return new DOMParser()
+    .parseFromString(svg, "image/svg+xml")
+    .documentElement.getAttribute("viewBox");
 }
 
 describe("stale-bbox reflow (#1775), real WebKit", () => {
@@ -228,22 +307,41 @@ describe("stale-bbox reflow (#1775), real WebKit", () => {
     }
   });
 
-  it("recovers the healthy layout after the stale box is re-mounted", async () => {
+  it("the simulated stale layout really moves the viewBox", async () => {
     const source = 'flowchart LR\n  A["Hello"] --> B["World"]';
-    const healthy = await render(source, "layout-healthy");
-    const hooks = instrument({ stale: () => true });
+    const healthy = await render(source, "layout-control-healthy");
+    const hooks = instrument({ stale: () => true, persistLayoutFault: true });
     try {
-      const stale = await render(source, "layout-stale");
+      const stale = await render(source, "layout-control-stale");
       expect(hooks.remounted.length).toBeGreaterThan(0);
-      const viewBox = (svg: string) =>
-        new DOMParser()
-          .parseFromString(svg, "image/svg+xml")
-          .documentElement.getAttribute("viewBox");
-      expect(viewBox(stale)).toBe(viewBox(healthy));
+      expect(viewBoxOf(stale)).not.toBe(viewBoxOf(healthy));
+      // The layout measurement itself stayed stale in the control.
+      const hello = hooks.groupBoxes.filter((box) => box.text.includes("Hello"));
+      expect(hello.length).toBeGreaterThan(0);
+      expect(hello[hello.length - 1]).toMatchObject({ stale: true });
+      expect(hello[hello.length - 1].width).toBeGreaterThanOrEqual(600);
     } finally {
       hooks.restore();
     }
   });
+
+  it("restores the group bounds the layout consumes after the re-mount", async () => {
+    // The fault is injected where Mermaid measures for layout (the shape
+    // group's bbox, not just the foreignObject). Clearing it on the patch's
+    // re-mount makes the last layout read the engine's real bounds again.
+    const hooks = instrument({ stale: () => true });
+    try {
+      await render('flowchart LR\n  A["Hello"] --> B["World"]', "layout-recovered");
+      expect(hooks.remounted.length).toBeGreaterThan(0);
+      const hello = hooks.groupBoxes.filter((box) => box.text.includes("Hello"));
+      expect(hello.length).toBeGreaterThan(0);
+      expect(hello[hello.length - 1].stale).toBe(false);
+      expect(hello[hello.length - 1].width).toBeLessThan(600);
+    } finally {
+      hooks.restore();
+    }
+  });
+
 
   it("renders when only the insertLabel foreignObject getBBox throws", async () => {
     // Kanban's own code reads getBBox on other elements; only the ticket label
