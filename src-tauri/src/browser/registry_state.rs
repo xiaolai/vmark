@@ -194,6 +194,12 @@ impl BrowserRegistry {
         self.closed_windows.insert(window_label.to_string());
     }
 
+    /// Clear the closed-window tombstone when `window_label` (e.g. `"main"`)
+    /// is rebuilt under the same label.
+    pub fn reopen_window_label(&mut self, window_label: &str) {
+        self.closed_windows.remove(window_label);
+    }
+
     pub fn window_closed(&self, window_label: &str) -> bool {
         self.closed_windows.contains(window_label)
     }

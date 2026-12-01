@@ -218,10 +218,10 @@ impl Entry {
 #[derive(Default)]
 pub struct BrowserRegistry {
     tabs: HashMap<String, Entry>,
-    /// Labels whose window teardown has begun (`mark_window_closed`), kept for the
-    /// process lifetime — Tauri never reuses a document-window label, so the set is
-    /// bounded by windows ever created. Checked under this guard by every
-    /// registration path, which is what makes teardown authoritative.
+    /// Labels whose window teardown has begun (`mark_window_closed`), kept until
+    /// process exit or until `reopen_window_label` clears a rebuilt `"main"`
+    /// window. Checked under this guard by every registration path, which is what
+    /// makes teardown authoritative.
     closed_windows: std::collections::HashSet<String>,
 }
 
