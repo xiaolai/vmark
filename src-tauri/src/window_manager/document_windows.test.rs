@@ -433,6 +433,7 @@ mod main_window {
     /// it must not re-tombstone the label or destroy the new window's tabs.
     #[test]
     fn a_browser_teardown_landing_after_main_was_rebuilt_leaves_the_label_open() {
+        use crate::browser::origin_guard::StandingGrant;
         use crate::browser::surface::BrowserSurface;
         use crate::browser::teardown::destroy_window;
         let app = mock_app();
@@ -443,6 +444,17 @@ mod main_window {
         browser_registry(&app)
             .create("t1", MAIN_LABEL)
             .expect("the rebuilt main registers its first tab");
+        app.state::<BrowserSurface>()
+            .grants
+            .lock()
+            .expect("lock grants")
+            .insert(
+                MAIN_LABEL.to_string(),
+                vec![StandingGrant {
+                    origin_pattern: "https://example.com".into(),
+                    operations: vec!["navigate".into()],
+                }],
+            );
 
         // The late teardown of the OLD main: Tauri has dropped it, so this is
         // indistinguishable from `Destroyed` arriving after the rebuild.
@@ -456,6 +468,14 @@ mod main_window {
         assert!(
             reg.contains("t1"),
             "the rebuilt main's tab must survive the old window's teardown"
+        );
+        assert!(
+            !app.state::<BrowserSurface>()
+                .grants
+                .lock()
+                .expect("lock grants")
+                .contains_key(MAIN_LABEL),
+            "the dead window's standing authority must not outlive its teardown"
         );
     }
 

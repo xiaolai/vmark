@@ -2,12 +2,15 @@
 //! label allocation, and the macOS dock-reopen workspace pick.
 //!
 //! Key decisions:
-//!   - Windows are created VISIBLE: no builder here calls `.visible(false)`,
-//!     `tauri.conf.json` sets no `visible` key (Tauri's default `true`
-//!     applies), and `menu::events::mark_window_ready` flushes queued menu
-//!     events without calling `.show()`. The "start hidden until `ready`"
-//!     lifecycle was never implemented; implementing it needs a failure path,
-//!     or a window that never receives `ready` stays invisible forever.
+//!   - Windows are created VISIBLE. This module and `lib.rs` both used to claim
+//!     they "start hidden and are shown after the frontend emits `ready`",
+//!     preventing flash-of-unstyled-content — no builder here calls
+//!     `.visible(false)`, `tauri.conf.json` sets no `visible` key (so Tauri's
+//!     default `true` applies), and `menu::events::mark_window_ready` flushes
+//!     queued menu events without ever calling `.show()`. The lifecycle was
+//!     never implemented; the claim is removed rather than left to mislead.
+//!     Implementing it is a real option, but it must come with a failure path —
+//!     a window that never receives `ready` would stay invisible forever.
 //!   - "main" remains the first document-window label and cold-start queue owner;
 //!     hot Finder opens can target any last-focused document window.
 //!   - macOS dock-icon reactivation restores the user's most-recent workspace via
@@ -19,7 +22,8 @@
 //!     Wry handle and infer it.
 
 use super::window_url::build_window_url;
-// Re-exported so `commands.rs` imports the window surface from one place.
+// Re-exported so `commands.rs` keeps importing the window surface from one
+// place; the builder itself lives in `window_url.rs` with its grammar.
 pub(super) use super::window_url::build_window_url_with_files;
 use super::{ensure_window, Ensured, QueueOwner};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -239,10 +243,7 @@ pub(crate) fn ensure_main_window<R: Runtime>(
         // the new window cannot drain first and then be marked booting again.
         let store = super::file_open_state(app);
         store.lock().owner = QueueOwner::Booting;
-        // Clear the old main's browser tombstone BEFORE the build; a failed
-        // build restores it (see `browser::teardown` for the ordering).
         crate::browser::teardown::reopen_window(app, label);
-        // No explicit position: "main" relies on saved window state / OS placement.
         let built = build_document_window(app, label, url, None);
         if built.is_err() {
             // Nothing is booting after all; do not leave opens waiting for it.
