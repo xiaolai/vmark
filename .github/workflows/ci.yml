@@ -123,7 +123,7 @@ jobs:
         with:
           tool: tokei
 
-      - run: pnpm check:static
+      - run: pnpm check:static:parallel
 
   fe-test:
     # Docs-only PRs skip this tier. `fe-static` deliberately does NOT: it runs
