@@ -201,6 +201,18 @@ pub fn on_target_gone(app: &AppHandle, label: &str) {
 /// The quit was cancelled: keep waiting windows open, undo this attempt's write.
 pub fn cancel() {
     let (steps, prior) = barrier().cancel();
+    // Unit tests (`quit.test.rs`, `quit_broadcast.test.rs`) call `cancel_quit()`
+    // with `APP` unset; keeping `APP`/`run`/`capture_session` reachable from
+    // `#[test]` on Windows pulls unmanifested `tauri` runtime imports into
+    // `vmark_lib-*.exe` and fails loader startup with `0xc0000139` (see Cargo.toml).
+    #[cfg(not(all(test, target_os = "windows")))]
+    cancel_side_effects(steps, prior);
+    #[cfg(all(test, target_os = "windows"))]
+    let _ = (steps, prior);
+}
+
+#[cfg(not(all(test, target_os = "windows")))]
+fn cancel_side_effects(steps: Vec<Step>, prior: Option<Prior>) {
     let Some(app) = APP.lock().unwrap_or_else(|p| p.into_inner()).clone() else {
         return;
     };
