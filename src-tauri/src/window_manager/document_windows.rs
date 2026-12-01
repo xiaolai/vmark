@@ -256,6 +256,7 @@ pub(crate) fn ensure_main_window<R: Runtime>(
             // the new page can capture; one that runs later sees this window
             // and reopens it itself (`service::release_window_label`).
             crate::agent_journal::service::reopen_window_label(app, label);
+            crate::browser::teardown::reopen_window(app, label);
         }
         built
     })

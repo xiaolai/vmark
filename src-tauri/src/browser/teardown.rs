@@ -59,6 +59,18 @@ pub fn forget_window(state: &BrowserSurface, window_label: &str) -> Result<Vec<S
     Ok(tabs)
 }
 
+/// Clear the closed-window tombstone in `BrowserRegistry` when a window
+/// (specifically `"main"`) is rebuilt under the same label. Safe to call when
+/// the browser feature has not been initialized in this process.
+pub fn reopen_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>, window_label: &str) {
+    let Some(state) = app.try_state::<BrowserSurface>() else {
+        return;
+    };
+    if let Some(mut reg) = lock_or_refuse(&state.registry, "the browser registry (window reopen)") {
+        reg.reopen_window_label(window_label);
+    };
+}
+
 /// Drop the standing grants `window_label` synced. Returns whether there were any.
 /// Other windows' slices are untouched — they were granted in stores that still exist.
 pub fn forget_window_grants(
