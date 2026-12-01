@@ -26,7 +26,9 @@ fn an_unlaid_out_or_nonsense_width_keeps_the_natural_size() {
 
 #[test]
 fn the_cap_is_positive_so_the_ns_number_write_is_valid() {
-    const { assert!(MAX_SNAPSHOT_WIDTH > 0.0); }
+    const {
+        assert!(MAX_SNAPSHOT_WIDTH > 0.0);
+    }
 }
 
 #[test]
