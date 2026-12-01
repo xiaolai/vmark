@@ -14,26 +14,6 @@
       "target": "src/stores/headingPickerStore"
     },
     {
-      "file": "src/components/Editor/Editor.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/documentStore"
-    },
-    {
-      "file": "src/components/Editor/Editor.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/settingsStore"
-    },
-    {
-      "file": "src/components/Editor/Editor.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/tabStore"
-    },
-    {
-      "file": "src/components/Editor/Editor.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/uiStore"
-    },
-    {
       "file": "src/components/Editor/ImageContextMenu.test.tsx",
       "api": "vi.mock",
       "target": "src/stores/imageContextMenuStore"
@@ -84,96 +64,6 @@
       "target": "src/stores/uiStore"
     },
     {
-      "file": "src/components/Editor/TiptapEditor.callbacks.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/activeEditorStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.callbacks.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/documentStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.callbacks.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/settingsStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.callbacks.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/tabStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.callbacks.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/tiptapEditorStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.callbacks.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/uiStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.sync.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/activeEditorStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.sync.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/documentStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.sync.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/settingsStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.sync.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/tabStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.sync.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/tiptapEditorStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.sync.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/uiStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/activeEditorStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/documentStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/settingsStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/tabStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/tiptapEditorStore"
-    },
-    {
-      "file": "src/components/Editor/TiptapEditor.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/uiStore"
-    },
-    {
       "file": "src/components/Editor/UniversalToolbar/UniversalToolbar.test.tsx",
       "api": "vi.mock",
       "target": "src/stores/editorStore"
@@ -219,21 +109,6 @@
       "target": "src/stores/aiStore"
     },
     {
-      "file": "src/components/QuickOpen/QuickOpen.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/geniePickerStore"
-    },
-    {
-      "file": "src/components/QuickOpen/QuickOpen.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/tabStore"
-    },
-    {
-      "file": "src/components/QuickOpen/QuickOpen.test.tsx",
-      "api": "vi.mock",
-      "target": "src/stores/workspaceStore"
-    },
-    {
       "file": "src/components/QuickOpen/useQuickOpenItems.test.ts",
       "api": "vi.mock",
       "target": "src/stores/tabStore"
@@ -272,21 +147,6 @@
       "file": "src/components/StatusBar/StatusBarRight.test.tsx",
       "api": "vi.mock",
       "target": "src/stores/settingsStore"
-    },
-    {
-      "file": "src/components/StatusBar/tabTransferActions.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/documentStore"
-    },
-    {
-      "file": "src/components/StatusBar/tabTransferActions.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/tabStore"
-    },
-    {
-      "file": "src/components/StatusBar/tabTransferActions.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/workspaceStore"
     },
     {
       "file": "src/components/Tabs/Tab.test.tsx",
@@ -339,21 +199,6 @@
       "target": "src/stores/tabStore"
     },
     {
-      "file": "src/components/Terminal/createTerminalInstance.webgl.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/documentStore"
-    },
-    {
-      "file": "src/components/Terminal/createTerminalInstance.webgl.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/settingsStore"
-    },
-    {
-      "file": "src/components/Terminal/createTerminalInstance.webgl.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/tabStore"
-    },
-    {
       "file": "src/components/Terminal/imeAsciiHandoff.test.ts",
       "api": "vi.mock",
       "target": "src/stores/settingsStore"
@@ -367,26 +212,6 @@
       "file": "src/components/Terminal/setupFileLinks.test.ts",
       "api": "vi.mock",
       "target": "src/stores/tabStore"
-    },
-    {
-      "file": "src/components/Terminal/spawnPty.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/documentStore"
-    },
-    {
-      "file": "src/components/Terminal/spawnPty.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/settingsStore"
-    },
-    {
-      "file": "src/components/Terminal/spawnPty.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/tabStore"
-    },
-    {
-      "file": "src/components/Terminal/spawnPty.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/workspaceStore"
     },
     {
       "file": "src/components/Terminal/terminalKeyHandler.test.ts",
@@ -417,21 +242,6 @@
       "file": "src/components/WorkflowApproval/ApprovalDialog.a11y.test.tsx",
       "api": "vi.mock",
       "target": "src/stores/workflowStore"
-    },
-    {
-      "file": "src/contexts/tabTransferHandlers.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/documentStore"
-    },
-    {
-      "file": "src/contexts/tabTransferHandlers.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/tabStore"
-    },
-    {
-      "file": "src/contexts/tabTransferHandlers.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/workspaceStore"
     },
     {
       "file": "src/contexts/WindowContext.test.tsx",
@@ -477,21 +287,6 @@
       "file": "src/hooks/resilience/_hotExitCapture.test.ts",
       "api": "vi.mock",
       "target": "src/stores/uiStore"
-    },
-    {
-      "file": "src/hooks/useAutoSave.fault.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/documentStore"
-    },
-    {
-      "file": "src/hooks/useAutoSave.fault.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/settingsStore"
-    },
-    {
-      "file": "src/hooks/useAutoSave.fault.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/tabStore"
     },
     {
       "file": "src/hooks/useAutoSave.test.ts",
@@ -577,26 +372,6 @@
       "file": "src/hooks/useGenieShortcuts.test.ts",
       "api": "vi.mock",
       "target": "src/stores/settingsStore"
-    },
-    {
-      "file": "src/hooks/useImageDragDrop.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/documentStore"
-    },
-    {
-      "file": "src/hooks/useImageDragDrop.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/dropZoneStore"
-    },
-    {
-      "file": "src/hooks/useImageDragDrop.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/settingsStore"
-    },
-    {
-      "file": "src/hooks/useImageDragDrop.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/tabStore"
     },
     {
       "file": "src/hooks/useKeybindingRouter.test.ts",
@@ -974,26 +749,6 @@
       "target": "src/stores/uiStore"
     },
     {
-      "file": "src/services/lint/runActiveLint.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/documentStore"
-    },
-    {
-      "file": "src/services/lint/runActiveLint.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/editorStore"
-    },
-    {
-      "file": "src/services/lint/runActiveLint.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/settingsStore"
-    },
-    {
-      "file": "src/services/lint/runActiveLint.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/uiStore"
-    },
-    {
       "file": "src/services/macos/macQuarantineNotice.test.ts",
       "api": "vi.mock",
       "target": "src/stores/settingsStore"
@@ -1067,46 +822,6 @@
       "file": "src/services/persistence/hotExit/restoreHelpers.test.ts",
       "api": "vi.mock",
       "target": "src/stores/uiStore"
-    },
-    {
-      "file": "src/services/persistence/saveToPath.ordering.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/documentStore"
-    },
-    {
-      "file": "src/services/persistence/saveToPath.ordering.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/settingsStore"
-    },
-    {
-      "file": "src/services/persistence/saveToPath.ordering.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/tabStore"
-    },
-    {
-      "file": "src/services/persistence/saveToPath.ordering.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/workspaceStore"
-    },
-    {
-      "file": "src/services/persistence/saveToPath.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/documentStore"
-    },
-    {
-      "file": "src/services/persistence/saveToPath.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/settingsStore"
-    },
-    {
-      "file": "src/services/persistence/saveToPath.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/tabStore"
-    },
-    {
-      "file": "src/services/persistence/saveToPath.test.ts",
-      "api": "vi.mock",
-      "target": "src/stores/workspaceStore"
     },
     {
       "file": "src/services/tabs/replaceableTab.test.ts",

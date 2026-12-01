@@ -12,7 +12,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 const {
   webglState,
   mockTerminalLog,
-  mockSettingsGetState,
 } = vi.hoisted(() => ({
   webglState: {
     instances: [] as Array<{
@@ -28,10 +27,6 @@ const {
     failConstruction: false,
   },
   mockTerminalLog: vi.fn(),
-  mockSettingsGetState: vi.fn(() => ({
-    appearance: { theme: "default" },
-    terminal: { copyOnSelect: false },
-  })),
 }));
 
 vi.mock("@tauri-apps/plugin-opener", () => ({
@@ -148,19 +143,6 @@ vi.mock("@xterm/addon-webgl", () => ({
   },
 }));
 
-vi.mock("@/stores/settingsStore", () => ({
-  useSettingsStore: { getState: () => mockSettingsGetState() },
-  themes: { default: { background: "#fff", foreground: "#000" } },
-}));
-
-vi.mock("@/stores/tabStore", () => ({
-  useTabStore: { getState: () => ({ createTab: vi.fn() }) },
-}));
-
-vi.mock("@/stores/documentStore", () => ({
-  useDocumentStore: { getState: () => ({ initDocument: vi.fn() }) },
-}));
-
 vi.mock("@/services/persistence/workspaceStorage", () => ({
   getCurrentWindowLabel: () => "main",
 }));
@@ -173,6 +155,9 @@ vi.mock("@/theme", () => ({
 // --- Imports (after mocks) ---
 
 import { createTerminalInstance } from "./createTerminalInstance";
+import { useSettingsStore } from "@/stores/settingsStore";
+import { useTabStore } from "@/stores/tabStore";
+import { useDocumentStore } from "@/stores/documentStore";
 
 // --- Helpers ---
 
@@ -182,6 +167,14 @@ const mountedParents: HTMLElement[] = [];
  *  module-level registry of live renderers (for the atlas-clear broadcast); an
  *  instance left undisposed would leak into the next test's broadcast. */
 const mountedInstances: Array<{ dispose: () => void }> = [];
+
+// Real stores, reset per test; copy-on-select off as the suite assumes.
+beforeEach(() => {
+  useSettingsStore.getState().resetSettings();
+  useSettingsStore.setState((state) => ({ terminal: { ...state.terminal, copyOnSelect: false } }));
+  useTabStore.setState(useTabStore.getInitialState(), true);
+  useDocumentStore.setState(useDocumentStore.getInitialState(), true);
+});
 
 function makeInstance(useWebGL = true) {
   const parentEl = document.createElement("div");

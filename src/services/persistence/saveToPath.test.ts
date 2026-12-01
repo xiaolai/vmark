@@ -16,36 +16,9 @@ vi.mock("@/services/history/historyOperations", () => ({
   createSnapshot: vi.fn(),
 }));
 
-vi.mock("@/stores/documentStore", () => ({
-  useDocumentStore: {
-    getState: vi.fn(),
-  },
-}));
-
-vi.mock("@/stores/tabStore", () => ({
-  useTabStore: {
-    getState: vi.fn(),
-  },
-}));
-
-vi.mock("@/stores/workspaceStore", () => ({
-  useRecentFilesStore: {
-    getState: vi.fn(),
-  },
-  useWorkspaceStore: {
-    getState: vi.fn(() => ({ rootPath: null })),
-  },
-}));
-
 const mockCaptureWrite = vi.fn().mockResolvedValue(null);
 vi.mock("@/services/coherence/captureFunnel", () => ({
   captureWrite: (...args: unknown[]) => mockCaptureWrite(...args),
-}));
-
-vi.mock("@/stores/settingsStore", () => ({
-  useSettingsStore: {
-    getState: vi.fn(),
-  },
 }));
 
 let nextMockToken = 1;
@@ -86,22 +59,24 @@ vi.mock("@/i18n", () => ({
 
 import { invoke } from "@tauri-apps/api/core";
 import { createSnapshot } from "@/services/history/historyOperations";
-import { useDocumentStore } from "@/stores/documentStore";
+import { useDocumentStore, type DocumentState } from "@/stores/documentStore";
 import { useTabStore } from "@/stores/tabStore";
-import { useRecentFilesStore } from "@/stores/workspaceStore";
+import { useRecentFilesStore, useWorkspaceStore } from "@/stores/workspaceStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { registerPendingSave, clearPendingSave, clearPendingSaveAfterGrace } from "@/utils/pendingSaves";
 
 /** Every save names its place in its document's order. */
 const ORDER = { seq: expect.any(Number) };
 
-/** Factory for settings store mock with overrides */
-function makeSettings(overrides?: {
-  general?: Partial<Record<string, unknown>>;
-  markdown?: Partial<Record<string, unknown>>;
-}) {
-  return {
+/** Settings the suite pins, over the real defaults, with per-test overrides. */
+function applySettings(overrides?: {
+  general?: Partial<ReturnType<typeof useSettingsStore.getState>["general"]>;
+  markdown?: Partial<ReturnType<typeof useSettingsStore.getState>["markdown"]>;
+}): void {
+  useSettingsStore.getState().resetSettings();
+  useSettingsStore.setState((state) => ({
     general: {
+      ...state.general,
       historyEnabled: true,
       historyMaxSnapshots: 5,
       historyMaxAgeDays: 30,
@@ -111,22 +86,32 @@ function makeSettings(overrides?: {
       workspaceRailMode: false,
       ...overrides?.general,
     },
-    markdown: {
-      hardBreakStyleOnSave: "preserve",
-      ...overrides?.markdown,
-    },
-  } as unknown as ReturnType<typeof useSettingsStore.getState>;
+    markdown: { ...state.markdown, hardBreakStyleOnSave: "preserve", ...overrides?.markdown },
+  }));
+}
+
+/** Open (or replace) a document in the REAL store, patched with `patch`. */
+function seedDoc(tabId: string, patch: Partial<DocumentState>): void {
+  useDocumentStore.getState().removeDocument(tabId);
+  useDocumentStore.getState().initDocument(tabId, "", null);
+  useDocumentStore.setState((state) => {
+    const doc = state.documents[tabId];
+    if (!doc) throw new Error(`seedDoc: ${tabId} was not created`);
+    return { documents: { ...state.documents, [tabId]: { ...doc, ...patch } } };
+  });
 }
 
 describe("saveToPath", () => {
-  const mockSetFilePath = vi.fn();
-  const mockMarkSaved = vi.fn();
-  const mockMarkAutoSaved = vi.fn();
-  const mockSetLineMetadata = vi.fn();
-  const mockUpdateTabPath = vi.fn();
-  const mockAddFile = vi.fn();
-  const mockGetDocument = vi.fn();
-  const mockMarkMissing = vi.fn();
+  // Spies that WRAP the real store actions: each call is recorded and the
+  // action still runs against the real store.
+  const docs = useDocumentStore.getInitialState();
+  const mockSetFilePath = vi.fn(docs.setFilePath);
+  const mockMarkSaved = vi.fn(docs.markSaved);
+  const mockMarkAutoSaved = vi.fn(docs.markAutoSaved);
+  const mockSetLineMetadata = vi.fn(docs.setLineMetadata);
+  const mockMarkMissing = vi.fn(docs.markMissing);
+  const mockUpdateTabPath = vi.fn(useTabStore.getInitialState().updateTabPath);
+  const mockAddFile = vi.fn(useRecentFilesStore.getInitialState().addFile);
 
   beforeEach(async () => {
     vi.useFakeTimers();
@@ -138,23 +123,21 @@ describe("saveToPath", () => {
     if ("__resetSnapshotFlags" in mod) (mod as { __resetSnapshotFlags: () => void }).__resetSnapshotFlags();
     const serializer = await import("./serializeByPath");
     serializer.__resetSerializer();
-    vi.mocked(useDocumentStore.getState).mockReturnValue({
-      documents: {}, // the open documents the journal's recording report reads
+    useDocumentStore.setState(useDocumentStore.getInitialState(), true);
+    useTabStore.setState(useTabStore.getInitialState(), true);
+    useRecentFilesStore.setState(useRecentFilesStore.getInitialState(), true);
+    useWorkspaceStore.setState(useWorkspaceStore.getInitialState(), true);
+    useDocumentStore.setState({
       setFilePath: mockSetFilePath,
       markSaved: mockMarkSaved,
       markAutoSaved: mockMarkAutoSaved,
       setLineMetadata: mockSetLineMetadata,
-      getDocument: mockGetDocument,
       markMissing: mockMarkMissing,
-    } as unknown as ReturnType<typeof useDocumentStore.getState>);
-    vi.mocked(useTabStore.getState).mockReturnValue({
-      updateTabPath: mockUpdateTabPath,
-    } as unknown as ReturnType<typeof useTabStore.getState>);
-    vi.mocked(useRecentFilesStore.getState).mockReturnValue({
-      addFile: mockAddFile,
-    } as unknown as ReturnType<typeof useRecentFilesStore.getState>);
-    vi.mocked(useSettingsStore.getState).mockReturnValue(makeSettings());
-    mockGetDocument.mockReturnValue({ lineEnding: "unknown" });
+    });
+    useTabStore.setState({ updateTabPath: mockUpdateTabPath });
+    useRecentFilesStore.setState({ addFile: mockAddFile });
+    applySettings();
+    seedDoc("tab-1", { lineEnding: "unknown" });
   });
 
   afterEach(() => {
@@ -195,9 +178,7 @@ describe("saveToPath", () => {
     "reports the write to the capture funnel (setting on=$enabled, $saveType) — the funnel owns the gate",
     async ({ enabled, saveType, summary }) => {
       vi.mocked(invoke).mockResolvedValue(undefined);
-      vi.mocked(useSettingsStore.getState).mockReturnValue(
-        makeSettings({ general: { coherenceCaptureOnSave: enabled } }),
-      );
+      applySettings({ general: { coherenceCaptureOnSave: enabled } });
 
       await saveToPath("tab-1", "/tmp/doc.md", "Hello", saveType);
 
@@ -212,9 +193,7 @@ describe("saveToPath", () => {
 
   it("save succeeds even when the coherence funnel rejects", async () => {
     vi.mocked(invoke).mockResolvedValue(undefined);
-    vi.mocked(useSettingsStore.getState).mockReturnValue(
-      makeSettings({ general: { coherenceCaptureOnSave: true } }),
-    );
+    applySettings({ general: { coherenceCaptureOnSave: true } });
     mockCaptureWrite.mockRejectedValueOnce(new Error("kernel down"));
 
     const result = await saveToPath("tab-1", "/tmp/doc.md", "Hello", "manual");
@@ -223,21 +202,19 @@ describe("saveToPath", () => {
   });
 
   it("blocks saving when another workspace instance owns a dirty writable copy", async () => {
-    vi.mocked(useSettingsStore.getState).mockReturnValue(
-      makeSettings({ general: { workspaceRailMode: true } }),
-    );
-    vi.mocked(useTabStore.getState).mockReturnValue({
-      tabs: {
-        main: [{ id: "tab-other", filePath: "/tmp/doc.md", title: "doc", isPinned: false, formatId: "markdown" }],
-        "doc-1": [{ id: "tab-1", filePath: "/tmp/doc.md", title: "doc", isPinned: false, formatId: "markdown" }],
-      },
-      updateTabPath: mockUpdateTabPath,
-    } as unknown as ReturnType<typeof useTabStore.getState>);
-    mockGetDocument.mockImplementation((tabId: string) =>
-      tabId === "tab-other"
-        ? { filePath: "/tmp/doc.md", isDirty: true, readOnly: false, lineEnding: "unknown" }
-        : { filePath: "/tmp/doc.md", isDirty: true, readOnly: false, lineEnding: "unknown" },
-    );
+    applySettings({ general: { workspaceRailMode: true } });
+    const tab = (id: string) => ({
+      kind: "document" as const,
+      id,
+      filePath: "/tmp/doc.md",
+      title: "doc",
+      isPinned: false,
+      formatId: "markdown",
+    });
+    useTabStore.setState({ tabs: { main: [tab("tab-other")], "doc-1": [tab("tab-1")] } });
+    for (const tabId of ["tab-other", "tab-1"]) {
+      seedDoc(tabId, { filePath: "/tmp/doc.md", isDirty: true, readOnly: false, lineEnding: "unknown" });
+    }
 
     const result = await saveToPath("tab-1", "/tmp/doc.md", "Hello", "manual");
 
@@ -251,7 +228,7 @@ describe("saveToPath", () => {
 
   it("normalizes line endings based on settings", async () => {
     vi.mocked(invoke).mockResolvedValue(undefined);
-    mockGetDocument.mockReturnValue({ lineEnding: "crlf" });
+    seedDoc("tab-1", { lineEnding: "crlf" });
 
     const result = await saveToPath("tab-1", "/tmp/doc.md", "a\nb\n", "manual");
 
@@ -265,10 +242,8 @@ describe("saveToPath", () => {
 
   it("normalizes hard breaks based on settings", async () => {
     vi.mocked(invoke).mockResolvedValue(undefined);
-    mockGetDocument.mockReturnValue({ lineEnding: "lf", hardBreakStyle: "backslash" });
-    vi.mocked(useSettingsStore.getState).mockReturnValue(
-      makeSettings({ markdown: { hardBreakStyleOnSave: "twoSpaces" } })
-    );
+    seedDoc("tab-1", { lineEnding: "lf", hardBreakStyle: "backslash" });
+    applySettings({ markdown: { hardBreakStyleOnSave: "twoSpaces" } });
 
     const result = await saveToPath("tab-1", "/tmp/doc.md", "a\\\nb\n", "manual");
 
@@ -282,9 +257,7 @@ describe("saveToPath", () => {
 
   it("skips history snapshot when disabled", async () => {
     vi.mocked(invoke).mockResolvedValue(undefined);
-    vi.mocked(useSettingsStore.getState).mockReturnValue(
-      makeSettings({ general: { historyEnabled: false } })
-    );
+    applySettings({ general: { historyEnabled: false } });
 
     const result = await saveToPath("tab-2", "/tmp/disabled.md", "No history", "manual");
 
@@ -346,7 +319,7 @@ describe("saveToPath", () => {
   describe("doc null/undefined handling (line 50)", () => {
     it("uses 'unknown' lineEnding when getDocument returns null", async () => {
       vi.mocked(invoke).mockResolvedValue(undefined);
-      mockGetDocument.mockReturnValue(null);
+      useDocumentStore.getState().removeDocument("tab-1");
 
       const result = await saveToPath("tab-1", "/tmp/doc.md", "Hello", "manual");
 
@@ -357,7 +330,7 @@ describe("saveToPath", () => {
 
     it("uses 'unknown' hardBreakStyle when getDocument returns null", async () => {
       vi.mocked(invoke).mockResolvedValue(undefined);
-      mockGetDocument.mockReturnValue(null);
+      useDocumentStore.getState().removeDocument("tab-1");
 
       const result = await saveToPath("tab-1", "/tmp/doc.md", "content", "auto");
 
@@ -452,7 +425,7 @@ describe("saveToPath", () => {
   describe("parent directory missing (PARENT_MISSING sentinel)", () => {
     beforeEach(() => {
       // The vanished folder holds the document's OWN file; saveWriteError.test.ts covers the rest.
-      mockGetDocument.mockReturnValue({ lineEnding: "unknown", filePath: "/Users/test/gone-folder/note.md" });
+      seedDoc("tab-1", { lineEnding: "unknown", filePath: "/Users/test/gone-folder/note.md" });
     });
     // Regression test for the case where the file's parent directory was
     // renamed/deleted externally between open and save. The Rust backend
@@ -526,7 +499,7 @@ describe("saveToPath", () => {
   describe("parent directory missing (WI-14 typed CommandError)", () => {
     beforeEach(() => {
       // The vanished folder holds the document's OWN file; saveWriteError.test.ts covers the rest.
-      mockGetDocument.mockReturnValue({ lineEnding: "unknown", filePath: "/Users/test/gone-folder/note.md" });
+      seedDoc("tab-1", { lineEnding: "unknown", filePath: "/Users/test/gone-folder/note.md" });
     });
     // `atomic_write_file` now rejects with `{code, message, i18nKey?, detail?}`.
     // The rejection values come from `commandErrorWire.json`, which the Rust
@@ -683,7 +656,7 @@ describe("saveToPath", () => {
     // strips it from the user's file — the flag had writers and no readers.
     it("prepends the BOM when the document carries hasBom", async () => {
       vi.mocked(invoke).mockResolvedValue(undefined);
-      mockGetDocument.mockReturnValue({ hasBom: true });
+      seedDoc("tab-1", { hasBom: true });
 
       await saveToPath("tab-1", "/tmp/doc.md", "a\nb", "manual");
 
@@ -696,7 +669,7 @@ describe("saveToPath", () => {
 
     it("writes no BOM when the document has none", async () => {
       vi.mocked(invoke).mockResolvedValue(undefined);
-      mockGetDocument.mockReturnValue({ hasBom: false });
+      seedDoc("tab-1", { hasBom: false });
 
       await saveToPath("tab-1", "/tmp/doc.md", "a\nb", "manual");
 
@@ -709,7 +682,7 @@ describe("saveToPath", () => {
 
     it("the BOM precedes CRLF conversion output", async () => {
       vi.mocked(invoke).mockResolvedValue(undefined);
-      mockGetDocument.mockReturnValue({ hasBom: true, lineEnding: "crlf" });
+      seedDoc("tab-1", { hasBom: true, lineEnding: "crlf" });
 
       await saveToPath("tab-1", "/tmp/doc.md", "a\nb\n", "manual");
 

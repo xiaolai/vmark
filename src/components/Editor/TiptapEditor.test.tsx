@@ -138,85 +138,29 @@ vi.mock("@/contexts/WindowContext", () => ({
   useWindowLabel: () => mocks.useWindowLabel(),
 }));
 
-vi.mock("@/stores/tiptapEditorStore", () => ({
-  useEditorStore: {
-    getState: () => ({
-      setEditor: vi.fn(),
-      setContext: vi.fn(),
-      clear: vi.fn(),
-    }),
-  },
-}));
-
-vi.mock("@/stores/activeEditorStore", () => ({
-  useEditorStore: {
-    getState: () => ({
-      setActiveWysiwygEditor: vi.fn(),
-      clearWysiwygEditorIfMatch: vi.fn(),
-    }),
-  },
-}));
-
-vi.mock("@/stores/uiStore", () => {
-  const state = { showLineNumbers: false };
-  const store = ((selector: (s: typeof state) => unknown) => selector(state)) as unknown as {
-    (selector: (s: typeof state) => unknown): unknown;
-    getState: () => typeof state;
-  };
-  store.getState = () => state;
-  return { useUIStore: store };
-});
-
-const { settingsState } = vi.hoisted(() => ({
-  settingsState: {
-    markdown: {
-      preserveLineBreaks: false,
-      hardBreakStyleOnSave: "backslash",
-      lintEnabled: true,
-      showInvisibles: false,
-      codeBlockLineNumbers: false,
-    },
-    appearance: { cjkLetterSpacing: "0" },
-  },
-}));
-vi.mock("@/stores/settingsStore", () => {
-  const store = ((selector: (s: typeof settingsState) => unknown) => selector(settingsState)) as unknown as {
-    (selector: (s: typeof settingsState) => unknown): unknown;
-    getState: () => typeof settingsState;
-  };
-  store.getState = () => settingsState;
-  return { useSettingsStore: store };
-});
-
-vi.mock("@/stores/tabStore", () => {
-  const tabState = { activeTabId: { main: "tab-1" } };
-  const store = ((selector: (s: typeof tabState) => unknown) => selector(tabState)) as unknown as {
-    (selector: (s: typeof tabState) => unknown): unknown;
-    getState: () => typeof tabState;
-  };
-  store.getState = () => tabState;
-  return { useTabStore: store };
-});
-
-vi.mock("@/stores/documentStore", () => ({
-  useDocumentStore: {
-    getState: () => ({
-      getDocument: () => ({ hardBreakStyle: "unknown" }),
-    }),
-  },
-  useRevisionStore: { getState: () => ({ registerEdit: vi.fn(), setRevision: vi.fn(), getRevision: vi.fn(() => null) }) },
-  generateRevisionId: () => "rev-test-id",
-  useLargeFileSessionStore: { getState: () => ({ isForcedSource: () => false, forcedSourceReason: () => undefined }), subscribe: () => () => {} },
-  useUnifiedHistoryStore: { getState: () => ({ documents: {}, createCheckpoint: vi.fn() }), subscribe: () => () => {} },
-  useLintStore: { getState: () => ({ diagnosticsByTab: {}, selectedIndexByTab: {}, clearDiagnostics: vi.fn() }), subscribe: () => () => {} },
-  useFileLoadStore: { getState: () => ({ active: false }) },
-}));
-
 vi.mock("@/services/editor/unparseableDocument", () => ({
   reportUnparseableDocument: (...args: unknown[]) => mocks.reportUnparseableDocument(...args),
 }));
 
 import { TiptapEditorInner } from "./TiptapEditor";
+import { useDocumentStore } from "@/stores/documentStore";
+import { useTabStore } from "@/stores/tabStore";
+import { useUIStore } from "@/stores/uiStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+
+// Real stores, reset per test: window "main" shows tab-1, whose document exists.
+beforeEach(() => {
+  useSettingsStore.getState().resetSettings();
+  useSettingsStore.setState((s) => ({ markdown: { ...s.markdown, hardBreakStyleOnSave: "backslash" } }));
+  useUIStore.setState(useUIStore.getInitialState(), true);
+  useTabStore.setState(useTabStore.getInitialState(), true);
+  useTabStore.setState({
+    tabs: { main: [{ kind: "document", id: "tab-1", title: "Untitled", isPinned: false, filePath: null, formatId: "markdown" }] },
+    activeTabId: { main: "tab-1" },
+  });
+  useDocumentStore.setState(useDocumentStore.getInitialState(), true);
+  useDocumentStore.getState().initDocument("tab-1", "# hello", null);
+});
 import { useImageContextMenuStore } from "@/stores/imageContextMenuStore";
 
 /** Open the real image context menu through its store, as a right-click does. */
@@ -245,19 +189,15 @@ describe("TiptapEditorInner", () => {
   it("adds show-line-numbers class when markdown.codeBlockLineNumbers is on", () => {
     // WYSIWYG code-block line numbers are driven by the Markdown setting, NOT
     // the View-menu source-gutter toggle (uiStore.showLineNumbers). See #1082.
-    settingsState.markdown.codeBlockLineNumbers = true;
-    try {
-      const { container } = render(<TiptapEditorInner />);
-      expect(container.querySelector(".tiptap-editor.show-line-numbers")).toBeInTheDocument();
-    } finally {
-      settingsState.markdown.codeBlockLineNumbers = false;
-    }
+    useSettingsStore.setState((s) => ({ markdown: { ...s.markdown, codeBlockLineNumbers: true } }));
+    const { container } = render(<TiptapEditorInner />);
+    expect(container.querySelector(".tiptap-editor.show-line-numbers")).toBeInTheDocument();
   });
 
   it("omits show-line-numbers when the code-block setting is off", () => {
     // Default off — and TiptapEditor no longer reads the source-gutter toggle
     // at all, so the gutter "Line Numbers" item can never add this class.
-    settingsState.markdown.codeBlockLineNumbers = false;
+    useSettingsStore.setState((s) => ({ markdown: { ...s.markdown, codeBlockLineNumbers: false } }));
     const { container } = render(<TiptapEditorInner />);
     const editor = container.querySelector(".tiptap-editor");
     expect(editor).toBeInTheDocument();

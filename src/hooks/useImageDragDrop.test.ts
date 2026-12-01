@@ -54,42 +54,6 @@ vi.mock("@/contexts/WindowContext", () => ({
   useWindowLabel: () => "main",
 }));
 
-vi.mock("@/stores/tabStore", () => ({
-  useTabStore: {
-    getState: () => ({
-      activeTabId: { main: "tab-1" },
-    }),
-  },
-}));
-
-vi.mock("@/stores/documentStore", () => ({
-  useDocumentStore: {
-    getState: () => ({
-      getDocument: () => ({ filePath: "/docs/test.md" }),
-    }),
-  },
-}));
-
-vi.mock("@/stores/settingsStore", () => ({
-  useSettingsStore: {
-    getState: () => ({
-      image: { copyToAssets: true },
-    }),
-  },
-}));
-
-vi.mock("@/stores/dropZoneStore", () => {
-  const reset = vi.fn();
-  const setDragging = vi.fn();
-  return {
-    useDropZoneStore: {
-      getState: () => ({ reset, setDragging }),
-    },
-    __mockReset: reset,
-    __mockSetDragging: setDragging,
-  };
-});
-
 vi.mock("@/utils/safeUnlisten", () => ({
   safeUnlisten: vi.fn(),
 }));
@@ -108,10 +72,30 @@ vi.mock("@/utils/markdownUrl", () => ({
 
 import { useImageDragDrop } from "./useImageDragDrop";
 import { useDropZoneStore } from "@/stores/dropZoneStore";
+import { useTabStore } from "@/stores/tabStore";
+import { useDocumentStore } from "@/stores/documentStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+
+/** Real stores: tab-1 is active in "main"; its document lives at `filePath`. */
+function seedStores(filePath: string | null, copyToAssets = true): void {
+  useSettingsStore.getState().resetSettings();
+  useSettingsStore.setState((state) => ({ image: { ...state.image, copyToAssets } }));
+  useTabStore.setState(useTabStore.getInitialState(), true);
+  useTabStore.setState({ activeTabId: { main: "tab-1" } });
+  useDocumentStore.setState(useDocumentStore.getInitialState(), true);
+  useDocumentStore.getState().initDocument("tab-1", "", filePath);
+  useDropZoneStore.setState(useDropZoneStore.getInitialState(), true);
+}
+
+/** A drag already in progress, so a reset (or its absence) is observable. */
+function startDragging(): void {
+  useDropZoneStore.getState().setDragging(true, true, 2);
+}
 
 describe("useImageDragDrop", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    seedStores("/docs/test.md");
     dragDropHandler = null;
     // Restore default onDragDropEvent implementation
     onDragDropImpl.fn = async (handler) => {
@@ -148,8 +132,9 @@ describe("useImageDragDrop", () => {
       })
     );
 
+    startDragging();
     await drop({ payload: { type: "leave" } });
-    expect(useDropZoneStore.getState().reset).toHaveBeenCalled();
+    expect(useDropZoneStore.getState().isDragging).toBe(false);
   });
 
   it("sets dragging on enter event", async () => {
@@ -161,7 +146,7 @@ describe("useImageDragDrop", () => {
     );
 
     await drop({ payload: { type: "enter" } });
-    expect(useDropZoneStore.getState().setDragging).toHaveBeenCalledWith(true, true, 1);
+    expect(useDropZoneStore.getState()).toMatchObject({ isDragging: true, hasImages: true, imageCount: 1 });
   });
 
   it("does nothing on over event", async () => {
@@ -172,9 +157,10 @@ describe("useImageDragDrop", () => {
       })
     );
 
+    startDragging();
     await drop({ payload: { type: "over" } });
     // Should not reset or setDragging on "over" — just keeps state
-    expect(useDropZoneStore.getState().reset).not.toHaveBeenCalled();
+    expect(useDropZoneStore.getState()).toMatchObject({ isDragging: true, hasImages: true, imageCount: 2 });
   });
 
   it("resets drop zone on drop event", async () => {
@@ -185,11 +171,12 @@ describe("useImageDragDrop", () => {
       })
     );
 
+    startDragging();
     await drop({
       payload: { type: "drop", paths: ["/tmp/file.txt"] },
     });
 
-    expect(useDropZoneStore.getState().reset).toHaveBeenCalled();
+    expect(useDropZoneStore.getState().isDragging).toBe(false);
   });
 
   it("ignores drop with no image files", async () => {
@@ -238,12 +225,8 @@ describe("useImageDragDrop", () => {
   });
 
   it("shows warning for unsaved document when copyToAssets is enabled", async () => {
-    // Override the document store mock to return null filePath
-    const { useDocumentStore } = await import("@/stores/documentStore");
-    const origGetState = useDocumentStore.getState;
-    useDocumentStore.getState = () => ({
-      getDocument: () => ({ filePath: null }),
-    }) as never;
+    // The active document has never been saved
+    seedStores(null);
 
     renderHook(() =>
       useImageDragDrop({
@@ -261,8 +244,6 @@ describe("useImageDragDrop", () => {
       expect.objectContaining({ kind: "warning" })
     );
 
-    // Restore
-    useDocumentStore.getState = origGetState;
   });
 
   it("handles drop with null paths gracefully", async () => {
@@ -346,12 +327,7 @@ describe("useImageDragDrop", () => {
   });
 
   it("uses original path when copyToAssets is disabled", async () => {
-    // Override settings to disable copyToAssets
-    const { useSettingsStore } = await import("@/stores/settingsStore");
-    const origGetState = useSettingsStore.getState;
-    useSettingsStore.getState = () => ({
-      image: { copyToAssets: false },
-    }) as never;
+    seedStores("/docs/test.md", false);
 
     const mockInsertContent = vi.fn().mockReturnThis();
     const mockRun = vi.fn();
@@ -381,8 +357,6 @@ describe("useImageDragDrop", () => {
 
     // Should NOT call saveImageToAssets when copyToAssets is disabled
     expect(mockSaveImageToAssets).not.toHaveBeenCalled();
-
-    useSettingsStore.getState = origGetState;
   });
 
   it("inserts multiple images in WYSIWYG mode as block images", async () => {
@@ -489,10 +463,7 @@ describe("useImageDragDrop", () => {
   });
 
   it("getFilePath returns null when no active tab (L90 branch)", async () => {
-    // Override tabStore to return no active tab
-    const { useTabStore } = await import("@/stores/tabStore");
-    const orig = useTabStore.getState;
-    useTabStore.getState = () => ({ activeTabId: { main: null } }) as never;
+    useTabStore.setState({ activeTabId: { main: null } });
 
     const mockInsertContent = vi.fn().mockReturnThis();
     const mockRun = vi.fn();
@@ -516,13 +487,12 @@ describe("useImageDragDrop", () => {
 
     // With null tabId, getFilePath returns null, so no file path for asset saving
     // The drop still processes because copyToAssets check comes after filePath null check
-    useTabStore.getState = orig;
   });
 
   it("getFilePath returns null on exception (L93 catch branch)", async () => {
-    const { useTabStore } = await import("@/stores/tabStore");
-    const orig = useTabStore.getState;
-    useTabStore.getState = () => { throw new Error("store error"); };
+    const getState = vi.spyOn(useTabStore, "getState").mockImplementation(() => {
+      throw new Error("store error");
+    });
 
     renderHook(() =>
       useImageDragDrop({
@@ -536,7 +506,7 @@ describe("useImageDragDrop", () => {
       drop({ payload: { type: "drop", paths: ["/tmp/photo.png"] } })
     ).resolves.not.toThrow();
 
-    useTabStore.getState = orig;
+    getState.mockRestore();
   });
 
   it("insertImagesInTiptap is a no-op when tiptapEditor is null (L103 branch)", async () => {

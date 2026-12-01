@@ -19,36 +19,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const {
-  mockInvoke,
-  mockMarkSaved,
-  mockMarkAutoSaved,
-  mockSetFilePath,
-  mockUpdateTabPath,
-  snapshotOrder,
-  liveDoc,
-} = vi.hoisted(() => {
-  const snapshotOrder: string[] = [];
-  const record = (_tab: string, snaps: { editorSnapshot: string }) =>
-    snapshotOrder.push(snaps.editorSnapshot);
-  // The document's LIVE path, so a Save As actually moves it — the identity a
-  // late autosave must not be able to reset (audit 20260906, F3).
-  const liveDoc: { filePath: string | null } = { filePath: "/w/a.md" };
-  return {
-    mockInvoke: vi.fn(),
-    // An AUTO save records through markAutoSaved, a manual one through
-    // markSaved. Watching only one of them makes an ordering assertion vacuous.
-    mockMarkSaved: vi.fn(record),
-    mockMarkAutoSaved: vi.fn(record),
-    mockSetFilePath: vi.fn((_tab: string, path: string) => {
-      liveDoc.filePath = path;
-    }),
-    mockUpdateTabPath: vi.fn(),
-    snapshotOrder,
-    liveDoc,
-  };
-});
-
+const { mockInvoke } = vi.hoisted(() => ({ mockInvoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => mockInvoke(...a) }));
 vi.mock("@/services/history/historyOperations", () => ({ createSnapshot: vi.fn() }));
 // Every save reports to the capture funnel (WI-LX1.4); it is async and never
@@ -65,45 +36,6 @@ vi.mock("@/utils/pendingSaves", () => ({
   clearPendingSave: vi.fn(),
   clearPendingSaveAfterGrace: vi.fn(),
 }));
-vi.mock("@/stores/documentStore", () => ({
-  useDocumentStore: {
-    getState: () => ({
-      documents: {}, // the open documents the journal's recording report reads
-      setFilePath: mockSetFilePath,
-      markSaved: mockMarkSaved,
-      markAutoSaved: mockMarkAutoSaved,
-      setLineMetadata: vi.fn(),
-      markMissing: vi.fn(),
-      getDocument: () => ({
-        filePath: liveDoc.filePath,
-        lineEnding: "lf",
-        hardBreakStyle: "unknown",
-        hasBom: false,
-      }),
-    }),
-  },
-}));
-vi.mock("@/stores/tabStore", () => ({
-  useTabStore: {
-    getState: () => ({ updateTabPath: mockUpdateTabPath, findTabById: () => ({ id: "t" }) }),
-  },
-}));
-vi.mock("@/stores/workspaceStore", () => ({
-  useRecentFilesStore: { getState: () => ({ addFile: vi.fn() }) },
-}));
-vi.mock("@/stores/settingsStore", () => ({
-  useSettingsStore: {
-    getState: () => ({
-      general: {
-        lineEndingsOnSave: "preserve",
-        historyEnabled: false,
-        coherenceCaptureOnSave: false,
-      },
-      markdown: { hardBreakStyleOnSave: "preserve" },
-    }),
-    subscribe: vi.fn(),
-  },
-}));
 vi.mock("@/services/workspaces/fileOwnership", () => ({
   resolveWritableFileOwnership: () => ({ ok: true, conflicts: [] }),
   showFileOwnershipConflictToast: vi.fn(),
@@ -112,6 +44,63 @@ vi.mock("@/services/workspaces/fileOwnership", () => ({
 import { saveToPath } from "./saveToPath";
 import { __resetSerializer } from "./serializeByPath";
 import { resetSaveTargetClaims } from "./saveTargetClaim";
+import { useDocumentStore } from "@/stores/documentStore";
+import { useTabStore } from "@/stores/tabStore";
+import { useRecentFilesStore } from "@/stores/workspaceStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+
+/**
+ * The editor snapshot each post-save step recorded, in completion order. An
+ * AUTO save records through markAutoSaved, a manual one through markSaved:
+ * watching only one of them makes an ordering assertion vacuous.
+ */
+const snapshotOrder: string[] = [];
+const documentActions = useDocumentStore.getInitialState();
+const mockMarkSaved = vi.fn<typeof documentActions.markSaved>((tabId, snaps) => {
+  snapshotOrder.push(snaps.editorSnapshot);
+  documentActions.markSaved(tabId, snaps);
+});
+const mockMarkAutoSaved = vi.fn<typeof documentActions.markAutoSaved>((tabId, snaps) => {
+  snapshotOrder.push(snaps.editorSnapshot);
+  documentActions.markAutoSaved(tabId, snaps);
+});
+const mockUpdateTabPath = vi.fn(useTabStore.getInitialState().updateTabPath);
+
+/**
+ * The document's LIVE path in the real store, so a Save As actually moves it —
+ * the identity a late autosave must not be able to reset (audit 20260906, F3).
+ */
+function livePath(): string | null | undefined {
+  return useDocumentStore.getState().getDocument("t")?.filePath;
+}
+
+/** Seed one open LF document tab per (tabId, path) in the real stores. */
+function seedDocuments(docs: ReadonlyArray<readonly [string, string | null]>): void {
+  useTabStore.setState(useTabStore.getInitialState(), true);
+  useDocumentStore.setState(useDocumentStore.getInitialState(), true);
+  useTabStore.setState({
+    tabs: {
+      main: docs.map(([id, filePath]) => ({
+        kind: "document" as const,
+        id,
+        title: id,
+        isPinned: false,
+        filePath,
+        formatId: "markdown",
+      })),
+    },
+    updateTabPath: mockUpdateTabPath,
+  });
+  useDocumentStore.setState({ markSaved: mockMarkSaved, markAutoSaved: mockMarkAutoSaved });
+  for (const [id, filePath] of docs) {
+    useDocumentStore.getState().initDocument(id, "", filePath);
+    useDocumentStore.setState((state) => {
+      const doc = state.documents[id];
+      if (!doc) throw new Error(`seedDocuments: ${id} was not created`);
+      return { documents: { ...state.documents, [id]: { ...doc, lineEnding: "lf", hasBom: false } } };
+    });
+  }
+}
 
 /** A promise plus its resolve handle. */
 function deferred<T = void>() {
@@ -123,7 +112,18 @@ function deferred<T = void>() {
 beforeEach(() => {
   vi.clearAllMocks();
   snapshotOrder.length = 0;
-  liveDoc.filePath = "/w/a.md";
+  seedDocuments([["t", "/w/a.md"], ["t2", "/w/b.md"]]);
+  useRecentFilesStore.setState(useRecentFilesStore.getInitialState(), true);
+  useSettingsStore.getState().resetSettings();
+  useSettingsStore.setState((state) => ({
+    general: {
+      ...state.general,
+      lineEndingsOnSave: "preserve",
+      historyEnabled: false,
+      coherenceCaptureOnSave: false,
+    },
+    markdown: { ...state.markdown, hardBreakStyleOnSave: "preserve" },
+  }));
   resetSaveTargetClaims();
   __resetSerializer();
   mockInvoke.mockResolvedValue(undefined);
@@ -256,12 +256,12 @@ describe("one document, two paths (Save As while a save is in flight)", () => {
     const saveAs = saveToPath("t", "/w/b.md", "NEW\n", "manual");
 
     await saveAs;
-    expect(liveDoc.filePath).toBe("/w/b.md");
+    expect(livePath()).toBe("/w/b.md");
 
     held.resolve();
     await autosave;
 
-    expect(liveDoc.filePath).toBe("/w/b.md");
+    expect(livePath()).toBe("/w/b.md");
     expect(mockUpdateTabPath).not.toHaveBeenCalledWith("t", "/w/a.md");
   });
 
@@ -307,26 +307,26 @@ describe("one document, two paths (Save As while a save is in flight)", () => {
     const toC = saveToPath("t", "/w/c.md", "X\n", "manual");
 
     await toC;
-    expect(liveDoc.filePath).toBe("/w/c.md");
+    expect(livePath()).toBe("/w/c.md");
 
     held.resolve();
     await toB;
 
-    expect(liveDoc.filePath).toBe("/w/c.md");
+    expect(livePath()).toBe("/w/c.md");
   });
 
   // An ordinary Save As with nothing racing it must still move the document.
   it("an uncontended Save As still re-points the document", async () => {
     await saveToPath("t", "/w/b.md", "NEW\n", "manual");
 
-    expect(liveDoc.filePath).toBe("/w/b.md");
+    expect(livePath()).toBe("/w/b.md");
     expect(mockUpdateTabPath).toHaveBeenCalledWith("t", "/w/b.md");
   });
 
   // An untitled document has no live path to match, so only its newest save
   // may name it.
   it("names an untitled document from its newest save only", async () => {
-    liveDoc.filePath = null;
+    seedDocuments([["t", null]]);
     const held = deferred();
     mockInvoke.mockImplementation(async (_cmd: string, args: { path: string }) => {
       if (args.path === "/w/first.md") await held.promise;
@@ -339,6 +339,6 @@ describe("one document, two paths (Save As while a save is in flight)", () => {
     held.resolve();
     await first;
 
-    expect(liveDoc.filePath).toBe("/w/second.md");
+    expect(livePath()).toBe("/w/second.md");
   });
 });
