@@ -21,6 +21,10 @@
 //!   - Tauri resolves a granted name AGAIN while granting, and also allows
 //!     whatever it resolves to then (`confirm_grant_target`).
 //!
+//! It also owns the protected-location list (`denied_location`): credential
+//! stores and system trees that no runtime grant, document window or media
+//! grant is minted on. Shared with the frontend's media gate.
+//!
 //! Split out of `files/open.rs` when that file crossed the 300-line limit:
 //! granting scope is a separate concern from queueing Finder/CLI opens.
 //!
@@ -123,6 +127,159 @@ pub(crate) fn confirm_grant_target<T: PartialEq + std::fmt::Debug>(
     Err(format!(
         "{judged:?} resolved to {now:?} while it was being granted"
     ))
+}
+
+// -- Protected locations -------------------------------------------------------
+
+/// Locations no runtime grant, window or media preview may be minted ON: OS
+/// credential stores anywhere on a path, and system trees at the root. The SAME
+/// file the frontend's media gate reads (`plugins/shared/mediaSecurity.ts`),
+/// embedded at compile time, so the two sides cannot drift.
+///
+/// Defense in depth, not the boundary. The static capability and asset scope
+/// already reach all of `$HOME` (with `requireLiteralLeadingDot: false`), so
+/// `~/.ssh` is readable by the webview without any grant. What this stops is a
+/// webview-invoked command adding a credential or system path that is OUTSIDE
+/// the static roots, or minting a document window or media grant on one.
+pub(crate) const DENIED_LOCATIONS_JSON: &str =
+    include_str!("../../src/plugins/shared/mediaSecurityDeniedLocations.json");
+
+/// One list entry: its spelling in the file, and its lowercased segments.
+#[derive(Debug)]
+pub(crate) struct DeniedEntry {
+    pub(crate) spec: String,
+    segments: Vec<String>,
+}
+
+/// `credentialDirs` match as a run of segments at any depth; `systemRoots`
+/// match only as the leading segments of an absolute path.
+#[derive(Debug)]
+pub(crate) struct DeniedLocations {
+    pub(crate) credential_dirs: Vec<DeniedEntry>,
+    pub(crate) system_roots: Vec<DeniedEntry>,
+}
+
+const DENIED_KINDS: [&str; 2] = ["credentialDirs", "systemRoots"];
+
+/// Parse and validate the list, refusing by name anything but exactly the two
+/// non-empty lists of distinct entries: credential dirs relative, system roots
+/// absolute (`/x` or `C:/x`), no `.`/`..` segments. `mediaSecurity.test.ts`
+/// holds the file to the same rules.
+pub(crate) fn parse_denied_locations(json: &str) -> Result<DeniedLocations, String> {
+    const FILE: &str = "mediaSecurityDeniedLocations.json";
+    let value: serde_json::Value =
+        serde_json::from_str(json).map_err(|e| format!("{FILE} is not JSON: {e}"))?;
+    let object = value.as_object().ok_or(format!(
+        "{FILE} must be an object of credentialDirs/systemRoots"
+    ))?;
+    if let Some(extra) = object.keys().find(|k| !DENIED_KINDS.contains(&k.as_str())) {
+        return Err(format!("{FILE}: unknown kind {extra:?}"));
+    }
+    let mut lists = DENIED_KINDS.iter().map(|kind| {
+        let list = object
+            .get(*kind)
+            .and_then(|v| v.as_array())
+            .ok_or_else(|| format!("{FILE}: {kind:?} must be a list"))?;
+        if list.is_empty() {
+            return Err(format!("{FILE}: {kind:?} is empty"));
+        }
+        let mut entries: Vec<DeniedEntry> = Vec::with_capacity(list.len());
+        for item in list {
+            let spec = item
+                .as_str()
+                .ok_or_else(|| format!("{FILE}: {kind:?} holds {item}, not a string"))?;
+            let entry = denied_entry(spec, *kind == "systemRoots")
+                .ok_or_else(|| format!("{FILE}: {kind:?} holds a malformed entry {spec:?}"))?;
+            if entries.iter().any(|e| e.segments == entry.segments) {
+                return Err(format!("{FILE}: {spec:?} is named twice"));
+            }
+            entries.push(entry);
+        }
+        Ok(entries)
+    });
+    let credential_dirs = lists.next().expect("two kinds")?;
+    let system_roots = lists.next().expect("two kinds")?;
+    Ok(DeniedLocations {
+        credential_dirs,
+        system_roots,
+    })
+}
+
+/// `spec` → its entry, or `None` when it is not a well-formed entry of its kind.
+fn denied_entry(spec: &str, absolute: bool) -> Option<DeniedEntry> {
+    let drive = spec.len() >= 3 && spec.as_bytes()[0].is_ascii_alphabetic() && &spec[1..3] == ":/";
+    if absolute != (spec.starts_with('/') || drive) || spec.contains('\\') {
+        return None;
+    }
+    let segments: Vec<String> = spec
+        .split('/')
+        .filter(|s| !s.is_empty())
+        .map(str::to_ascii_lowercase)
+        .collect();
+    let well_formed = !segments.is_empty()
+        && segments.iter().all(|s| s != "." && s != "..")
+        && (absolute || !segments[0].ends_with(':'));
+    well_formed.then(|| DeniedEntry {
+        spec: spec.to_string(),
+        segments,
+    })
+}
+
+/// `path` → lowercased segments: a drive prefix becomes `c:`, the root is
+/// dropped, `..` pops (never above a drive). Callers pass canonical paths, which carry neither `.`
+/// nor `..`; folding them anyway keeps a raw path from slipping a match.
+fn path_segments(path: &std::path::Path) -> Vec<String> {
+    use std::path::{Component, Prefix};
+    let mut out: Vec<String> = Vec::new();
+    for component in path.components() {
+        match component {
+            Component::Prefix(p) => out.push(match p.kind() {
+                Prefix::Disk(l) | Prefix::VerbatimDisk(l) => {
+                    format!("{}:", (l as char).to_ascii_lowercase())
+                }
+                _ => p.as_os_str().to_string_lossy().to_ascii_lowercase(),
+            }),
+            Component::RootDir | Component::CurDir => {}
+            // Never climb above a drive: `C:/..` is still on C:.
+            Component::ParentDir => {
+                if out.last().is_some_and(|s| !is_drive(s)) {
+                    out.pop();
+                }
+            }
+            Component::Normal(s) => out.push(s.to_string_lossy().to_ascii_lowercase()),
+        }
+    }
+    out
+}
+
+/// `c:` — a drive segment as `path_segments` spells it.
+fn is_drive(segment: &str) -> bool {
+    let b = segment.as_bytes();
+    b.len() == 2 && b[0].is_ascii_alphabetic() && b[1] == b':'
+}
+
+/// The list entry that protects `path`, if any (ASCII case-insensitive, so
+/// `.SSH` on a case-insensitive volume is `.ssh`). Judges the path as given:
+/// pass the CANONICAL target, or a link resolves past the check.
+pub(crate) fn denied_location(path: &std::path::Path) -> Option<String> {
+    static PARSED: std::sync::LazyLock<DeniedLocations> = std::sync::LazyLock::new(|| {
+        // Compiled in, and parsed by `the_embedded_list_parses_and_holds_the_core_entries`.
+        parse_denied_locations(DENIED_LOCATIONS_JSON)
+            .expect("the embedded mediaSecurityDeniedLocations.json is valid")
+    });
+    let segments = path_segments(path);
+    let root = PARSED
+        .system_roots
+        .iter()
+        .find(|e| segments.starts_with(&e.segments));
+    let credential = || {
+        PARSED.credential_dirs.iter().find(|e| {
+            segments
+                .windows(e.segments.len())
+                .any(|w| w == e.segments.as_slice())
+        })
+    };
+    root.or_else(credential).map(|e| e.spec.clone())
 }
 
 #[cfg(test)]

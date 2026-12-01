@@ -27,12 +27,17 @@ name: PDF smoke
 # It is not a liveness gate either (no `liveness-gate:` marker) — it has no
 # cadence to be silent against, since it only fires on relevant diffs.
 #
-# The webview-side HTML (`src/export/pdfHtmlTemplate.ts`, `pdfPrintCss.ts`) is
-# deliberately NOT in the filter: the harness renders its own fixture documents
-# (`src-tauri/src/bin/pdf_smoke/fixtures.rs`), never the TypeScript template, so
-# a template change would run three runners and test nothing it changed. The
-# template is held by `src/export/__tests__/pdfHtmlTemplate.test.ts` and, in a
-# real webview, by `e2e/journeys/42-pdf-export.mjs` (against a running dev build).
+# The webview-side HTML is in the filter too. The fixture matrix renders
+# documents built in Rust (`src-tauri/src/bin/pdf_smoke/fixtures.rs`), which
+# say nothing about the stylesheet the app actually sends, so each leg also
+# renders the REAL TypeScript template (`scripts/render-pdf-smoke-html.mjs`,
+# through Vite, with the bundled editor CSS and inlined KaTeX fonts) and prints
+# it at six geometries with `pdf_smoke --html`. The paths below name every
+# module that document is built from; `scripts/render-pdf-smoke-html.test.mjs`
+# derives that set from the template's imports and fails when one is missing,
+# so a new import cannot leave its edits unsmoked. The template's logic is
+# still held by `src/export/__tests__/pdfHtmlTemplate.test.ts`; this proves the
+# three engines paginate what it emits.
 
 on:
   pull_request:
@@ -40,6 +45,43 @@ on:
       - "src-tauri/src/pdf_export/**"
       - "src-tauri/src/bin/pdf_smoke/**"
       - ".github/workflows/pdf-smoke.yml"
+      # The TypeScript template and everything its document is built from.
+      # Derived, not chosen: render-pdf-smoke-html.test.mjs fails on a gap.
+      - "scripts/render-pdf-smoke-html.mjs"
+      - "scripts/render-pdf-smoke-html.test.mjs"
+      - "src/export/pdfHtmlTemplate.ts"
+      - "src/export/htmlExportStyles.ts"
+      - "src/export/editorCSSBundle.ts"
+      - "src/export/exportOverrides.ts"
+      - "src/export/katexFontEmbed.ts"
+      - "src/export/pageSpec.ts"
+      - "src/export/pdfFitToPage.ts"
+      - "src/export/pdfOptions.ts"
+      - "src/export/pdfPrintCss.ts"
+      - "src/export/primitiveTokens.ts"
+      - "src/utils/fontStacks.ts"
+      - "src/utils/platform.ts"
+      - "src/utils/sanitize.ts"
+      - "src/components/Editor/editor.css"
+      - "src/styles/block-media-shared.css"
+      - "src/styles/katexFixes.css"
+      - "src/plugins/alertBlock/alert-block.css"
+      - "src/plugins/blockImage/block-image.css"
+      - "src/plugins/cjkLetterSpacing/cjk-letter-spacing.css"
+      - "src/plugins/codeBlockLineNumbers/code-block-line-numbers.css"
+      - "src/plugins/codeBlockLineNumbers/hljs-syntax.css"
+      - "src/plugins/codePreview/code-preview.css"
+      - "src/plugins/detailsBlock/details-block.css"
+      - "src/plugins/footnotePopup/footnote-nodes.css"
+      - "src/plugins/graphviz/graphviz.css"
+      - "src/plugins/highlight/highlight.css"
+      - "src/plugins/latex/latex.css"
+      - "src/plugins/markdownArtifacts/markdown-artifacts.css"
+      - "src/plugins/mermaid/mermaid-fallback.css"
+      - "src/plugins/mermaid/mermaid.css"
+      - "src/plugins/subSuperscript/sub-super.css"
+      - "src/plugins/taskToggle/task-toggle.css"
+      - "src/plugins/underline/underline.css"
   # No `ref` input: workflow_dispatch already takes the branch to run from, so
   # one would only be a second, unvalidated way to say the same thing — and an
   # attacker-settable string reaching `actions/checkout`'s `ref:` is the ref
@@ -65,6 +107,9 @@ jobs:
       - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-tauri-deps
+
+      # Node deps for the template renderer (Vite, KaTeX, jsdom).
+      - uses: ./.github/actions/setup-node-pnpm
 
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable branch
         with:
@@ -139,6 +184,40 @@ jobs:
               || { echo "no PASS line for ${case}"; exit 1; }
           done
 
+      # The shipped template, rendered by the app's own modules, then printed by
+      # this platform's engine at six geometries with the outline injected and
+      # page numbers stamped — the same post-processing the export command does.
+      - name: Render the TypeScript template
+        shell: bash
+        run: node scripts/render-pdf-smoke-html.mjs pdf-smoke-out/ts-template.html
+
+      # Absolute paths: the renderer refuses a relative output path.
+      - name: Print the template with pdf_smoke --html
+        shell: bash
+        run: |
+          cmd=(cargo run --manifest-path src-tauri/Cargo.toml --bin pdf_smoke --features pdf-smoke --
+            --html "$PWD/pdf-smoke-out/ts-template.html" "$PWD/pdf-smoke-out/ts-template-out")
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            cmd=(xvfb-run -a --server-args="-screen 0 1280x1024x24" "${cmd[@]}")
+          fi
+          "${cmd[@]}" | tee pdf-smoke-out/ts-template-transcript.log
+
+      # A geometry that silently did not render leaves the exit code green, and
+      # a one-page result would mean the fixture never reached pagination — so
+      # require both PASS lines per geometry and more than one stamped page.
+      - name: Every geometry printed and stamped the template
+        shell: bash
+        run: |
+          log=pdf-smoke-out/ts-template-transcript.log
+          for label in a4 a4-landscape letter letter-landscape a5 a5-landscape; do
+            grep -q "^SMOKE ${label} PASS" "$log" \
+              || { echo "no PASS line for ${label}"; exit 1; }
+            line=$(grep "^SMOKE ${label} pageno PASS" "$log") \
+              || { echo "no pageno PASS line for ${label}"; exit 1; }
+            [[ "$line" =~ pageno\ PASS\ [0-9]+/([0-9]+) ]] && (( BASH_REMATCH[1] >= 2 )) \
+              || { echo "${label} printed fewer than two pages: ${line}"; exit 1; }
+          done
+
       # `error`, not `warn`: the harness exiting 0 having written nothing looks
       # exactly like a pass, and an empty artifact would be read as "rendered
       # fine". Uploaded on failure too — the broken PDF is the evidence.
@@ -150,5 +229,8 @@ jobs:
           path: |
             pdf-smoke-out/*.pdf
             pdf-smoke-out/transcript.log
+            pdf-smoke-out/ts-template-out/*.pdf
+            pdf-smoke-out/ts-template.html
+            pdf-smoke-out/ts-template-transcript.log
           if-no-files-found: error
           retention-days: 7

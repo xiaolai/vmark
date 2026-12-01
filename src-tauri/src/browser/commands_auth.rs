@@ -16,7 +16,14 @@
 //! caller supplies. `read` needs no grant on a profile-less sandbox tab and binds
 //! no script hash, so any script labelled `read` runs there without a prompt
 //! (`console_clear` relies on this). It is accepted because every caller is the
-//! app's own in-process TypeScript, never the AI directly.
+//! app's own in-process TypeScript, never the AI directly, and every `read`
+//! caller sends a script from a fixed app builder (`build*Script`), never one
+//! an argument supplies — `browserConsole.test.ts` pins that for
+//! `console_clear`. A check here on the script text would not close it: with
+//! no per-command ACL, code that can forge a `read` call can equally call the
+//! mint and grant commands. Closing it means moving the read scripts into Rust
+//! as templates whose arguments are JSON literals, so the webview names a
+//! template rather than sending code.
 
 use crate::browser::ai_guards::{lock_failure, require_browser_enabled, surface_failure};
 use crate::browser::authorize::{authorize_driver_op, command_still_fresh};

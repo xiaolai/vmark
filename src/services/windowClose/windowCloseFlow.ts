@@ -27,11 +27,18 @@
  *   - One-pass dirty-context construction, in dirtyContexts.ts: there
  *     is no await between the filter and the map, so the old two-pass
  *     null-filter was dead code reachable only through a fabricated test.
+ *   - A QUIT close waits at the hot-exit capture barrier after every prompt
+ *     and before the native close: captured earlier, a document saved or
+ *     discarded in a prompt would come back dirty on the next launch;
+ *     captured after `close_window`, the window would be missing. Whether the
+ *     close is a quit is read at finalize (`isQuit`), so a close that a quit
+ *     joined waits too. A cancelled quit keeps the window open.
  *
  * @coordinates-with useWindowClose.ts — sole caller (owns listeners + in-flight sharing)
  * @coordinates-with closeSave.ts — the prompts
  * @coordinates-with dirtyContexts.ts — which tabs still need saving, and the loop bound
  * @coordinates-with services/media/closeCleanup.ts — orphan cleanup before teardown
+ * @coordinates-with quitCaptureBarrier.ts — the quit-time wait for the session capture
  * @module services/windowClose/windowCloseFlow
  */
 
@@ -48,8 +55,21 @@ import { flushAllWysiwygNow } from "@/utils/wysiwygFlush";
 import type { Tab } from "@/stores/tabStoreTypes";
 import { retireRecoveryTabs, unretireRecoveryTabs } from "@/services/persistence/crashRecovery";
 import { confirmAction } from "@/services/dialogs/confirmAction";
+import { awaitQuitCapture } from "./quitCaptureBarrier";
 
 export type CloseLog = (label: string, ...args: unknown[]) => void;
+
+export interface WindowCloseOptions {
+  /** Is this close part of a quit? Read at finalize; a quit close waits for
+   *  the hot-exit session capture before the native close. */
+  isQuit?: () => boolean;
+}
+
+/** How a finalize attempt ended: closed, an edit landed (prompt again), or
+ *  the quit it belonged to was cancelled (stay open). */
+type FinalizeOutcome = "closed" | "retry" | "cancelled";
+
+const NOT_A_QUIT = () => false;
 
 /** Ask once about pinned tabs; the pin is a "keep this around" signal. */
 async function confirmPinnedTabs(tabs: Tab[], log: CloseLog, windowLabel: string): Promise<boolean> {
@@ -71,20 +91,29 @@ async function confirmPinnedTabs(tabs: Tab[], log: CloseLog, windowLabel: string
  * and store teardown only after that call is issued. If `close_window`
  * rejects, every document, tab and pane is still intact.
  *
- * Returns false when an edit landed DURING cleanup/persistence — both are
- * awaits, and a buffer dirtied mid-await would be destroyed by the teardown
- * below (review finding). The caller loops back to the prompts.
+ * Returns "retry" when an edit landed DURING cleanup/persistence (or the
+ * quit capture wait) — all awaits, and a buffer dirtied mid-await would be
+ * destroyed by the teardown below (review finding). The caller loops back to
+ * the prompts; on a quit the window then reports again and is recaptured.
  */
 async function finalizeWindowClose(
   windowLabel: string,
   discarded: ReadonlySet<string>,
   settled: ReadonlyMap<string, string>,
-  log: CloseLog
-): Promise<boolean> {
+  log: CloseLog,
+  isQuit: () => boolean
+): Promise<FinalizeOutcome> {
   // Fresh list: tabs opened during the prompts close with the window too.
   const tabIds = (useTabStore.getState().tabs[windowLabel] ?? []).map((t) => t.id);
   await cleanupOrphansForClosingTabs(tabIds);
   await persistWorkspaceSession(windowLabel);
+
+  // Quit: wait until the whole session is captured. Ahead of the recovery
+  // retirement, so the window's snapshots stay live for however long other
+  // windows' prompts take.
+  if (isQuit() && !(await awaitQuitCapture(windowLabel, discarded, settled, log))) {
+    return "cancelled";
+  }
 
   // Recovery snapshots go BEFORE the last-instant check below, because the
   // delete yields. At this point every document is saved, clean or explicitly
@@ -102,7 +131,7 @@ async function finalizeWindowClose(
   if (collectDirtyContexts(windowLabel, freshTabs, discarded, settled).length > 0) {
     log(windowLabel, "edit landed during finalize — re-prompting");
     unretireRecoveryTabs(retiredIds);
-    return false;
+    return "retry";
   }
 
   // `close_window` closes the window that asks, which is this one.
@@ -126,16 +155,18 @@ async function finalizeWindowClose(
   // this, a surviving process (window closed, app alive) kept every closed
   // window's scopes forever, and the action had no production caller at all.
   useClosedTabScopesStore.getState().removeWindowClosedScopes(windowLabel);
-  return true;
+  return "closed";
 }
 
 /**
  * Run the whole-window close: prompts, revalidation, finalize.
- * Returns false when the user cancelled or the close could not proceed.
+ * Returns false when the user cancelled, the quit it belonged to was
+ * cancelled, or the close could not proceed.
  */
 export async function runWindowCloseFlow(
   windowLabel: string,
-  log: CloseLog
+  log: CloseLog,
+  { isQuit = NOT_A_QUIT }: WindowCloseOptions = {}
 ): Promise<boolean> {
   const discarded = new Set<string>();
   /** tabId → content at a COMPLETED save; residual dirt on it is artifact. */
@@ -167,7 +198,9 @@ export async function runWindowCloseFlow(
         continue;
       }
       log(windowLabel, "all documents at rest, closing window");
-      if (await finalizeWindowClose(windowLabel, discarded, settled, log)) return true;
+      const outcome = await finalizeWindowClose(windowLabel, discarded, settled, log, isQuit);
+      if (outcome === "closed") return true;
+      if (outcome === "cancelled") return false;
       continue; // an edit landed during cleanup/persist — prompt for it
     }
 

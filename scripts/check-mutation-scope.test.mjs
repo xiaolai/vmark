@@ -31,15 +31,30 @@
  *      filters are substrings of the test path), and every filter names a
  *      module that exists, so neither side can go dead silently.
  *
+ * With the test phase bounded, the Rust sweep's cost is the per-mutant BUILD:
+ * run 46364396698 spent ~52s building and ~1s testing per mutant, 146 mutants
+ * serially (`--in-place` refuses `--jobs`), 136 of its 240 minutes, from a
+ * cold target dir (a 189s baseline build; its cache key was never found).
+ * Pinned:
+ *   7. the `mutants` job is a `shard` matrix whose `--shard k/n` comes from
+ *      `strategy.job-index` / `strategy.job-total`, so the denominator cannot
+ *      drift from the matrix; every shard runs to completion (`fail-fast:
+ *      false`) and uploads its report under its own artifact name;
+ *   8. the job restores the compiled-dependency cache rust-cache-warm.yml
+ *      writes from `main`, read-only, with the warmer's exact action, shared
+ *      key and workspace: a key nobody writes restores nothing and stays green.
+ *
  * @coordinates-with stryker.config.json
  * @coordinates-with src-tauri/.cargo/mutants.toml
  * @coordinates-with .github/workflows/mutation.yml
+ * @coordinates-with .github/workflows/rust-cache-warm.yml — the cache the mutants job restores
  * @module scripts/check-mutation-scope.test
  */
 import { describe, it, expect } from "vitest";
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parse as parseToml } from "smol-toml";
+import { parse as parseYaml } from "yaml";
 
 const REPO = path.resolve(import.meta.dirname, "..");
 const config = JSON.parse(readFileSync(path.join(REPO, "stryker.config.json"), "utf8"));
@@ -125,5 +140,56 @@ describe("src-tauri/.cargo/mutants.toml test scope", () => {
     const rel = filter.replace(/::$/, "").split("::").join("/");
     const candidates = [`${rel}.rs`, `${rel}/mod.rs`, rel].map((c) => path.join(REPO, "src-tauri/src", c));
     expect(candidates.some((c) => matches(path.relative(REPO, c)).length > 0), `${filter} matches no module`).toBe(true);
+  });
+});
+
+const workflow = (name) => parseYaml(readFileSync(path.join(REPO, ".github/workflows", name), "utf8"));
+const rustCacheSteps = (steps) => steps.filter((s) => String(s.uses ?? "").startsWith("Swatinem/rust-cache@"));
+/** `${{ strategy.job-index }}` → `strategy.job-index`; anything else → undefined. */
+const expressionOf = (value) => /^\$\{\{\s*([\w.-]+)\s*\}\}$/.exec(String(value ?? ""))?.[1];
+
+describe("mutation.yml mutants job wall clock", () => {
+  const job = workflow("mutation.yml").jobs.mutants;
+  const steps = job.steps ?? [];
+  const sweep = steps.find((s) => /\bcargo mutants\b/.test(String(s.run ?? "")));
+
+  it("shards the sweep across a matrix that runs every shard to completion", () => {
+    expect(Object.keys(job.strategy?.matrix ?? {})).toEqual(["shard"]);
+    const shards = job.strategy.matrix.shard;
+    expect(shards.length).toBeGreaterThan(1);
+    expect(shards, "shard labels are the zero-based job index, so a report names the slice it holds").toEqual(
+      shards.map((_, i) => i),
+    );
+    expect(job.strategy["fail-fast"], "one shard's failure must not cancel the others' reports").toBe(false);
+  });
+
+  it("takes --shard k/n from the strategy, so n cannot drift from the matrix size", () => {
+    expect(sweep, "no step runs cargo mutants").toBeDefined();
+    const bound = Object.entries(sweep.env ?? {});
+    const index = bound.find(([, v]) => expressionOf(v) === "strategy.job-index");
+    const total = bound.find(([, v]) => expressionOf(v) === "strategy.job-total");
+    expect(index, "no env var is bound to strategy.job-index").toBeDefined();
+    expect(total, "no env var is bound to strategy.job-total").toBeDefined();
+    expect(sweep.run).toContain(`--shard "$${index[0]}/$${total[0]}"`);
+  });
+
+  it("every shard uploads its report under its own artifact name", () => {
+    const uploads = steps.filter((s) => String(s.uses ?? "").startsWith("actions/upload-artifact@"));
+    expect(uploads).toHaveLength(1);
+    expect(String(uploads[0].with?.name)).toMatch(/\$\{\{\s*matrix\.shard\s*\}\}/);
+  });
+
+  it("restores the warmer's compile cache, read-only, before the sweep", () => {
+    const [restore] = rustCacheSteps(steps);
+    expect(restore, "the mutants job has no rust-cache step").toBeDefined();
+    expect(steps.indexOf(restore)).toBeLessThan(steps.indexOf(sweep));
+    expect(restore.with?.["save-if"], "a mutation run must never write the shared cache").toBe("false");
+
+    const [warm] = rustCacheSteps(workflow("rust-cache-warm.yml").jobs.warm.steps ?? []);
+    expect(warm, "rust-cache-warm.yml no longer writes a rust-cache").toBeDefined();
+    expect(restore.uses, "another rust-cache version may key or lay out the cache differently").toBe(warm.uses);
+    for (const key of ["shared-key", "workspaces"]) {
+      expect(restore.with?.[key], `${key} differs from the warmer's: the restore finds nothing`).toBe(warm.with?.[key]);
+    }
   });
 });

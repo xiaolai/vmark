@@ -52,6 +52,7 @@ import { useWorkflowStore } from "@/stores/workflowStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { useAiProviderStore } from "@/stores/aiStore";
 import { useUIStore } from "@/stores/uiStore";
+import { useTabStore } from "@/stores/tabStore";
 import { currentCapturePolicy } from "@/services/coherence/capturePolicy";
 
 function workflowGenie(): GenieDefinition {
@@ -71,6 +72,7 @@ describe("useGenieInvocation — workflow execution-id race (WI-0.3)", () => {
     useWorkflowStore.getState().setExecution(null);
     useWorkspaceStore.setState({ rootPath: "/ws" } as never);
     useUIStore.setState({ sourceMode: false } as never);
+    useTabStore.setState({ activeTabId: { main: "tab-1" } } as never);
     useAiProviderStore.setState({
       activeProvider: "openai",
       restProviders: [
@@ -200,5 +202,42 @@ describe("useGenieInvocation — workflow execution-id race (WI-0.3)", () => {
     expect(mockInvoke.mock.calls.filter((c) => c[0] === "run_workflow")).toHaveLength(0);
     expect(useWorkflowStore.getState().preview.executionId).toBeNull();
     expect(vi.mocked(imeToast.error)).toHaveBeenCalled();
+  });
+  // A genie run is owned like a panel run: the window's active tab shows its
+  // live graph, offers Cancel, and offers Restore Files once it ends.
+  it("registers the active tab as the genie run's owner, with its title", async () => {
+    renderHook(() => useWorkflowEventLifecycle());
+    const { result } = renderHook(() => useGenieInvocation());
+    let invocation!: Promise<void>;
+    await act(async () => {
+      invocation = result.current.invokeGenie(workflowGenie());
+      await flushUntil(() => runs.length === 1);
+    });
+    expect(useWorkflowStore.getState().preview).toMatchObject({
+      runTabId: "tab-1",
+      runSource: workflowGenie().template,
+      runKind: "genie",
+      runTitle: "WF",
+    });
+    await act(async () => {
+      runs[0]?.resolve(useWorkflowStore.getState().preview.executionId as string);
+      await invocation;
+    });
+  });
+
+  it("with no active tab, the genie run still dispatches, unowned", async () => {
+    useTabStore.setState({ activeTabId: {} } as never);
+    renderHook(() => useWorkflowEventLifecycle());
+    const { result } = renderHook(() => useGenieInvocation());
+    let invocation!: Promise<void>;
+    await act(async () => {
+      invocation = result.current.invokeGenie(workflowGenie());
+      await flushUntil(() => runs.length === 1);
+    });
+    expect(useWorkflowStore.getState().preview.runTabId).toBeNull();
+    await act(async () => {
+      runs[0]?.resolve(useWorkflowStore.getState().preview.executionId as string);
+      await invocation;
+    });
   });
 });

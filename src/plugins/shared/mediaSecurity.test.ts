@@ -9,6 +9,7 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
+  isPermittedMediaFile,
   isRelativePath,
   isAbsolutePath,
   isExternalUrl,
@@ -252,5 +253,39 @@ describe("imageView security", () => {
         "~/malicious.txt"
       );
     });
+  });
+});
+
+describe("isPermittedMediaFile — the gate on every resolved local path", () => {
+  it.each([
+    "/Users/me/pics/a.png",
+    "/Users/me/pics/A.PNG",
+    "/Users/me/clips/b.mp4",
+    "/Users/me/music/c.mp3",
+    "/Users/me/文档 示例/photo.jpg",
+    "C:\\Users\\me\\pics\\a.png",
+    "/Users/me/pics/photo#1.png",
+    "/Users/me/docs/../pics/a.webp",
+  ])("permits a media file outside a protected location: %s", (path) => {
+    expect(isPermittedMediaFile(path)).toBe(true);
+  });
+
+  it.each([
+    ["a credential file", "/Users/me/.ssh/id_rsa"],
+    ["a media-named credential file", "/Users/me/.ssh/key.png"],
+    ["a system file", "/etc/passwd"],
+    ["a media-named system file", "/private/etc/x.png"],
+    ["a Windows system file", "C:\\Windows\\System32\\config\\SAM"],
+    ["a `..` climb into a credential dir", "/Users/me/docs/../.aws/x.png"],
+    ["a non-media extension", "/Users/me/notes/secrets.txt"],
+    ["no extension", "/Users/me/pics/photo"],
+    ["a hidden file", "/Users/me/pics/.png"],
+    ["a directory named like media", "/Users/me/pics/evil.png/"],
+    ["a trailing `.`", "/Users/me/pics/a.png/."],
+    ["a trailing `..`", "/Users/me/pics/a.png/.."],
+    ["the root", "/"],
+    ["an empty path", ""],
+  ])("refuses %s", (_label, path) => {
+    expect(isPermittedMediaFile(path)).toBe(false);
   });
 });

@@ -1,0 +1,144 @@
+name: PR E2E smoke
+
+# The one end-to-end check that runs per pull request. `tier0-e2e.yml` runs the
+# whole journey suite, but weekly — so a change that stops the app from booting,
+# mounting the editor or answering its automation bridge merges green and is
+# found days later. This boots the debug app on Linux under Xvfb and runs
+# `e2e/smoke.mjs`: connect to the 9323 bridge, find the window, wait for the
+# editor to mount, type into a scratch tab, read it back, capture a screenshot,
+# discard the tab. Under a minute once the app is up.
+#
+# PATH-FILTERED to what the running app is built from — frontend and Rust
+# sources, the sidecar, the build config, and the smoke harness itself. Test
+# files are excluded: they are not in the app, so they cannot change what boots.
+#
+# NOT a required check, deliberately: it costs a full debug compile and depends
+# on a display, and a slow, display-dependent job in front of every merge is how
+# a check gets routed around rather than obeyed. It is non-blocking by being
+# absent from branch protection, NOT by `continue-on-error` — the run still goes
+# red, so a broken boot is visible on the PR. Red here means read `app.log` and
+# the screenshot in the artifact, then decide.
+#
+# The boot sequence is `tier0-e2e.yml`'s, which a live run proved: compile in
+# its own step so a compiler error and a boot hang fail differently, then wait
+# on `e2e/wait-ready.mjs` (window listed AND `execute_js` evaluating), never on
+# the port. Linux only: WebKitGTK's snapshot gives the screenshot step a real
+# capture under Xvfb, and one leg is what a per-PR budget allows.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "src-tauri/**"
+      - "server/mcp/**"
+      - "e2e/smoke.mjs"
+      - "e2e/wait-ready.mjs"
+      - "e2e/lib/**"
+      - "index.html"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "vite.config.ts"
+      - ".github/workflows/pr-e2e-smoke.yml"
+      # Last match wins: a diff of only tests matches nothing above.
+      - "!**/*.test.ts"
+      - "!**/*.test.tsx"
+      - "!**/*.test.rs"
+      - "!**/*.webkit.test.ts"
+      - "!**/__tests__/**"
+      - "!**/__mocks__/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-e2e-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Smoke (ubuntu-latest, Xvfb)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-tauri-deps
+
+      - name: Install Xvfb
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable branch
+        with:
+          toolchain: stable
+
+      # ci.yml's cache key, so a PR starts from the dependencies `main` already
+      # compiled rather than cold.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "src-tauri -> target"
+          shared-key: "ci-rust-v1"
+          cache-on-failure: "false"
+
+      - uses: ./.github/actions/setup-node-pnpm
+
+      - name: Build the MCP sidecar
+        # A real binary, not a stub: the app spawns it at startup.
+        run: pnpm --dir server/mcp build:sidecar
+
+      - name: Compile the debug binary
+        # Separate from the launch: `tauri dev` compiles on startup, and on a
+        # cold runner the readiness wait would expire mid-compile.
+        run: cargo build --manifest-path src-tauri/Cargo.toml
+
+      - name: Launch the debug app under Xvfb
+        shell: bash
+        env:
+          RUST_BACKTRACE: "1"
+        run: |
+          mkdir -p e2e/artifacts
+          xvfb-run -a --server-args="-screen 0 1600x1200x24" \
+            pnpm tauri:dev > e2e/artifacts/app.log 2>&1 &
+          echo "APP_PID=$!" >> "$GITHUB_ENV"
+
+      - name: Wait for the app to become drivable
+        shell: bash
+        run: |
+          if ! node e2e/wait-ready.mjs --timeout-ms 300000; then
+            tail -n 200 e2e/artifacts/app.log || true
+            exit 1
+          fi
+
+      - name: Run the smoke
+        shell: bash
+        run: |
+          if ! pnpm e2e:smoke; then
+            tail -n 200 e2e/artifacts/app.log || true
+            exit 1
+          fi
+
+      # The smoke checks the PNG signature itself; this proves it wrote the
+      # file the upload below is for, rather than trusting a green exit.
+      - name: The screenshot exists
+        shell: bash
+        run: test -s e2e/artifacts/smoke.png || { echo "no e2e/artifacts/smoke.png"; exit 1; }
+
+      - name: Stop the app
+        if: always()
+        shell: bash
+        run: kill "$APP_PID" 2>/dev/null || true
+
+      # `error`: a run that wrote neither the log nor the screenshot never
+      # launched, and an empty artifact would hide that.
+      - name: Upload smoke artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pr-e2e-smoke-artifacts
+          path: e2e/artifacts/
+          if-no-files-found: error
+          retention-days: 7

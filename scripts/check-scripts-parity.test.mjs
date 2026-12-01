@@ -13,6 +13,11 @@
  * composition of the groups CI runs. Adding a gate then has one correct home
  * (a group), and CI picks it up for free.
  *
+ * CI may run a group through a parallel runner instead of its serial `&&`
+ * chain (`fe-static` runs `check:static:parallel`). `PARALLEL_RUNNERS` names
+ * each one, and a test below proves the runner's plan is exactly the group's
+ * leaves — so the equivalence is derived, not asserted by naming.
+ *
  * Two further properties live here because they are about the same wiring:
  * the vitest tiers must partition the test files on disk, and every script
  * file a `ci.yml` step runs — named in a `run:` line or reached through a
@@ -20,6 +25,7 @@
  *
  * @coordinates-with .github/workflows/ci.yml — fe-static / fe-test / fe-coverage / fe-servers / fe-build
  * @coordinates-with scripts/lib/packageScripts.mjs — transitive expansion
+ * @coordinates-with scripts/check-predelta.mjs — computeStaticPlan, the parallel runner's plan
  * @coordinates-with scripts/gate-tests-baseline.json — the untested list, empty and required to stay empty
  * @module scripts/check-scripts-parity.test
  */
@@ -29,6 +35,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
 import { invokedScripts } from "./lib/packageScripts.mjs";
+import { computeStaticPlan } from "./check-predelta.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(readFileSync(path.join(REPO, "package.json"), "utf8"));
@@ -39,6 +46,33 @@ const ciDoc = parseYaml(ci);
 
 /** The groups CI runs as jobs. Each must appear verbatim in ci.yml. */
 const CI_GROUPS = ["check:static", "test:coverage", "check:servers", "check:build"];
+
+/**
+ * Package scripts that run a group's leaves in parallel through
+ * `scripts/check-predelta.mjs` instead of the group's serial `&&` chain. CI
+ * may run one of these in place of the group, but only because
+ * "a parallel runner runs exactly its group's leaves" below proves the two
+ * run the same gates. An entry here is a claim; that test is its evidence.
+ */
+const PARALLEL_RUNNERS = { "check:static:parallel": "check:static" };
+
+/**
+ * Does a `run:` command invoke `pnpm <script>` — the exact name, not a longer
+ * one it prefixes? A substring test cannot tell `pnpm check:static` from
+ * `pnpm check:static:parallel`.
+ */
+function invokesScript(run, script) {
+  const escaped = script.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`\\bpnpm\\s+(?:run\\s+)?${escaped}(?![\\w:.-])`).test(String(run ?? ""));
+}
+
+/** Does a `run:` command run `group`, by name or through its parallel runner? */
+function runsGroup(run, group) {
+  return (
+    invokesScript(run, group) ||
+    Object.entries(PARALLEL_RUNNERS).some(([runner, of]) => of === group && invokesScript(run, runner))
+  );
+}
 
 describe("check:all and CI run the same gates", () => {
   it("check:all is exactly the composition of the CI groups, in order", () => {
@@ -86,10 +120,37 @@ describe("check:all and CI run the same gates", () => {
       // `test:coverage` runs sharded (`vitest run --coverage --shard=...`), so
       // accept either the script name or the sharded invocation it expands to.
       const found = jobRunning(
-        (run) => run.includes(`pnpm ${group}`) || (group === "test:coverage" && run.includes("--shard=")),
+        (run) => runsGroup(run, group) || (group === "test:coverage" && run.includes("--shard=")),
       );
       expect(found, `no CI job step runs ${group}`).toBeDefined();
     }
+  });
+
+  it("a parallel runner runs exactly its group's leaves", () => {
+    // What makes `pnpm check:static:parallel` in ci.yml equivalent to
+    // `pnpm check:static`: the runner is check-predelta.mjs in --static-only
+    // mode, and that mode's plan is the group's leaf list, one `pnpm <leaf>`
+    // each. check-predelta.test.mjs pins the mode itself; this pins the
+    // wiring CI depends on.
+    expect(PARALLEL_RUNNERS).toEqual({ "check:static:parallel": "check:static" });
+    expect(pkg.scripts["check:static:parallel"]).toBe("node scripts/check-predelta.mjs --static-only");
+    const leaves = invokedScripts(pkg.scripts, "check:static");
+    expect(leaves.length).toBeGreaterThan(0);
+    expect(computeStaticPlan(pkg.scripts).gates.map((g) => g.argv)).toEqual(
+      leaves.map((leaf) => ["pnpm", leaf]),
+    );
+  });
+
+  it("script matching is by exact name, never by prefix", () => {
+    expect(invokesScript("pnpm check:static", "check:static")).toBe(true);
+    expect(invokesScript("pnpm run check:static", "check:static")).toBe(true);
+    expect(invokesScript("pnpm check:static\n", "check:static")).toBe(true);
+    expect(invokesScript("pnpm check:static && pnpm x", "check:static")).toBe(true);
+    expect(invokesScript("pnpm check:static:parallel", "check:static")).toBe(false);
+    expect(invokesScript("pnpm check:static-x", "check:static")).toBe(false);
+    expect(invokesScript("echo check:static", "check:static")).toBe(false);
+    expect(runsGroup("pnpm check:static:parallel", "check:static")).toBe(true);
+    expect(runsGroup("pnpm check:static:parallel", "check:build")).toBe(false);
   });
 
   it("the coverage gate is applied to the MERGED shard report", () => {
@@ -483,9 +544,9 @@ describe("test tiers partition the test files on disk", () => {
 
     const ciDoc = parseYaml(ci);
     const staticJob = Object.entries(ciDoc.jobs).find(([, j]) =>
-      (j.steps ?? []).some((s) => String(s.run ?? "").includes("pnpm check:static")),
+      (j.steps ?? []).some((s) => runsGroup(s.run, "check:static")),
     );
-    expect(staticJob, "no CI job runs `pnpm check:static`").toBeDefined();
+    expect(staticJob, "no CI job runs `pnpm check:static` or its parallel runner").toBeDefined();
     const [staticJobName] = staticJob;
 
     // Branch protection requires the check named exactly "frontend".
@@ -564,6 +625,9 @@ describe("every script file CI runs has a sibling self-test", () => {
         if (seen.has(name)) continue;
         seen.add(name);
         visit(scripts[name], name);
+        // A parallel runner reaches its group's leaves through check-predelta.mjs,
+        // not through its own command text, so follow the group explicitly.
+        if (PARALLEL_RUNNERS[name]) visit(`pnpm ${PARALLEL_RUNNERS[name]}`, name);
       }
     };
     for (const [via, command] of commands) visit(command, via);

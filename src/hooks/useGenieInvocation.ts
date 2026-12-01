@@ -22,7 +22,9 @@
  *     captures `cancelEpoch` up front and `tryStart` refuses it, so a click
  *     during `ensureProvider()` or the `listen()` round-trip stops the
  *     dispatch instead of silently letting the provider run
- *   - Workflow genies route to run_workflow instead of run_ai_prompt
+ *   - Workflow genies route to run_workflow instead of run_ai_prompt, owned
+ *     by the window's active tab so its workflow panel can show and cancel
+ *     the run and restore its files
  *   - Genie and freeform invocations share one prompt pipeline
  *     (runPromptGenie); only the prompt plan differs
  *   - Each prompt run hands the stream a `retry` that repeats the same call;
@@ -60,6 +62,20 @@ import {
 import { runGenieStream, type RunGenieStreamOptions } from "@/services/genieInvocation/streamRunner";
 import { cancelActiveInvocation } from "@/services/genieInvocation/cancelRequest";
 import { workflowProviderPayload } from "@/services/workflow/providerPayload";
+import { getWindowLabel } from "@/services/navigation/windowFocus";
+import type { RunOwner } from "@/stores/workflowStore";
+
+/**
+ * The genie run's owner: the window's active tab, whose workflow panel shows
+ * the run's live graph, Cancel, and — once it ends — Restore Files. With no
+ * active tab the run is unowned (nothing could show it).
+ */
+async function genieRunOwner(genie: GenieDefinition): Promise<RunOwner | undefined> {
+  const { useTabStore } = await import("@/stores/tabStore");
+  const tabId = useTabStore.getState().activeTabId[getWindowLabel()] ?? null;
+  if (tabId === null) return undefined;
+  return { tabId, source: genie.template, kind: "genie", title: genie.metadata.name };
+}
 
 /**
  * Workflow genies dispatch through run_workflow instead of
@@ -86,6 +102,7 @@ async function runWorkflowGenie(genie: GenieDefinition): Promise<void> {
       yaml: genie.template,
       workspaceRoot,
       provider: workflowProviderPayload(),
+      owner: await genieRunOwner(genie),
     });
     if (outcome.status === "already-running") {
       toast.error(i18n.t("dialog:toast.workflowAlreadyRunning"));
