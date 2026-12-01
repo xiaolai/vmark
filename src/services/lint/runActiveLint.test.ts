@@ -3,7 +3,7 @@
  * Tests for runActiveLint — doc-epoch run-start marking (Codex audit finding 5)
  * and format routing.
  *
- * The lint store is mocked; the format registry is the real one, so the file
+ * The stores are real (lint actions replaced via setState); the format registry is the real one, so the file
  * path is what decides which linter runs and whether the markdown link check
  * applies. The run start must be marked for the active tab at the moment
  * content is captured.
@@ -32,38 +32,16 @@ vi.mock("@/services/navigation/activeDocument", () => ({
 }));
 
 // WI-4.3: the call site asks the FORMAT for its linter instead of choosing
-// between two hard-coded store actions.
+// between two hard-coded store actions. The stores are the real ones; only the
+// lint actions are replaced via setState, so the test observes which linter
+// the format routing chose without running it.
 const mockRunLintForFormat = vi.fn(() => []);
 const mockRunLinkCheck = vi.fn(() => Promise.resolve([]));
-vi.mock("@/stores/documentStore", () => ({
-  useLintStore: {
-    getState: () => ({
-      runLintForFormat: mockRunLintForFormat,
-      runLinkCheck: mockRunLinkCheck,
-    }),
-  },
-}));
 
-let lintEnabled = true;
-vi.mock("@/stores/settingsStore", () => ({
-  useSettingsStore: {
-    getState: () => ({ markdown: { lintEnabled } }),
-  },
-}));
-
-vi.mock("@/stores/uiStore", () => ({
-  useUIStore: { getState: () => ({ sourceMode: false }) },
-}));
-
-vi.mock("@/stores/editorStore", () => ({
-  useEditorStore: {
-    getState: () => ({
-      active: { activeSourceView: null },
-      tiptap: { editor: null },
-    }),
-  },
-}));
-
+import { useLintStore } from "@/stores/documentStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+import { useUIStore } from "@/stores/uiStore";
+import { useEditorStore } from "@/stores/editorStore";
 import { __resetRegistry } from "@/lib/formats/registry";
 import { bootstrapFormats } from "@/lib/formats/registryBootstrap";
 import { imeToast } from "@/services/ime/imeToast";
@@ -72,10 +50,25 @@ import { activeTabHasLinter, runActiveLint } from "./runActiveLint";
 __resetRegistry();
 bootstrapFormats();
 
+/** Reset every store the subject reads, then install the lint-action spies. */
+function resetStores(lintEnabled: boolean): void {
+  useSettingsStore.getState().resetSettings();
+  useSettingsStore.setState((state) => ({
+    markdown: { ...state.markdown, lintEnabled },
+  }));
+  useUIStore.setState(useUIStore.getInitialState(), true);
+  useEditorStore.setState(useEditorStore.getInitialState(), true);
+  useLintStore.setState(useLintStore.getInitialState(), true);
+  useLintStore.setState({
+    runLintForFormat: mockRunLintForFormat,
+    runLinkCheck: mockRunLinkCheck,
+  });
+}
+
 describe("runActiveLint doc-epoch marking", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    lintEnabled = true;
+    resetStores(true);
     mockGetActiveTabId.mockReturnValue("tab-42");
     mockGetActiveDocument.mockReturnValue({ content: "# hi", filePath: null });
   });
@@ -103,7 +96,7 @@ describe("runActiveLint doc-epoch marking", () => {
   });
 
   it("does not mark when lint is disabled", () => {
-    lintEnabled = false;
+    resetStores(false);
     runActiveLint("main");
     expect(mockMarkLintRunStart).not.toHaveBeenCalled();
   });
@@ -125,7 +118,7 @@ describe("runActiveLint doc-epoch marking", () => {
 describe("runActiveLint format routing", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    lintEnabled = true;
+    resetStores(true);
     mockGetActiveTabId.mockReturnValue("tab-7");
   });
 
@@ -160,6 +153,7 @@ describe("runActiveLint format routing", () => {
 describe("activeTabHasLinter", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetStores(true);
     mockGetActiveTabId.mockReturnValue("tab-7");
   });
 

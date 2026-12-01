@@ -19,23 +19,6 @@ vi.mock("@tauri-apps/api/core", () => ({
   }),
 }));
 
-// Mock stores
-vi.mock("@/stores/workspaceStore", () => ({
-  useWorkspaceStore: { getState: vi.fn(() => ({ rootPath: null })) },
-}));
-
-vi.mock("@/stores/tabStore", () => ({
-  useTabStore: { getState: vi.fn(() => ({ activeTabId: {} })) },
-}));
-
-vi.mock("@/stores/documentStore", () => ({
-  useDocumentStore: { getState: vi.fn(() => ({ getDocument: () => null })) },
-}));
-
-vi.mock("@/stores/settingsStore", () => ({
-  useSettingsStore: { getState: vi.fn(() => ({ terminal: { shell: "" } })) },
-}));
-
 vi.mock("@/services/persistence/workspaceStorage", () => ({
   getCurrentWindowLabel: vi.fn(() => "main"),
 }));
@@ -65,46 +48,43 @@ function setPlatform(value: string) {
 const originalPlatform = navigator.platform;
 afterEach(() => setPlatform(originalPlatform));
 
+// Real stores, reset per test; shell integration off unless a test turns it on.
+beforeEach(() => {
+  useWorkspaceStore.setState(useWorkspaceStore.getInitialState(), true);
+  useTabStore.setState(useTabStore.getInitialState(), true);
+  useDocumentStore.setState(useDocumentStore.getInitialState(), true);
+  useSettingsStore.getState().resetSettings();
+  setTerminal({ shell: "" });
+});
+
+/** Set the terminal settings the spawn path reads. */
+function setTerminal(terminal: { shell: string; shellIntegration?: boolean }) {
+  useSettingsStore.setState((s) => ({ terminal: { ...s.terminal, shellIntegration: false, ...terminal } }));
+}
+
+/** Make `filePath` the active document of window "main". */
+function openActiveFile(filePath: string | null) {
+  useTabStore.setState({ activeTabId: { main: "tab1" } });
+  useDocumentStore.getState().initDocument("tab1", "", filePath);
+}
+
 describe("resolveActiveFileCwd", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it("returns the active file's parent dir", () => {
-    vi.mocked(useWorkspaceStore.getState).mockReturnValue({
-      rootPath: null,
-    } as ReturnType<typeof useWorkspaceStore.getState>);
-    vi.mocked(useTabStore.getState).mockReturnValue({
-      activeTabId: { main: "tab1" },
-    } as unknown as ReturnType<typeof useTabStore.getState>);
-    vi.mocked(useDocumentStore.getState).mockReturnValue({
-      getDocument: () => ({ filePath: "/Users/test/docs/file.md" }),
-    } as unknown as ReturnType<typeof useDocumentStore.getState>);
+    openActiveFile("/Users/test/docs/file.md");
 
     expect(resolveActiveFileCwd("main")).toBe("/Users/test/docs");
   });
 
   it("returns undefined when there is no active file", () => {
-    vi.mocked(useWorkspaceStore.getState).mockReturnValue({
-      rootPath: null,
-    } as ReturnType<typeof useWorkspaceStore.getState>);
-    vi.mocked(useTabStore.getState).mockReturnValue({
-      activeTabId: {},
-    } as unknown as ReturnType<typeof useTabStore.getState>);
-
     expect(resolveActiveFileCwd("main")).toBeUndefined();
   });
 
   it("returns undefined when active file has no path", () => {
-    vi.mocked(useWorkspaceStore.getState).mockReturnValue({
-      rootPath: null,
-    } as ReturnType<typeof useWorkspaceStore.getState>);
-    vi.mocked(useTabStore.getState).mockReturnValue({
-      activeTabId: { main: "tab1" },
-    } as unknown as ReturnType<typeof useTabStore.getState>);
-    vi.mocked(useDocumentStore.getState).mockReturnValue({
-      getDocument: () => ({ filePath: null }),
-    } as unknown as ReturnType<typeof useDocumentStore.getState>);
+    openActiveFile(null);
 
     expect(resolveActiveFileCwd("main")).toBeUndefined();
   });
@@ -114,15 +94,7 @@ describe("resolveActiveFileCwd", () => {
     // paths, falling through to `undefined` and dropping the terminal in
     // $HOME instead of the file's parent directory. `getParentDir`
     // normalizes both separators to forward slashes.
-    vi.mocked(useWorkspaceStore.getState).mockReturnValue({
-      rootPath: null,
-    } as ReturnType<typeof useWorkspaceStore.getState>);
-    vi.mocked(useTabStore.getState).mockReturnValue({
-      activeTabId: { main: "tab1" },
-    } as unknown as ReturnType<typeof useTabStore.getState>);
-    vi.mocked(useDocumentStore.getState).mockReturnValue({
-      getDocument: () => ({ filePath: "C:\\Users\\test\\docs\\file.md" }),
-    } as unknown as ReturnType<typeof useDocumentStore.getState>);
+    openActiveFile("C:\\Users\\test\\docs\\file.md");
 
     // Drive letter is lowercased by normalizePath; backslashes converted
     // to forward slashes. Windows shells accept forward-slash CWDs.
@@ -130,15 +102,7 @@ describe("resolveActiveFileCwd", () => {
   });
 
   it("returns / for a file at POSIX filesystem root", () => {
-    vi.mocked(useWorkspaceStore.getState).mockReturnValue({
-      rootPath: null,
-    } as ReturnType<typeof useWorkspaceStore.getState>);
-    vi.mocked(useTabStore.getState).mockReturnValue({
-      activeTabId: { main: "tab1" },
-    } as unknown as ReturnType<typeof useTabStore.getState>);
-    vi.mocked(useDocumentStore.getState).mockReturnValue({
-      getDocument: () => ({ filePath: "/scratch.md" }),
-    } as unknown as ReturnType<typeof useDocumentStore.getState>);
+    openActiveFile("/scratch.md");
 
     expect(resolveActiveFileCwd("main")).toBe("/");
   });
@@ -149,29 +113,13 @@ describe("resolveActiveFileCwd", () => {
     // there would land in the current dir of drive C:, not its root. The
     // resolver must anchor to "c:/" so `C:\file.md` opens the terminal at
     // the drive root.
-    vi.mocked(useWorkspaceStore.getState).mockReturnValue({
-      rootPath: null,
-    } as ReturnType<typeof useWorkspaceStore.getState>);
-    vi.mocked(useTabStore.getState).mockReturnValue({
-      activeTabId: { main: "tab1" },
-    } as unknown as ReturnType<typeof useTabStore.getState>);
-    vi.mocked(useDocumentStore.getState).mockReturnValue({
-      getDocument: () => ({ filePath: "C:\\file.md" }),
-    } as unknown as ReturnType<typeof useDocumentStore.getState>);
+    openActiveFile("C:\\file.md");
 
     expect(resolveActiveFileCwd("main")).toBe("c:/");
   });
 
   it("returns the drive root for a forward-slash drive-root file", () => {
-    vi.mocked(useWorkspaceStore.getState).mockReturnValue({
-      rootPath: null,
-    } as ReturnType<typeof useWorkspaceStore.getState>);
-    vi.mocked(useTabStore.getState).mockReturnValue({
-      activeTabId: { main: "tab1" },
-    } as unknown as ReturnType<typeof useTabStore.getState>);
-    vi.mocked(useDocumentStore.getState).mockReturnValue({
-      getDocument: () => ({ filePath: "D:/notes.md" }),
-    } as unknown as ReturnType<typeof useDocumentStore.getState>);
+    openActiveFile("D:/notes.md");
 
     expect(resolveActiveFileCwd("main")).toBe("d:/");
   });
@@ -336,15 +284,10 @@ describe("spawnPty shell selection", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(useWorkspaceStore.getState).mockReturnValue({
-      rootPath: null,
-    } as ReturnType<typeof useWorkspaceStore.getState>);
   });
 
   it("uses configured shell when set", async () => {
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "/bin/fish" },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "/bin/fish" });
 
     await spawnPty({ term: mockTerm, onExit: vi.fn(), disposed: () => false });
 
@@ -353,9 +296,7 @@ describe("spawnPty shell selection", () => {
   });
 
   it("falls back to get_default_shell when shell is empty", async () => {
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "" },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "" });
 
     await spawnPty({ term: mockTerm, onExit: vi.fn(), disposed: () => false });
 
@@ -364,9 +305,7 @@ describe("spawnPty shell selection", () => {
   });
 
   it("falls back to get_default_shell when shell is whitespace-only", async () => {
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "  " },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "  " });
 
     await spawnPty({ term: mockTerm, onExit: vi.fn(), disposed: () => false });
 
@@ -375,9 +314,7 @@ describe("spawnPty shell selection", () => {
   });
 
   it("retries with default shell when configured shell fails to spawn", async () => {
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "/usr/bin/nonexistent" },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "/usr/bin/nonexistent" });
 
     const spawnCalls: string[] = [];
     vi.mocked(spawn).mockImplementation(((shellArg: string) => {
@@ -401,9 +338,7 @@ describe("spawnPty shell selection", () => {
   });
 
   it("sets VMARK_WORKSPACE env from the caller-resolved workspaceRoot (WI-TS4.1)", async () => {
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "" },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "" });
 
     // The root arrives as a PARAMETER (resolveTerminalSpawnContext, resolved
     // once pre-await) — spawnPty no longer re-resolves it itself (WI-TS4.1).
@@ -418,9 +353,7 @@ describe("spawnPty shell selection", () => {
     // terminalSpawnEnv's own test. What this pins is that spawnPty passes that
     // env through to spawn() intact, with the workspace root threaded in.
     setPlatform("MacIntel");
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "" },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "" });
     vi.mocked(invoke).mockImplementation((cmd: string) => {
       if (cmd === "get_default_shell") return Promise.resolve("/bin/zsh");
       if (cmd === "get_login_shell_path") return Promise.resolve("/usr/local/bin:/bin");
@@ -438,9 +371,7 @@ describe("spawnPty shell selection", () => {
     // bash cannot be hooked through the environment, so integration returns
     // `--rcfile <path>`. Before WI-3.3 the args list was hardcoded to [] and
     // there was nowhere for it to go.
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "/bin/bash", shellIntegration: true },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "/bin/bash", shellIntegration: true });
     vi.mocked(invoke).mockImplementation((cmd: string) => {
       if (cmd === "get_login_shell_path") return Promise.resolve("/usr/bin");
       if (cmd === "get_default_shell") return Promise.resolve("/bin/bash");
@@ -460,9 +391,7 @@ describe("spawnPty shell selection", () => {
 
   it("passes no args for a shell whose integration returns none (zsh unchanged)", async () => {
     // WI-3.3's byte-identical guarantee for existing zsh users.
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "/bin/zsh", shellIntegration: true },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "/bin/zsh", shellIntegration: true });
     vi.mocked(invoke).mockImplementation((cmd: string) => {
       if (cmd === "get_login_shell_path") return Promise.resolve("/usr/bin");
       if (cmd === "prepare_shell_integration")
@@ -480,9 +409,7 @@ describe("spawnPty shell selection", () => {
   it("fallback recomputes args, never reusing the failed shell's (WI-3.3)", async () => {
     // Handing bash's `--rcfile <path>` to a fallback zsh would make zsh treat
     // the path as a script argument, not a config file.
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "/bin/bash", shellIntegration: true },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "/bin/bash", shellIntegration: true });
     vi.mocked(invoke).mockImplementation((cmd: string, args?: unknown) => {
       if (cmd === "get_login_shell_path") return Promise.resolve("/usr/bin");
       if (cmd === "get_default_shell") return Promise.resolve("/bin/zsh");
@@ -523,9 +450,7 @@ describe("spawnPty shell selection", () => {
   });
 
   it("throws original error when spawn fails and no configured shell", async () => {
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "" },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "" });
 
     vi.mocked(spawn).mockImplementation((() => {
       throw new Error("spawn failed");
@@ -537,9 +462,7 @@ describe("spawnPty shell selection", () => {
   });
 
   it("calls onExit callback when PTY exits", async () => {
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "" },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "" });
 
     let exitHandler: (e: { exitCode: number }) => void = () => {};
     vi.mocked(spawn).mockReturnValue({
@@ -559,9 +482,7 @@ describe("spawnPty shell selection", () => {
   });
 
   it("throws if disposed during fallback await", async () => {
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "/usr/bin/nonexistent" },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "/usr/bin/nonexistent" });
 
     vi.mocked(spawn).mockImplementation((() => {
       throw new Error("spawn failed");
@@ -581,9 +502,7 @@ describe("spawnPty shell selection", () => {
       resize: vi.fn(),
       kill: vi.fn(),
     } as unknown as ReturnType<typeof spawn>);
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "" },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "" });
     vi.mocked(invoke).mockImplementation((cmd: string) => {
       if (cmd === "get_default_shell") return Promise.resolve("zsh"); // no leading /
       return Promise.resolve(null);
@@ -604,9 +523,7 @@ describe("spawnPty shell selection", () => {
       resize: vi.fn(),
       kill: vi.fn(),
     } as unknown as ReturnType<typeof spawn>);
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "bash" }, // relative — not absolute
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "bash" }); // relative — not absolute
     vi.mocked(invoke).mockImplementation((cmd: string) => {
       if (cmd === "get_default_shell") return Promise.resolve("fish"); // also not absolute
       return Promise.resolve(null);
@@ -626,9 +543,7 @@ describe("spawnPty shell selection", () => {
       resize: vi.fn(),
       kill: vi.fn(),
     } as unknown as ReturnType<typeof spawn>);
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "" },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "" });
     vi.mocked(invoke).mockResolvedValue("/bin/zsh");
 
     const zeroTerm = { cols: 0, rows: 0, write: vi.fn() } as unknown as import("@xterm/xterm").Terminal;
@@ -641,9 +556,7 @@ describe("spawnPty shell selection", () => {
   });
 
   it("injects login shell PATH into PTY environment", async () => {
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "" },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "" });
     vi.mocked(invoke).mockImplementation((cmd: string) => {
       if (cmd === "get_default_shell") return Promise.resolve("/bin/zsh");
       if (cmd === "get_login_shell_path") return Promise.resolve("/usr/local/bin:/usr/bin:/bin");
@@ -658,9 +571,7 @@ describe("spawnPty shell selection", () => {
   });
 
   it("falls back to default PATH when get_login_shell_path IPC fails", async () => {
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "" },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "" });
     vi.mocked(invoke).mockImplementation((cmd: string) => {
       if (cmd === "get_login_shell_path") return Promise.reject(new Error("IPC error"));
       if (cmd === "get_default_shell") return Promise.resolve("/bin/zsh");
@@ -674,9 +585,7 @@ describe("spawnPty shell selection", () => {
   });
 
   it("falls back to default PATH when get_login_shell_path returns empty", async () => {
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "" },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "" });
     vi.mocked(invoke).mockImplementation((cmd: string) => {
       if (cmd === "get_login_shell_path") return Promise.resolve("");
       if (cmd === "get_default_shell") return Promise.resolve("/bin/zsh");
@@ -693,9 +602,7 @@ describe("spawnPty shell selection", () => {
     // The configured shell fails to spawn; the fallback must get its own
     // shell-integration env, not the configured shell's (which would poison
     // the default shell's startup, e.g. zsh's ZDOTDIR fed to bash).
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "/usr/bin/badshell", shellIntegration: true },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "/usr/bin/badshell", shellIntegration: true });
 
     const integrationCalls: string[] = [];
     vi.mocked(invoke).mockImplementation((cmd: string, args?: unknown) => {
@@ -748,9 +655,7 @@ describe("spawnPty shell selection", () => {
       resize: vi.fn(),
       kill: vi.fn(),
     } as unknown as ReturnType<typeof spawn>);
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "", shellIntegration: false },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "", shellIntegration: false });
     vi.mocked(invoke).mockImplementation((cmd: string) => {
       if (cmd === "get_default_shell") return Promise.resolve("/bin/zsh");
       if (cmd === "get_login_shell_path") return Promise.resolve("/usr/bin");
@@ -773,9 +678,7 @@ describe("spawnPty shell selection", () => {
   it("throws 'disposed before fallback spawn' when disposed becomes true after fallback shell resolved (L168)", async () => {
     // L168: disposed() check AFTER the fallback invoke resolves
     // Need: disposed() returns false at L143 (pre-spawn check) but true at L168 (post-fallback-await)
-    vi.mocked(useSettingsStore.getState).mockReturnValue({
-      terminal: { shell: "/usr/bin/nonexistent" },
-    } as ReturnType<typeof useSettingsStore.getState>);
+    setTerminal({ shell: "/usr/bin/nonexistent" });
 
     let callCount = 0;
     const disposedFn = () => {

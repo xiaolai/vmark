@@ -1,6 +1,6 @@
 // Split from TiptapEditor.test.tsx per the test-file size gate (WI-7).
 // The mock/header block is replicated because vi.mock is per-module hoisted.
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render } from "@testing-library/react";
 
 /**
@@ -145,80 +145,6 @@ vi.mock("@/contexts/WindowContext", () => ({
   useWindowLabel: () => mocks.useWindowLabel(),
 }));
 
-vi.mock("@/stores/tiptapEditorStore", () => ({
-  useEditorStore: {
-    getState: () => ({
-      setEditor: vi.fn(),
-      setContext: vi.fn(),
-      clear: vi.fn(),
-    }),
-  },
-}));
-
-vi.mock("@/stores/activeEditorStore", () => ({
-  useEditorStore: {
-    getState: () => ({
-      setActiveWysiwygEditor: vi.fn(),
-      clearWysiwygEditorIfMatch: vi.fn(),
-    }),
-  },
-}));
-
-vi.mock("@/stores/uiStore", () => {
-  const state = { showLineNumbers: false };
-  const store = ((selector: (s: typeof state) => unknown) => selector(state)) as unknown as {
-    (selector: (s: typeof state) => unknown): unknown;
-    getState: () => typeof state;
-  };
-  store.getState = () => state;
-  return { useUIStore: store };
-});
-
-const { settingsState } = vi.hoisted(() => ({
-  settingsState: {
-    markdown: {
-      preserveLineBreaks: false,
-      hardBreakStyleOnSave: "backslash",
-      lintEnabled: true,
-      showInvisibles: false,
-      codeBlockLineNumbers: false,
-    },
-    appearance: { cjkLetterSpacing: "0" },
-  },
-}));
-vi.mock("@/stores/settingsStore", () => {
-  const store = ((selector: (s: typeof settingsState) => unknown) => selector(settingsState)) as unknown as {
-    (selector: (s: typeof settingsState) => unknown): unknown;
-    getState: () => typeof settingsState;
-  };
-  store.getState = () => settingsState;
-  return { useSettingsStore: store };
-});
-
-vi.mock("@/stores/tabStore", () => {
-  const tabState = { activeTabId: { main: "tab-1" } };
-  const store = ((selector: (s: typeof tabState) => unknown) => selector(tabState)) as unknown as {
-    (selector: (s: typeof tabState) => unknown): unknown;
-    getState: () => typeof tabState;
-  };
-  store.getState = () => tabState;
-  return { useTabStore: store };
-});
-
-vi.mock("@/stores/documentStore", () => ({
-  useDocumentStore: {
-    getState: () => ({
-      getDocument: () => ({ hardBreakStyle: "unknown" }),
-    }),
-  },
-  useRevisionStore: { getState: () => ({ registerEdit: vi.fn(), setRevision: vi.fn(), getRevision: vi.fn(() => null) }) },
-  generateRevisionId: () => "rev-test-id",
-  useLargeFileSessionStore: { getState: () => ({ isForcedSource: () => false, forcedSourceReason: () => undefined }), subscribe: () => () => {} },
-  useUnifiedHistoryStore: { getState: () => ({ documents: {}, createCheckpoint: vi.fn() }), subscribe: () => () => {} },
-  useLintStore: { getState: () => ({ diagnosticsByTab: {}, selectedIndexByTab: {}, clearDiagnostics: vi.fn() }), subscribe: () => () => {} },
-  useFileLoadStore: { getState: () => ({ active: false }) },
-}));
-
 vi.mock("@/services/editor/unparseableDocument", () => ({
   reportUnparseableDocument: (...args: unknown[]) => mocks.reportUnparseableDocument(...args),
 }));
@@ -228,6 +154,24 @@ vi.mock("@/services/agentJournal/collectors/wysiwyg/wysiwygCollector", () => ({
 }));
 
 import { TiptapEditorInner } from "./TiptapEditor";
+import { useDocumentStore } from "@/stores/documentStore";
+import { useTabStore } from "@/stores/tabStore";
+import { useUIStore } from "@/stores/uiStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+
+// Real stores, reset per test: window "main" shows tab-1, whose document exists.
+beforeEach(() => {
+  useSettingsStore.getState().resetSettings();
+  useSettingsStore.setState((s) => ({ markdown: { ...s.markdown, hardBreakStyleOnSave: "backslash" } }));
+  useUIStore.setState(useUIStore.getInitialState(), true);
+  useTabStore.setState(useTabStore.getInitialState(), true);
+  useTabStore.setState({
+    tabs: { main: [{ kind: "document", id: "tab-1", title: "Untitled", isPinned: false, filePath: null, formatId: "markdown" }] },
+    activeTabId: { main: "tab-1" },
+  });
+  useDocumentStore.setState(useDocumentStore.getInitialState(), true);
+  useDocumentStore.getState().initDocument("tab-1", "# hello", null);
+});
 import { FILE_SIZE_THRESHOLDS } from "@/utils/fileSizeThresholds";
 import { markContentApplied } from "@/services/editor/contentApplied";
 import type { Editor as TiptapEditor } from "@tiptap/core";

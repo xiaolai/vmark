@@ -8,43 +8,39 @@ import {
 } from "@/lib/formats";
 import { __resetRegistry } from "@/lib/formats/registry";
 import { useDocumentStore } from "@/stores/documentStore";
+import { useTabStore } from "@/stores/tabStore";
+import { useUIStore } from "@/stores/uiStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+import type { Tab } from "@/stores/tabStoreTypes";
 import { SURFACE_IMPORT_WAIT } from "@/test/waitBudget";
+
+/** Make `tab` the only, active tab of window "main" in the real tab store. */
+function seedActiveTab(tab: Tab): void {
+  useTabStore.setState({ tabs: { main: [tab] }, activeTabId: { main: tab.id } });
+}
+
+/** An untitled-or-saved document tab "tab-1". */
+function documentTab(patch: { title: string; filePath: string | null; formatId?: string }): Tab {
+  const { formatId = "markdown", ...rest } = patch;
+  return { kind: "document", id: "tab-1", isPinned: false, formatId, ...rest };
+}
 
 beforeEach(() => {
   __resetRegistry();
   __resetBootstrap();
   bootstrapFormats();
+  // Real stores, reset per test: one untitled markdown tab with an empty document.
+  useSettingsStore.getState().resetSettings();
+  useUIStore.setState(useUIStore.getInitialState(), true);
+  useTabStore.setState(useTabStore.getInitialState(), true);
+  useDocumentStore.setState(useDocumentStore.getInitialState(), true);
+  seedActiveTab(documentTab({ title: "Untitled", filePath: null }));
+  useDocumentStore.getState().initDocument("tab-1", "", null);
 });
 afterEach(() => {
   __resetRegistry();
   __resetBootstrap();
-  // Restore the default active tab / lookup for tests that flipped them.
-  mockTabStore.activeTabId = { main: "tab-1" };
-  mockTabStore.findTabById = (id: string) =>
-    id === "tab-1"
-      ? { kind: "document", id: "tab-1", filePath: null, title: "Untitled", isPinned: false }
-      : null;
 });
-
-type Selector<T> = (state: T) => unknown;
-
-function createZustandMock<T extends object>(state: T) {
-  const store = ((selector?: Selector<T>) => {
-    if (typeof selector === "function") {
-      return selector(state);
-    }
-    return state;
-  }) as unknown as {
-    (selector: Selector<T>): unknown;
-    getState: () => T;
-    subscribe: (listener: (state: T, prev: T) => void) => () => void;
-  };
-
-  store.getState = () => state;
-  store.subscribe = () => () => {};
-
-  return store;
-}
 
 // Mock Tauri APIs. `convertFileSrc` is the asset-protocol boundary the real
 // media surface turns a path into an <img> src through.
@@ -59,121 +55,6 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
     emit: vi.fn(),
   }),
 }));
-
-// Mock useUIStore (includes merged search/contentSearch slices for T09 consolidation)
-vi.mock("@/stores/uiStore", () => {
-  const state = {
-    content: "",
-    setContent: vi.fn(),
-    sourceMode: false,
-    focusModeEnabled: false,
-    typewriterModeEnabled: false,
-    // Per ADR-009: outline highlight lives in uiStore.
-    setActiveHeadingLine: vi.fn(),
-    // Merged slices (T09). Tests that exercise search behaviour replace
-    // these in setup; this default keeps the search plugin from crashing.
-    search: {
-      isOpen: false,
-      query: "",
-      replaceText: "",
-      caseSensitive: false,
-      wholeWord: false,
-      useRegex: false,
-      searchMarkdown: false,
-      matchCount: 0,
-      currentIndex: -1,
-    },
-    contentSearch: {
-      isOpen: false,
-      query: "",
-      caseSensitive: false,
-      wholeWord: false,
-      useRegex: false,
-      markdownOnly: true,
-      results: [],
-      selectedIndex: 0,
-      isSearching: false,
-      error: null,
-      totalMatches: 0,
-      totalFiles: 0,
-    },
-    searchSetMatches: vi.fn(),
-  };
-
-  return { useUIStore: createZustandMock(state) };
-});
-
-vi.mock("@/stores/documentStore", () => {
-  const mockDoc = {
-    content: "",
-    savedContent: "",
-    lastDiskContent: "",
-    filePath: null,
-    isDirty: false,
-    documentId: 1,
-    cursorInfo: null,
-    lastAutoSave: null,
-    isMissing: false,
-    isDivergent: false,
-    lineEnding: "unknown" as const,
-    hardBreakStyle: "unknown" as const,
-  };
-  const mockDocumentStore = {
-    documents: { "tab-1": mockDoc },
-    getDocument: () => mockDoc,
-    initDocument: vi.fn(),
-  };
-
-  return {
-    useDocumentStore: createZustandMock(mockDocumentStore),
-    useLargeFileSessionStore: createZustandMock({
-      forcedSourceTabs: {} as Record<string, boolean>,
-      isForcedSource: () => false,
-      markTabForcedSource: vi.fn(),
-      clearForcedSource: vi.fn(),
-    }),
-    useFileLoadStore: createZustandMock({
-      active: false,
-      startLoad: vi.fn(() => 0),
-      finishLoad: vi.fn(),
-      endLoad: vi.fn(),
-    }),
-    useRevisionStore: createZustandMock({
-      registerEdit: vi.fn(),
-      setRevision: vi.fn(),
-      updateRevision: vi.fn(),
-      getRevision: vi.fn(() => "rev-test"),
-    }),
-    generateRevisionId: () => "rev-test",
-    useUnifiedHistoryStore: createZustandMock({
-      documents: {} as Record<string, unknown>,
-      createCheckpoint: vi.fn(),
-    }),
-    useLintStore: createZustandMock({
-      diagnosticsByTab: {} as Record<string, unknown[]>,
-      selectedIndexByTab: {} as Record<string, number>,
-      clearDiagnostics: vi.fn(),
-      clearAllDiagnostics: vi.fn(),
-    }),
-  };
-});
-
-// Hoisted so individual tests can flip activeTabId (e.g. to null for the
-// empty-workspace / Welcome-screen seam) and reset it afterwards.
-const { mockTabStore } = vi.hoisted(() => ({
-  mockTabStore: {
-    tabs: { main: [{ kind: "document", id: "tab-1", filePath: null, title: "Untitled", isPinned: false }] },
-    activeTabId: { main: "tab-1" as string | null },
-    getTabsByWindow: () => [{ kind: "document", id: "tab-1", filePath: null, title: "Untitled", isPinned: false }],
-    createTab: vi.fn(() => "tab-1"),
-    findTabById: (id: string) =>
-      id === "tab-1"
-        ? { kind: "document", id: "tab-1", filePath: null, title: "Untitled", isPinned: false }
-        : null,
-  },
-}));
-
-vi.mock("@/stores/tabStore", () => ({ useTabStore: createZustandMock(mockTabStore) }));
 
 // Stub the generic split-pane + browser surfaces: these tests assert which
 // surface the dispatcher picks and what it hands it, not how those surfaces
@@ -199,46 +80,6 @@ vi.mock("./SplitPaneEditor/SplitPaneEditor", () => ({
 vi.mock("@/components/Browser/BrowserWorkspaceSurface", () => ({
   BrowserWorkspaceSurface: () => <div data-testid="browser-workspace-surface" />,
 }));
-
-vi.mock("@/stores/settingsStore", () => {
-  const state = {
-    appearance: {
-      cjkLetterSpacing: "0",
-    },
-    markdown: {
-      mediaBorderStyle: "none",
-      mediaAlignment: "center",
-      headingAlignment: "left",
-      blockFontSize: "1",
-      htmlRenderingMode: "sanitized",
-    },
-    advanced: {
-      keepBothEditorsAlive: false,
-    },
-  };
-
-  const shortcutsState = {
-    customBindings: {},
-    getAllShortcuts: () => ({}),
-    getShortcut: () => "",
-  };
-  const shortcutsMock = Object.assign(
-    (sel?: (s: Record<string, unknown>) => unknown) =>
-      sel ? sel(shortcutsState) : shortcutsState,
-    {
-      getState: () => shortcutsState,
-      subscribe: () => () => {},
-    },
-  );
-  return {
-    useSettingsStore: createZustandMock(state),
-    useShortcutsStore: shortcutsMock,
-    prosemirrorToTauri: (key: string) => key,
-    // WelcomeScreen's shortcut hint (WI-UA13) formats live bindings.
-    formatKeyForDisplay: (key: string) => key,
-    DEFAULT_SHORTCUTS: [],
-  };
-});
 
 /** WI-13: the WYSIWYG surface arrives through `import("./markdownSurface")`,
  *  a real module graph vitest transforms on first use — so the wait here is a
@@ -296,8 +137,7 @@ describe("Editor", () => {
     // to fall through to resolveFormat(null) -> untitled markdown, mounting a FULL
     // EDITOR over a document that does not exist: a phantom buffer the user can
     // type into. Fail closed to the Welcome screen instead.
-    mockTabStore.activeTabId = { main: "tab-gone" };
-    mockTabStore.findTabById = () => undefined;
+    useTabStore.setState({ activeTabId: { main: "tab-gone" } });
 
     renderWithProvider(<Editor />);
 
@@ -308,7 +148,7 @@ describe("Editor", () => {
 
   it("renders the Welcome screen (no editor) when no tab is active", () => {
     // Empty-workspace window: the last tab was closed, the window stays open.
-    mockTabStore.activeTabId = { main: null };
+    useTabStore.setState({ activeTabId: { main: null } });
 
     renderWithProvider(<Editor />);
 
@@ -337,37 +177,28 @@ describe("Editor", () => {
       // The active tab points at an image file → dispatchEditor resolves the
       // media format, and Editor.tsx must route it to MediaViewer so no
       // CodeMirror source pane mounts.
-      mockTabStore.findTabById = (id: string) =>
-        id === "tab-1"
-          ? { kind: "document", id: "tab-1", filePath: "/pics/hero.png", title: "hero.png", isPinned: false }
-          : null;
+      // The tab carries no formatId hint here: the path alone must resolve media.
+      seedActiveTab(documentTab({ title: "hero.png", filePath: "/pics/hero.png", formatId: "" }));
       // The media surface reads the path from the tab's DOCUMENT, not the tab.
-      const doc: { filePath: string | null } = useDocumentStore.getState().documents["tab-1"];
-      doc.filePath = "/pics/hero.png";
+      useDocumentStore.getState().removeDocument("tab-1");
+      useDocumentStore.getState().initDocument("tab-1", "", "/pics/hero.png");
 
-      try {
-        renderWithProvider(<Editor />);
+      renderWithProvider(<Editor />);
 
-        const viewer = document.querySelector(".media-viewer");
-        expect(viewer).not.toBeNull();
-        // The <img> mounts once the asset grant settles.
-        await waitFor(() =>
-          expect(viewer!.querySelector("img")).toHaveAttribute("src", expect.stringContaining("/pics/hero.png")),
-        );
-        expect(screen.queryByTestId("split-pane-editor")).not.toBeInTheDocument();
-        expect(document.querySelector(".editor-content")).not.toBeInTheDocument();
-      } finally {
-        doc.filePath = null;
-      }
+      const viewer = document.querySelector(".media-viewer");
+      expect(viewer).not.toBeNull();
+      // The <img> mounts once the asset grant settles.
+      await waitFor(() =>
+        expect(viewer!.querySelector("img")).toHaveAttribute("src", expect.stringContaining("/pics/hero.png")),
+      );
+      expect(screen.queryByTestId("split-pane-editor")).not.toBeInTheDocument();
+      expect(document.querySelector(".editor-content")).not.toBeInTheDocument();
     });
 
     it("mounts SplitPaneEditor with the resolved format for a .txt tab", () => {
       // The generic split-pane route, asserted at the dispatcher boundary:
       // the tabId and the FormatConfig must both reach SplitPaneEditor.
-      mockTabStore.findTabById = (id: string) =>
-        id === "tab-1"
-          ? { kind: "document", id: "tab-1", filePath: "/x/notes.txt", title: "notes.txt", isPinned: false, formatId: "txt" }
-          : null;
+      seedActiveTab(documentTab({ title: "notes.txt", filePath: "/x/notes.txt", formatId: "txt" }));
 
       renderWithProvider(<Editor />);
 
@@ -381,10 +212,15 @@ describe("Editor", () => {
     it("mounts the browser workspace surface (and no document surface) for a kind:'browser' tab", () => {
       // R1: a browser tab has no filePath. Without the kind branch it would
       // resolve as an untitled markdown document and mount the editor.
-      mockTabStore.findTabById = (id: string) =>
-        id === "tab-1"
-          ? { kind: "browser", id: "tab-1", url: "https://example.com", title: "Example", isPinned: false }
-          : null;
+      seedActiveTab({
+        kind: "browser",
+        id: "tab-1",
+        url: "https://example.com",
+        title: "Example",
+        isPinned: false,
+        automationMode: "human",
+        persistPolicy: "restore-human",
+      });
 
       renderWithProvider(<Editor />);
 
@@ -399,10 +235,7 @@ describe("Editor", () => {
       // with filePath === null.
       // dispatchEditor(null) can only answer "markdown", so resolving from the
       // path alone mounted the markdown WYSIWYG for an untitled JSON document.
-      mockTabStore.findTabById = (id: string) =>
-        id === "tab-1"
-          ? { kind: "document", id: "tab-1", filePath: null, title: "Untitled-1", isPinned: false, formatId: "json" }
-          : null;
+      seedActiveTab(documentTab({ title: "Untitled-1", filePath: null, formatId: "json" }));
 
       renderWithProvider(<Editor />);
 
@@ -411,10 +244,7 @@ describe("Editor", () => {
     });
 
     it("falls back to markdown when an untitled tab's formatId is not registered", async () => {
-      mockTabStore.findTabById = (id: string) =>
-        id === "tab-1"
-          ? { kind: "document", id: "tab-1", filePath: null, title: "Untitled-1", isPinned: false, formatId: "no-such-format" }
-          : null;
+      seedActiveTab(documentTab({ title: "Untitled-1", filePath: null, formatId: "no-such-format" }));
 
       renderWithProvider(<Editor />);
 
