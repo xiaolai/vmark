@@ -195,9 +195,10 @@ still lists the (deleted) fixture path until reload.
 ## Prerequisites
 
 Identical to the smoke harness (see below): a live debug build
-(`pnpm tauri:dev`) with the document window open, on a headed display. It is
-not part of the blocking `pnpm check:all` gate or of per-PR CI. CI runs the
-whole suite **weekly** (Monday 07:00 UTC) and on manual dispatch, on Linux
+(`pnpm tauri:dev`) with the document window open, on a display (real or
+Xvfb). It is not part of the blocking `pnpm check:all` gate or of per-PR CI
+(only the smoke runs per PR — see [CI](#ci)). CI runs the whole suite
+**weekly** (Monday 07:00 UTC) and on manual dispatch, on Linux
 (under Xvfb) and macOS, in `.github/workflows/tier0-e2e.yml`; the macOS leg is
 the only one that runs the embedded-browser journeys, and failures are reported
 into one rolling GitHub issue. Journeys tolerate the dev app's
@@ -225,11 +226,11 @@ build** through its Tauri MCP automation bridge.
 |------|--------|-----------|
 | 1 | Connect to the automation bridge WebSocket | Connection opens on `127.0.0.1:9323` |
 | 2 | `list_windows` | At least one window/webview is reported |
-| 3 | `execute_js` — probe the webview | `.ProseMirror` editor is present and the IPC result channel is live |
+| 3 | `execute_js` — poll the webview | `.ProseMirror` editor has mounted (polled up to `--timeout`) and the IPC result channel is live |
 | 4 | Create a scratch tab (`vmark.workspace.new`) | New empty untitled tab appears, becomes active, editor rebinds |
 | 5 | `execute_js` — focus editor, `execCommand("insertText", …)` | A unique marker string is typed into the (empty) scratch document; dirty dot confirms the editor→store sync |
 | 6 | `execute_js` — read `.ProseMirror` textContent back | Content contains the typed marker (round-trip verified) |
-| 7 | `capture_native_screenshot` | A base64 PNG is returned and written to `e2e/artifacts/smoke.png` |
+| 7 | `capture_native_screenshot` | A base64 PNG is returned, written to `e2e/artifacts/smoke.png`, and its PNG signature checked |
 | 8 | Teardown (`withTabRestore`) | Scratch tab force-discarded; tab bar identical to the pre-test snapshot |
 
 Exit code is `0` only if every step passes; any failure (connection,
@@ -286,12 +287,11 @@ required or added.
 
    Wait until the document window is open and the editor is visible.
 
-2. **A headed environment (a real display).** Step 6 captures a *native*
-   screenshot of the OS window, which cannot succeed on a headless runner
-   without a virtual display (e.g. an Xvfb/`runner` with a display, or a macOS
-   self-hosted runner with a logged-in GUI session). Steps 1–5 are
-   display-independent, but the harness asserts the screenshot too, so treat the
-   whole smoke as **headed-only**.
+2. **A display.** Step 7 captures a screenshot of the window — WKWebView's
+   on macOS, WebKitGTK's own snapshot on Linux — so the app needs a display to
+   render into. A desktop session works as is; a headless Linux machine needs
+   a virtual one: `xvfb-run -a pnpm tauri:dev`, as the per-PR workflow does.
+   The harness asserts the screenshot, so without a display the smoke fails.
 
 ## Running
 
@@ -323,11 +323,15 @@ script is the **non-interactive, CI-shaped** equivalent of that flow.
 
 ## CI
 
-This smoke is **not** wired into the per-PR CI gate: it needs a headed runner
-with a running debug build, and under a headless GitHub-hosted runner it would
-fail at the native-screenshot step and produce false negatives. Run it
-**locally / manually** before releases. Keep it out of the blocking
-`pnpm check:all` gate.
+The smoke runs **per pull request** in `.github/workflows/pr-e2e-smoke.yml`,
+on Linux under Xvfb: compile the debug app, launch `pnpm tauri:dev`, wait on
+`e2e/wait-ready.mjs`, run `pnpm e2e:smoke`, and upload `e2e/artifacts/`
+(`app.log`, `smoke.png`). It is path-filtered to what the running app is built
+from (frontend and Rust sources, the sidecar, build config and the smoke
+harness; test files excluded) and **non-blocking**: it is not a required
+check, so a red run is visible on the PR without stopping the merge. Read
+`app.log` and the screenshot in the artifact before deciding. It stays out of
+the blocking `pnpm check:all` gate, which never launches the app.
 
 The journeys suite does run in CI — weekly and on manual dispatch, on Linux and
 macOS — in `.github/workflows/tier0-e2e.yml` (see [Prerequisites](#prerequisites)).
@@ -341,7 +345,8 @@ macOS — in `.github/workflows/tier0-e2e.yml` (see [Prerequisites](#prerequisit
 | `Connection closed` immediately | You reached VMark's own auth-protected MCP bridge (its OS-assigned port), not the automation bridge. Use 9323. |
 | `No .ProseMirror editor surface found` | App still booting, or a non-document window is focused. Wait for the editor, retry. |
 | `window.__TAURI__.event.emit is unavailable` | Not the document webview, or not a Tauri build. |
-| `Screenshot did not return a base64 data URL` | Headless environment with no display. Run headed. |
+| `Screenshot did not return a base64 data URL` | No display. Run in a desktop session, or launch the app under `xvfb-run -a` on Linux. |
+| `Screenshot at … is not a PNG` | The capture returned a data URL around something else. Open the file; check `app.log` for WebKitGTK snapshot errors. |
 
 ---
 
