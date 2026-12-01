@@ -235,3 +235,45 @@ describe("WorkflowRunPanel", () => {
     await waitFor(() => expect(restore).toBeEnabled());
   });
 });
+
+describe("WorkflowRunPanel — a workflow genie's run owned by this tab", () => {
+  const GENIE_YAML = "name: genie-flow\nsteps:\n  - id: copy\n    uses: action/notify\n";
+  const genieOwner = { tabId: "tab-1", source: GENIE_YAML, kind: "genie" as const, title: "Tidy" };
+
+  it("shows the genie's own graph and name, offers Cancel, and never Run", async () => {
+    act(() => useWorkflowStore.getState().setExecution("g1", genieOwner));
+    render(<WorkflowRunPanel tabId="tab-1" graph={null} parseError={null} />);
+    expect(screen.getByText("Tidy")).toBeInTheDocument();
+    expect((previewProps.last?.graph as WorkflowGraph).name).toBe("genie-flow");
+    expect(screen.queryByRole("button", { name: "Run workflow" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel workflow" }));
+    expect(invoke).toHaveBeenCalledWith("cancel_workflow", { executionId: "g1" });
+  });
+
+  it("once it ends: Restore Files for its snapshot, and Close dismisses the run", async () => {
+    invoke.mockImplementation(async (cmd: string) =>
+      cmd === "list_workflow_snapshots"
+        ? [{ id: "snap-g1", executionId: "g1", timestamp: 1, fileCount: 1, createdCount: 0 }]
+        : undefined,
+    );
+    act(() => {
+      useWorkflowStore.getState().setExecution("g1", genieOwner);
+      useWorkflowStore.getState().finishExecution("g1", "completed");
+    });
+    render(<WorkflowRunPanel tabId="tab-1" graph={GRAPH} parseError={null} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Completed");
+    expect(await screen.findByRole("button", { name: "Restore Files" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Run workflow" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(useWorkflowStore.getState().preview.lastExecutionId).toBeNull();
+    // The tab's own workflow is back, with its Run.
+    expect(runButton()).toBeInTheDocument();
+    expect(previewProps.last?.graph).toBe(GRAPH);
+  });
+
+  it("offers no Close while the genie run is live", () => {
+    act(() => useWorkflowStore.getState().setExecution("g1", genieOwner));
+    render(<WorkflowRunPanel tabId="tab-1" graph={null} parseError={null} />);
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+  });
+});

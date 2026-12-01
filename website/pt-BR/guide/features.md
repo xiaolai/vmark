@@ -460,21 +460,21 @@ O VMark salva automaticamente snapshots dos seus documentos para que você possa
 
 ## Recuperação de Sessão (Hot Exit)
 
-Quando o VMark reinicia para instalar uma atualização, ou fecha inesperadamente, seu trabalho é preservado e restaurado no próximo lançamento.
+Quando você encerra o VMark, quando ele reinicia para instalar uma atualização ou quando fecha inesperadamente, seu trabalho é preservado e restaurado no próximo lançamento.
 
-**O que uma reinicialização para atualização salva:**
-- Todas as abas abertas e seu conteúdo (incluindo alterações não salvas)
+**O que um encerramento ou uma reinicialização para atualização salva:**
+- Todas as abas abertas e seu conteúdo (uma reinicialização para atualização mantém também as alterações não salvas)
 - Posições do cursor e histórico de desfazer/refazer
 - Layout da interface: estado da barra lateral, visibilidade do esquema, modo fonte/foco/máquina de escrever, estado do terminal
 - Posição e tamanho da janela
 - Área de trabalho ativa e configurações do explorador de arquivos
 
 **Como funciona:**
+- Ao encerrar, o VMark primeiro pergunta sobre os documentos não salvos em cada janela (veja [Fechando abas e janelas](/pt-BR/guide/tab-navigation#fechando-abas-e-janelas)) e depois captura a sessão de todas as janelas antes que qualquer uma feche. Um documento que você salvou volta salvo, um que você descartou volta com o texto salvo, e um documento sem título descartado não é restaurado. Cancelar uma pergunta cancela o encerramento, e nenhuma sessão é salva
 - Quando você escolhe reiniciar e instalar uma atualização, o VMark primeiro captura o estado completo da sessão de todas as janelas
 - Ao relançar, as abas são restauradas exatamente como você as deixou, com documentos modificados (não salvos) marcados adequadamente
 - As alterações não salvas também são gravadas em snapshots de recuperação a cada 10 segundos. Após uma saída inesperada, o VMark as restaura no próximo lançamento como abas não salvas
 - Snapshots de recuperação com mais de 7 dias são limpos automaticamente
-- Um encerramento comum não captura a sessão: o VMark pede que você salve primeiro os documentos não salvos (veja [Fechando abas e janelas](/pt-BR/guide/tab-navigation#fechando-abas-e-janelas)). As abas abertas de uma área de trabalho ainda voltam na próxima vez que você a abrir (veja [Restauração de Sessão](/pt-BR/guide/workspace-management#restauracao-de-sessao))
 
 Nenhuma configuração necessária. A recuperação de sessão está sempre ativa.
 

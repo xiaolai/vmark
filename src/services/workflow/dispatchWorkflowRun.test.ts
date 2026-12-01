@@ -143,10 +143,27 @@ describe("dispatchWorkflowRun", () => {
     expect(atInvoke).toEqual({ runTabId: "tab-1", runSource: "name: a" });
   });
 
-  it("a run with no owner (a workflow genie) is registered unowned", async () => {
+  it("a workflow genie's run is registered with its genie owner, kind and title", async () => {
+    invoke.mockResolvedValue("id");
+    await dispatchWorkflowRun({
+      yaml: "y",
+      workspaceRoot: "/ws",
+      provider: null,
+      owner: { tabId: "tab-1", source: "y", kind: "genie", title: "Tidy" },
+    });
+    expect(useWorkflowStore.getState().preview).toMatchObject({
+      runTabId: "tab-1",
+      runSource: "y",
+      runKind: "genie",
+      runTitle: "Tidy",
+    });
+  });
+
+  it("a run with no owner is registered unowned", async () => {
     invoke.mockResolvedValue("id");
     await dispatchWorkflowRun({ yaml: "y", workspaceRoot: "/ws", provider: null });
     expect(useWorkflowStore.getState().preview.runTabId).toBeNull();
+    expect(useWorkflowStore.getState().preview.runKind).toBeNull();
   });
 
   // #769, now for BOTH entry points: the genie path never waited for the

@@ -80,6 +80,8 @@ interface WorkflowStoreActions {
   setExecution: (id: string | null, owner?: RunOwner) => void;
   /** `executionId`'s snapshot was restored in full: never offer it again. */
   markRunRestored: (executionId: string) => void;
+  /** Forget a FINISHED run (a genie's panel closing); a live run is untouched. */
+  dismissRun: (executionId: string) => void;
   /** End a run, keeping its step statuses; see the impl. */
   finishExecution: (executionId: string, outcome: WorkflowRunOutcome) => void;
   setStepStatus: (stepId: string, entry: StepStatusEntry) => void;
@@ -180,6 +182,7 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => {
     setGraph: (tabId, graph, error) => updatePreview((s) => preview.setGraph(s, tabId, graph, error)),
     setExecution: (id, owner) => updatePreview((s) => preview.setExecution(s, id, owner)),
     markRunRestored: (id) => updatePreview((s) => preview.markRunRestored(s, id)),
+    dismissRun: (id) => updatePreview((s) => preview.dismissRun(s, id)),
     finishExecution: (executionId, outcome) =>
       updatePreview((s) => preview.finishExecution(s, executionId, outcome)),
     setStepStatus: (stepId, entry) => updatePreview((s) => preview.setStepStatus(s, stepId, entry)),
@@ -278,5 +281,11 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => {
  *
  * Re-exported so the slice modules stay an implementation detail of the store:
  * `useWorkflowExecution` and the workflow panels import these names from here. */
-export type { WorkflowRunOutcome, PreviewSlice, RunOwner, ViewSlice, ApprovalRequestPayload };
+export type {
+  WorkflowRunOutcome,
+  PreviewSlice,
+  RunOwner,
+  ViewSlice,
+  ApprovalRequestPayload,
+};
 export { docPreview } from "./workflowPreviewSlice";

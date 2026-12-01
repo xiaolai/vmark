@@ -12,7 +12,8 @@
  * the active tab of window "main", which is what it used to read (WI-LX2.2) —
  * and shows ITS tab's preview (graph, parse error, open state): a split's two
  * panels used to share one window-global preview. While ITS run is live
- * the panel stays, so Cancel survives a file that stopped parsing.
+ * the panel stays, so Cancel survives a file that stopped parsing. A workflow
+ * genie's run owned by ITS tab opens the panel too, until the user closes it.
  *
  * @coordinates-with stores/workflowStore.ts — panel open state + parsed graph
  * @coordinates-with components/Editor/WorkflowPanel/WorkflowRunPanel.tsx — the panel body
@@ -41,6 +42,16 @@ export function WorkflowSidePanel({ tabId }: { tabId: string | null }) {
   // even when the preview closed because the file stopped parsing.
   const liveRunHere = useWorkflowStore(
     (s) => tabId !== null && s.preview.executionId !== null && s.preview.runTabId === tabId,
+  );
+  // A workflow genie's run this tab owns opens the panel — the tab is usually
+  // markdown with no preview of its own — and keeps it once the run ends, so
+  // its outcome and Restore Files can be read, until the user closes it.
+  const genieRunHere = useWorkflowStore(
+    (s) =>
+      tabId !== null &&
+      s.preview.runTabId === tabId &&
+      s.preview.runKind === "genie" &&
+      (s.preview.executionId !== null || s.preview.lastExecutionId !== null),
   );
 
   const [panelWidth, setPanelWidth] = useState(DEFAULT_PANEL_WIDTH);
@@ -88,7 +99,7 @@ export function WorkflowSidePanel({ tabId }: { tabId: string | null }) {
     document.addEventListener("mouseup", onUp);
   }, [panelWidth, cleanup]);
 
-  if (!panelOpen && !liveRunHere) return null;
+  if (!panelOpen && !liveRunHere && !genieRunHere) return null;
 
   return (
     <div

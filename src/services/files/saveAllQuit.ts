@@ -8,8 +8,9 @@
  *   palette) → Rust starts the coordinated quit in save-all mode → every
  *   document window receives `app:quit-requested` with `saveAll: true`, now or
  *   when it is ready → `useWindowClose` runs `runSaveAllQuitFlow` for its own
- *   window → saved: the window closes through the normal close flow (Rust
- *   quits when the last one is gone); not saved: the window stays open and
+ *   window → saved: the window closes through the normal close flow, as a
+ *   quit close (it waits for the hot-exit session capture first; Rust quits
+ *   when the last window is gone); not saved: the window stays open and
  *   answers `cancel_quit`.
  *
  * Key decisions:
@@ -125,13 +126,16 @@ async function saveWindowDocuments(windowLabel: string, log: CloseLog): Promise<
   return false;
 }
 
+/** A save-all close is always a quit close. */
+const ALWAYS_A_QUIT = () => true;
+
 /**
  * This window's answer to a save-all quit: save its documents without the
- * save prompts, then close it through the normal close flow. Resolves `false`
- * when the window stays open, which the caller reports to Rust as a cancelled
- * quit.
+ * save prompts, then close it through the normal close flow — a quit close,
+ * which waits for the session capture. Resolves `false` when the window stays
+ * open, which the caller reports to Rust as a cancelled quit.
  */
 export async function runSaveAllQuitFlow(windowLabel: string, log: CloseLog): Promise<boolean> {
   if (!(await saveWindowDocuments(windowLabel, log))) return false;
-  return runWindowCloseFlow(windowLabel, log);
+  return runWindowCloseFlow(windowLabel, log, { isQuit: ALWAYS_A_QUIT });
 }

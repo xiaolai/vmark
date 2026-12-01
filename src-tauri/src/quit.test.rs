@@ -2,6 +2,7 @@
 //! included via `#[path]`).
 
 use super::*;
+use crate::hot_exit::quit_barrier::{Resolution, Step};
 
 // Tests mutate shared statics, so they must run serially.
 // Use a global mutex to prevent parallel test interference.
@@ -309,6 +310,38 @@ fn cancel_clears_all_quit_state() {
         .lock()
         .unwrap_or_else(|p| p.into_inner())
         .is_none());
+}
+
+// --- Hot-exit capture barrier ---
+
+fn ready(label: &str) -> Vec<Step> {
+    quit_capture::barrier().ready(label, Resolution::default())
+}
+
+fn refused(label: &str) -> Vec<Step> {
+    vec![Step::Answer { label: label.to_string(), proceed: false }]
+}
+
+#[test]
+fn cancel_quit_closes_the_capture_barrier() {
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+    cancel_quit();
+    let targets = HashSet::from(["main".to_string(), "doc-1".to_string()]);
+    assert!(quit_capture::barrier().begin(&targets).is_empty());
+    assert!(ready("main").is_empty(), "main waits for doc-1");
+
+    cancel_quit();
+
+    // A window resolving after the cancel is told to stay open, and nothing
+    // is captured for it.
+    assert_eq!(ready("doc-1"), refused("doc-1"));
+}
+
+#[test]
+fn a_window_resolving_with_no_quit_running_stays_open() {
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+    cancel_quit();
+    assert_eq!(ready("main"), refused("main"));
 }
 
 // --- Emit failure aborts the coordinated quit ---
