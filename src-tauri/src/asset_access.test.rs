@@ -200,7 +200,10 @@ mod narrowing {
     }
 
     fn nothing_granted(app: &tauri::App<tauri::test::MockRuntime>, path: &Path) {
-        assert!(!app.asset_protocol_scope().is_allowed(path), "asset: {path:?}");
+        assert!(
+            !app.asset_protocol_scope().is_allowed(path),
+            "asset: {path:?}"
+        );
         assert!(!app.fs_scope().is_allowed(path), "fs: {path:?}");
     }
 

@@ -7,7 +7,8 @@
  */
 import { describe, expect, it } from "vitest";
 import DENIED_JSON from "./mediaSecurityDeniedLocations.json";
-import { deniedMediaLocation, parseDeniedLocations } from "./mediaSecurityLocations";
+import { deniedMediaLocation } from "./mediaSecurityLocations";
+import { parseDeniedLocations } from "./mediaSecurityLocationsParser";
 
 describe("deniedMediaLocation", () => {
   it.each([

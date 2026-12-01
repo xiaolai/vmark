@@ -161,11 +161,13 @@ export function validateImagePath(src: string): boolean {
   return isRelativePath(src);
 }
 
-const MEDIA_EXTENSIONS: ReadonlySet<string> = new Set([
-  ...IMAGE_EXTENSIONS,
-  ...VIDEO_EXTENSIONS,
-  ...AUDIO_EXTENSIONS,
-]);
+function isMediaExtension(ext: string): boolean {
+  return (
+    IMAGE_EXTENSIONS.includes(ext) ||
+    VIDEO_EXTENSIONS.includes(ext) ||
+    AUDIO_EXTENSIONS.includes(ext)
+  );
+}
 
 /**
  * The gate on every RESOLVED local path, before it is handed to
@@ -179,9 +181,11 @@ const MEDIA_EXTENSIONS: ReadonlySet<string> = new Set([
  * same files, so gating one branch alone would gate nothing.
  */
 export function isPermittedMediaFile(absolutePath: string): boolean {
-  if (namesDirectory(absolutePath)) return false;
-  if (!MEDIA_EXTENSIONS.has(fileExtension(absolutePath))) return false;
-  return deniedMediaLocation(absolutePath) === null;
+  return (
+    !namesDirectory(absolutePath) &&
+    isMediaExtension(fileExtension(absolutePath)) &&
+    deniedMediaLocation(absolutePath) === null
+  );
 }
 
 /**

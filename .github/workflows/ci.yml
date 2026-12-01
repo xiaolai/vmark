@@ -464,6 +464,7 @@ jobs:
               # fails when one is missing here, and when a frontend file
               # listed here is one the crate no longer reads.
               - 'src/utils/mediaExtensions.json'
+              - 'src/plugins/shared/mediaSecurityDeniedLocations.json'
               - 'src/lib/browser/agent/agentCore.src.js'
               - 'src/lib/browser/agent/agentCoreRoles.src.js'
               - 'src/lib/browser/agent/agentCoreWalk.src.js'

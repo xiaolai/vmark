@@ -82,7 +82,8 @@ pub(super) fn validate_file_in_workspace(raw: &str, canonical_root: &str) -> Res
         .ok_or_else(|| format!("path '{raw}' has no containing folder"))?
         .canonicalize()
         .map_err(|e| format!("invalid path '{raw}': {e}"))?;
-    if folder.starts_with(canonical_root) {
+    let canonical_folder = canonical_string(&folder, &format!("path '{raw}'"))?;
+    if Path::new(&canonical_folder).starts_with(canonical_root) {
         Ok(())
     } else {
         Err(format!("path '{raw}' is outside the workspace root"))

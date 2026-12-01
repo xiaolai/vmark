@@ -147,7 +147,9 @@ fn grant_media<R: tauri::Runtime>(
         return Err("not a regular file".to_string());
     }
     if let Some(entry) = crate::fs_scope::denied_location(&target) {
-        return Err(format!("the media file is in a protected location ({entry})"));
+        return Err(format!(
+            "the media file is in a protected location ({entry})"
+        ));
     }
     app.asset_protocol_scope()
         .allow_file(&target)

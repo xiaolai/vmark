@@ -169,9 +169,9 @@ pub(crate) fn parse_denied_locations(json: &str) -> Result<DeniedLocations, Stri
     const FILE: &str = "mediaSecurityDeniedLocations.json";
     let value: serde_json::Value =
         serde_json::from_str(json).map_err(|e| format!("{FILE} is not JSON: {e}"))?;
-    let object = value
-        .as_object()
-        .ok_or(format!("{FILE} must be an object of credentialDirs/systemRoots"))?;
+    let object = value.as_object().ok_or(format!(
+        "{FILE} must be an object of credentialDirs/systemRoots"
+    ))?;
     if let Some(extra) = object.keys().find(|k| !DENIED_KINDS.contains(&k.as_str())) {
         return Err(format!("{FILE}: unknown kind {extra:?}"));
     }
@@ -199,14 +199,15 @@ pub(crate) fn parse_denied_locations(json: &str) -> Result<DeniedLocations, Stri
     });
     let credential_dirs = lists.next().expect("two kinds")?;
     let system_roots = lists.next().expect("two kinds")?;
-    Ok(DeniedLocations { credential_dirs, system_roots })
+    Ok(DeniedLocations {
+        credential_dirs,
+        system_roots,
+    })
 }
 
 /// `spec` → its entry, or `None` when it is not a well-formed entry of its kind.
 fn denied_entry(spec: &str, absolute: bool) -> Option<DeniedEntry> {
-    let drive = spec.len() >= 3
-        && spec.as_bytes()[0].is_ascii_alphabetic()
-        && &spec[1..3] == ":/";
+    let drive = spec.len() >= 3 && spec.as_bytes()[0].is_ascii_alphabetic() && &spec[1..3] == ":/";
     if absolute != (spec.starts_with('/') || drive) || spec.contains('\\') {
         return None;
     }
@@ -218,7 +219,10 @@ fn denied_entry(spec: &str, absolute: bool) -> Option<DeniedEntry> {
     let well_formed = !segments.is_empty()
         && segments.iter().all(|s| s != "." && s != "..")
         && (absolute || !segments[0].ends_with(':'));
-    well_formed.then(|| DeniedEntry { spec: spec.to_string(), segments })
+    well_formed.then(|| DeniedEntry {
+        spec: spec.to_string(),
+        segments,
+    })
 }
 
 /// `path` → lowercased segments: a drive prefix becomes `c:`, the root is
