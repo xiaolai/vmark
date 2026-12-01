@@ -12,7 +12,8 @@
  * the active tab of window "main", which is what it used to read (WI-LX2.2) —
  * and shows ITS tab's preview (graph, parse error, open state): a split's two
  * panels used to share one window-global preview. While ITS run is live
- * the panel stays, so Cancel survives a file that stopped parsing.
+ * the panel stays, so Cancel survives a file that stopped parsing. A workflow
+ * genie's run owned by ITS tab opens the panel too, until the user closes it.
  *
  * @coordinates-with stores/workflowStore.ts — panel open state + parsed graph
  * @coordinates-with components/Editor/WorkflowPanel/WorkflowRunPanel.tsx — the panel body
@@ -24,7 +25,7 @@
 import { useCallback, useRef, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
-import { docPreview, useWorkflowStore } from "@/stores/workflowStore";
+import { docPreview, isSidePanelVisible, useWorkflowStore } from "@/stores/workflowStore";
 import { WorkflowRunPanel } from "./WorkflowRunPanel";
 import "./workflow-side-panel.css";
 
@@ -34,14 +35,9 @@ const DEFAULT_PANEL_WIDTH = 400;
 
 export function WorkflowSidePanel({ tabId }: { tabId: string | null }) {
   const { t } = useTranslation();
-  const panelOpen = useWorkflowStore((s) => docPreview(s.preview, tabId).panelOpen);
+  const panelOpen = useWorkflowStore((s) => isSidePanelVisible(s.preview, tabId));
   const graph = useWorkflowStore((s) => docPreview(s.preview, tabId).graph);
   const parseError = useWorkflowStore((s) => docPreview(s.preview, tabId).parseError);
-  // A run this tab owns keeps the panel — and its Cancel — until it ends,
-  // even when the preview closed because the file stopped parsing.
-  const liveRunHere = useWorkflowStore(
-    (s) => tabId !== null && s.preview.executionId !== null && s.preview.runTabId === tabId,
-  );
 
   const [panelWidth, setPanelWidth] = useState(DEFAULT_PANEL_WIDTH);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -88,7 +84,7 @@ export function WorkflowSidePanel({ tabId }: { tabId: string | null }) {
     document.addEventListener("mouseup", onUp);
   }, [panelWidth, cleanup]);
 
-  if (!panelOpen && !liveRunHere) return null;
+  if (!panelOpen) return null;
 
   return (
     <div

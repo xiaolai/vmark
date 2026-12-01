@@ -258,9 +258,9 @@ export async function checkAndRestoreSession(
       // readable. Two triggers:
       //   - salvage rejected material: something in that file failed schema
       //     validation, and the quarantine artifact is a DERIVED copy. Keeping
-      //     the original costs one stale file (the next hot-exit capture — an
-      //     update restart — overwrites it; an ordinary quit does not capture);
-      //     deleting it costs the only pristine evidence of the corruption.
+      //     the original costs one stale file (the next hot-exit capture — a
+      //     quit or an update restart — overwrites it); deleting it costs the
+      //     only pristine evidence of the corruption.
       //   - Rust served the backup: the corrupt main file was never seen by
       //     the salvage boundary at all, so clearing would erase it unread.
       //     Rust reports the substitution, and a lossy repair of the main

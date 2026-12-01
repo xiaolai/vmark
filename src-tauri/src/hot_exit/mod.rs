@@ -9,6 +9,8 @@ pub mod dedup;
 pub mod loaded;
 pub mod merge;
 pub mod migration;
+pub mod quit_barrier;
+pub mod quit_capture;
 pub mod read_session;
 pub mod restore_plan;
 pub mod salvage;

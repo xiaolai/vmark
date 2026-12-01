@@ -22,7 +22,8 @@
  *   - One run per window, checked and claimed with no await between, so two
  *     calls in one tick cannot both pass. A refusal is an
  *     outcome, not an error — each caller decides how to surface it.
- *   - The claim carries the run's OWNER when a panel started it:
+ *   - The claim carries the run's OWNER — the panel's tab, or for a genie
+ *     the tab that was active, with the genie's kind and title:
  *     one store write registers the id and the tab together, and `invoke` is
  *     issued in the same synchronous block, so no panel ever sees a run that
  *     exists but belongs to nobody.
@@ -52,7 +53,7 @@ export interface WorkflowRunRequest {
   workspaceRoot: string;
   env?: Record<string, string> | undefined;
   provider: WorkflowProviderPayload | null;
-  /** The panel starting the run; absent for a workflow genie's (unowned). */
+  /** The tab the run belongs to — a panel's, or a genie's active tab; absent if none. */
   owner?: RunOwner | undefined;
 }
 

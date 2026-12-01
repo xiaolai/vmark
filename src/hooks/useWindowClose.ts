@@ -11,7 +11,8 @@
  *
  * Pipeline (quit): Rust `app:quit-requested` `{ label, saveAll }` → this hook
  *   → runWindowCloseFlow, or runSaveAllQuitFlow for Save All and Quit (save
- *   every document without the prompts, then the same close) → a window that
+ *   every document without the prompts, then the same close) → the close
+ *   waits for the hot-exit session capture before closing → a window that
  *   stays open answers `cancel_quit`
  *
  * Pipeline (menu close): Cmd+W menu accelerator → menu:close event →
@@ -30,6 +31,10 @@
  *     of leaking, and a rejected `listen()` is logged instead of becoming an
  *     unhandled rejection.
  *   - All ordering/revalidation decisions live in windowCloseFlow.ts.
+ *   - A close is a quit close once a quit request reaches it, even one it
+ *     joined: the flow reads `quitRequestedRef` at finalize, so a window whose
+ *     traffic-light close was running when Cmd+Q came still waits for the
+ *     session capture instead of vanishing from it.
  *   - Once its listeners are registered the hook says so
  *     (`closeListenersReady`): the window-ready handshake waits for that
  *     before telling Rust the window can take a quit or close request, which
@@ -130,6 +135,8 @@ export function useWindowClose() {
   /** The close attempt Rust was already answered for — cancel_quit is sent
    *  exactly once per attempt, however many quit events joined it. */
   const answeredQuitForRef = useRef<Promise<boolean> | null>(null);
+  /** A quit asked for the in-flight close; cleared when that close settles. */
+  const quitRequestedRef = useRef(false);
 
   /** Close the window — saving every document first when `saveAll` (Save All
    *  and Quit) — or join the close already running, whichever way it began. */
@@ -159,8 +166,10 @@ export function useWindowClose() {
       closeLog(windowLabel, `in-flight close stalled for ${age}ms — starting a fresh attempt`);
     }
 
-    const flow = saveAll ? runSaveAllQuitFlow : runWindowCloseFlow;
-    const run = flow(windowLabel, closeLog)
+    const isQuit = () => quitRequestedRef.current;
+    const run = (saveAll
+      ? runSaveAllQuitFlow(windowLabel, closeLog)
+      : runWindowCloseFlow(windowLabel, closeLog, { isQuit }))
       .catch((error) => {
         windowCloseError("Failed to close window:", error);
         return false;
@@ -169,7 +178,9 @@ export function useWindowClose() {
         // Only retire OUR attempt. A stalled flow that finally settles after a
         // fresh one started would otherwise null the newer attempt's ref,
         // letting a third request run a third flow concurrently.
-        if (activeCloseRef.current === run) activeCloseRef.current = null;
+        if (activeCloseRef.current !== run) return;
+        activeCloseRef.current = null;
+        quitRequestedRef.current = false;
       });
     activeCloseRef.current = run;
     activeCloseStartedAtRef.current = Date.now();
@@ -240,6 +251,7 @@ export function useWindowClose() {
             return;
           }
           if (request.label !== windowLabel) return;
+          quitRequestedRef.current = true;
           const run = handleCloseRequest(request.saveAll);
           const closed = await run;
           // Answer Rust exactly once per close ATTEMPT: several quit events

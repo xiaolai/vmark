@@ -459,21 +459,21 @@ VMark salva automaticamente istantanee dei tuoi documenti così puoi recuperare 
 
 ## Recupero Sessione (Hot Exit)
 
-Quando VMark si riavvia per installare un aggiornamento, o si chiude inaspettatamente, il tuo lavoro viene preservato e ripristinato al prossimo avvio.
+Quando chiudi VMark, quando si riavvia per installare un aggiornamento o quando si chiude inaspettatamente, il tuo lavoro viene preservato e ripristinato al prossimo avvio.
 
-**Cosa salva un riavvio per aggiornamento:**
-- Tutte le schede aperte e il loro contenuto (incluse le modifiche non salvate)
+**Cosa salvano l'uscita da VMark e un riavvio per aggiornamento:**
+- Tutte le schede aperte e il loro contenuto (un riavvio per aggiornamento conserva anche le modifiche non salvate)
 - Posizioni del cursore e cronologia annulla/ripristina
 - Layout dell'interfaccia: stato della barra laterale, visibilità del sommario, modalità sorgente/focus/macchina da scrivere, stato del terminale
 - Posizione e dimensione della finestra
 - Workspace attivo e impostazioni dell'esploratore file
 
 **Come funziona:**
+- Quando esci, VMark chiede prima dei documenti non salvati in ogni finestra (vedi [Chiudere schede e finestre](/it/guide/tab-navigation#chiudere-schede-e-finestre)), poi cattura la sessione di tutte le finestre prima che una qualsiasi si chiuda. Un documento salvato torna salvato, uno scartato torna con il suo testo salvato e un documento senza titolo scartato non viene ripristinato. Annullare una richiesta annulla l'uscita e nessuna sessione viene salvata
 - Quando scegli di riavviare e installare un aggiornamento, VMark cattura prima lo stato completo della sessione di tutte le finestre
 - Al riavvio, le schede vengono ripristinate esattamente come le avevi lasciate, con i documenti modificati (non salvati) contrassegnati di conseguenza
 - Le modifiche non salvate vengono anche scritte in istantanee di recupero ogni 10 secondi. Dopo una chiusura inaspettata, VMark le ripristina al prossimo avvio come schede non salvate
 - Le istantanee di recupero più vecchie di 7 giorni vengono eliminate automaticamente
-- Una normale chiusura non cattura la sessione: VMark ti chiede prima di salvare i documenti non salvati (vedi [Chiudere schede e finestre](/it/guide/tab-navigation#chiudere-schede-e-finestre)). Le schede aperte di un workspace tornano comunque la prossima volta che lo apri (vedi [Ripristino della Sessione](/it/guide/workspace-management#ripristino-della-sessione))
 
 Nessuna configurazione necessaria. Il recupero sessione è sempre attivo.
 

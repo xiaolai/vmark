@@ -62,6 +62,18 @@
   color: var(--text-secondary);
 }
 
+/* The workflow genie whose run the panel is showing. */
+.workflow-side-panel__title {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--text-color);
+}
+
 .workflow-side-panel__error {
   display: flex;
   align-items: center;

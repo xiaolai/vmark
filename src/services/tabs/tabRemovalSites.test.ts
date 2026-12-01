@@ -16,6 +16,11 @@ vi.mock("@tauri-apps/api/core", async () => {
   const { statefulFs } = await import("@/test/statefulFsFake");
   return statefulFs.coreModule();
 });
+// Rust's hot-exit capture barrier answers every quit close at once; its own
+// behaviour at the event boundary is pinned in quitCaptureBarrier.test.ts.
+vi.mock("@/services/windowClose/quitCaptureBarrier", () => ({
+  awaitQuitCapture: vi.fn(async () => true),
+}));
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   save: vi.fn(),
   open: vi.fn(),

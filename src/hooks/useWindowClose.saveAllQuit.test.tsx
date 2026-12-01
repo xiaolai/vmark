@@ -47,6 +47,11 @@ vi.mock("sonner", () => ({
     dismiss: vi.fn(),
   },
 }));
+// Rust's hot-exit capture barrier answers every quit close at once; its own
+// behaviour at the event boundary is pinned in quitCaptureBarrier.test.ts.
+vi.mock("@/services/windowClose/quitCaptureBarrier", () => ({
+  awaitQuitCapture: vi.fn(async () => true),
+}));
 // The window label comes from the provider, which itself reaches Tauri.
 vi.mock("@/contexts/WindowContext", () => ({ useWindowLabel: () => "main" }));
 

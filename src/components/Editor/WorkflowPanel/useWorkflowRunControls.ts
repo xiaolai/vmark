@@ -33,13 +33,19 @@
  *     old id is not the step that succeeded or failed.
  *   - A cancel refused as `not-found` raced the run's own end and is benign;
  *     any other refusal is SHOWN, because the run is still going.
+ *   - **A workflow genie's run** is owned by the tab that was active when it
+ *     was invoked (`preview.runKind === "genie"`). Its graph is parsed from
+ *     the genie's YAML (`runSource`), never the tab's text — the tab is
+ *     usually a markdown document — so its statuses paint regardless of what
+ *     the tab holds, Cancel reaches it, and the restore is offered once it
+ *     ends. `dismiss` forgets the finished run so the panel can close.
  *
  * @coordinates-with hooks/useWorkflowExecution.ts — startWorkflowRun / cancelWorkflowRun
  * @coordinates-with stores/workflowPreviewSlice.ts — runTabId, the ownership rule
  * @coordinates-with components/Editor/WorkflowPanel/WorkflowRunPanel.tsx — the UI
  * @module components/Editor/WorkflowPanel/useWorkflowRunControls
  */
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cancelWorkflowRun, startWorkflowRun } from "@/hooks/useWorkflowExecution";
 import { useWorkflowStore, type WorkflowRunOutcome } from "@/stores/workflowStore";
@@ -48,7 +54,27 @@ import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { imeToast as toast } from "@/services/ime/imeToast";
 import { isCommandErrorCode } from "@/services/commands/commandError";
 import { workflowWarn } from "@/utils/debug";
-import type { StepStatusEntry } from "@/lib/workflow/types";
+import type { StepStatusEntry, WorkflowGraph } from "@/lib/workflow/types";
+import { parseWorkflow } from "@/lib/workflow/parser";
+
+/** A workflow genie's run this tab owns: its name and its own parsed graph. */
+interface GenieRunView {
+  title: string;
+  graph: WorkflowGraph | null;
+  parseError: string | null;
+}
+
+function genieRunView(title: string | null, source: string): GenieRunView {
+  try {
+    return { title: title ?? "", graph: parseWorkflow(source), parseError: null };
+  } catch (error) {
+    return {
+      title: title ?? "",
+      graph: null,
+      parseError: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
 
 /** Why Run is unavailable — each is an i18n key under `workflow:run.*`. */
 type RunBlockedReason = "needsWorkspace" | "busy";
@@ -65,8 +91,12 @@ export interface WorkflowRunControls {
   outcome: WorkflowRunOutcome | null;
   /** Statuses — only for the run this tab owns, over the text it ran. */
   stepStatuses: Record<string, StepStatusEntry> | undefined;
+  /** Set while this tab owns a workflow genie's run, live or finished. */
+  genie: GenieRunView | null;
   run: () => Promise<void>;
   cancel: () => void;
+  /** Forget this tab's FINISHED run; a live run is never touched. */
+  dismiss: () => void;
 }
 
 export function useWorkflowRunControls(tabId: string | null): WorkflowRunControls {
@@ -79,10 +109,17 @@ export function useWorkflowRunControls(tabId: string | null): WorkflowRunControl
   const lastRunOutcome = useWorkflowStore((s) => s.preview.lastRunOutcome);
   const stepStatuses = useWorkflowStore((s) => s.preview.stepStatuses);
   const runSource = useWorkflowStore((s) => s.preview.runSource);
+  const runKind = useWorkflowStore((s) => s.preview.runKind);
+  const runTitle = useWorkflowStore((s) => s.preview.runTitle);
   const content = useDocumentStore((s) => (tabId ? s.documents?.[tabId]?.content : undefined));
   const workspaceRoot = useWorkspaceStore((s) => s.rootPath);
 
   const owned = tabId !== null && runTabId === tabId;
+  const genieSource = owned && runKind === "genie" ? runSource : null;
+  const genie = useMemo(
+    () => (genieSource === null ? null : genieRunView(runTitle, genieSource)),
+    [genieSource, runTitle],
+  );
   const cancellable = owned && executionId !== null;
   const running = starting || cancellable;
   const blockedReason: RunBlockedReason | null = !workspaceRoot
@@ -121,14 +158,23 @@ export function useWorkflowRunControls(tabId: string | null): WorkflowRunControl
     });
   }, [t, tabId]);
 
+  const dismiss = useCallback(() => {
+    const preview = useWorkflowStore.getState().preview;
+    if (tabId === null || preview.runTabId !== tabId || preview.lastExecutionId === null) return;
+    useWorkflowStore.getState().dismissRun(preview.lastExecutionId);
+  }, [tabId]);
+
+  const paintStatuses = owned && runSource !== null && (genie !== null || content === runSource);
   return {
     owned,
     running,
     cancellable,
     blockedReason,
     outcome: owned && executionId === null ? lastRunOutcome : null,
-    stepStatuses: owned && runSource !== null && content === runSource ? stepStatuses : undefined,
+    stepStatuses: paintStatuses ? stepStatuses : undefined,
+    genie,
     run,
     cancel,
+    dismiss,
   };
 }
