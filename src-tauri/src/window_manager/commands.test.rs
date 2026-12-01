@@ -389,3 +389,140 @@ mod caller_identity {
         assert!(destroyed[0].contains(r#""doc-3""#), "{destroyed:?}");
     }
 }
+
+// -- Refusals touch nothing: scopes and windows are as they were -------------
+//
+// Each refusal below is asserted on all three things a creation command can
+// change: the fs scope, the asset-protocol scope, and the window table.
+
+mod refusals_touch_nothing {
+    use super::{
+        mock_app, open_file_in_new_window, open_workspace_in_new_window,
+        open_workspace_with_files_in_new_window,
+    };
+    use crate::command_error::ErrorCode;
+    use std::path::{Path, PathBuf};
+    use tauri::Manager;
+    use tauri_plugin_fs::FsExt;
+
+    fn untouched(app: &tauri::App<tauri::test::MockRuntime>, paths: &[&Path]) {
+        for path in paths {
+            assert!(!app.fs_scope().is_allowed(path), "fs scope: {path:?}");
+            assert!(
+                !app.asset_protocol_scope().is_allowed(path),
+                "asset scope: {path:?}"
+            );
+        }
+        assert!(app.webview_windows().is_empty(), "a refusal opens nothing");
+    }
+
+    fn write(path: &Path) -> String {
+        std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+        std::fs::write(path, b"# hi").expect("write");
+        path.to_str().expect("utf-8").to_string()
+    }
+
+    fn ssh_note(base: &Path) -> PathBuf {
+        base.join(".ssh").join("config.md")
+    }
+
+    #[test]
+    fn a_file_in_a_credential_directory_is_refused() {
+        let base = tempfile::tempdir().expect("tempdir");
+        let secret = ssh_note(base.path());
+        let raw = write(&secret);
+        let app = mock_app();
+
+        let err = open_file_in_new_window(app.handle().clone(), raw).expect_err("protected");
+
+        assert_eq!(err.code(), ErrorCode::InvalidInput);
+        untouched(&app, &[&secret]);
+    }
+
+    #[test]
+    fn a_workspace_root_in_a_credential_directory_is_refused() {
+        let base = tempfile::tempdir().expect("tempdir");
+        let secret = ssh_note(base.path());
+        write(&secret);
+        let root = secret.parent().unwrap().to_str().unwrap().to_string();
+        let app = mock_app();
+
+        let err = open_workspace_in_new_window(app.handle().clone(), root.clone(), None)
+            .expect_err("protected root");
+        assert_eq!(err.code(), ErrorCode::InvalidInput);
+        let err = open_workspace_with_files_in_new_window(app.handle().clone(), root, vec![])
+            .expect_err("protected root");
+        assert_eq!(err.code(), ErrorCode::InvalidInput);
+
+        untouched(&app, &[&secret]);
+    }
+
+    #[test]
+    fn a_file_outside_the_workspace_root_is_refused() {
+        let ws = tempfile::tempdir().expect("ws");
+        let elsewhere = tempfile::tempdir().expect("elsewhere");
+        let outside = elsewhere.path().join("other.md");
+        let raw = write(&outside);
+        let root = ws.path().to_str().unwrap().to_string();
+        let app = mock_app();
+
+        let err = open_workspace_in_new_window(app.handle().clone(), root, Some(raw))
+            .expect_err("outside the root");
+
+        assert_eq!(err.code(), ErrorCode::InvalidInput);
+        untouched(&app, &[&outside]);
+    }
+
+    #[test]
+    fn one_file_outside_the_root_refuses_the_whole_batch() {
+        let ws = tempfile::tempdir().expect("ws");
+        let inside = ws.path().join("a.md");
+        let elsewhere = tempfile::tempdir().expect("elsewhere");
+        let outside = elsewhere.path().join("b.md");
+        let files = vec![write(&inside), write(&outside)];
+        let root = ws.path().to_str().unwrap().to_string();
+        let app = mock_app();
+
+        let err = open_workspace_with_files_in_new_window(app.handle().clone(), root, files)
+            .expect_err("one file outside the root");
+
+        assert_eq!(err.code(), ErrorCode::InvalidInput);
+        untouched(&app, &[&inside, &outside]);
+    }
+
+    #[test]
+    fn a_directory_named_like_a_document_is_refused() {
+        let base = tempfile::tempdir().expect("tempdir");
+        let dir = base.path().join("evil.md");
+        std::fs::create_dir(&dir).expect("mkdir");
+        let app = mock_app();
+
+        let err = open_file_in_new_window(app.handle().clone(), dir.to_str().unwrap().to_string())
+            .expect_err("a directory is not a document");
+
+        assert_eq!(err.code(), ErrorCode::InvalidInput);
+        untouched(&app, &[&dir]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_to_a_credential_file_is_refused() {
+        let base = tempfile::tempdir().expect("tempdir");
+        let secret = ssh_note(base.path());
+        write(&secret);
+        let docs = tempfile::tempdir().expect("docs");
+        let link = docs.path().join("innocent.md");
+        std::os::unix::fs::symlink(&secret, &link).expect("symlink");
+        let app = mock_app();
+
+        let err = open_workspace_in_new_window(
+            app.handle().clone(),
+            docs.path().to_str().unwrap().to_string(),
+            Some(link.to_str().unwrap().to_string()),
+        )
+        .expect_err("the target is protected");
+
+        assert_eq!(err.code(), ErrorCode::InvalidInput);
+        untouched(&app, &[&secret, &link]);
+    }
+}

@@ -34,8 +34,10 @@
 //! so without it neither the static roots nor a workspace's runtime `root/**`
 //! could serve `.gitbook/assets/x.png`. The reach equals the fs scope's.
 //!
-//! What it does NOT bound is WHICH media file: any image, video or audio file
-//! the user can read, anywhere on disk, is readable over asset://.
+//! What it does NOT bound is WHICH media file: any regular image, video or
+//! audio file the user can read outside a protected location (a credential
+//! store or system tree, `fs_scope::denied_location`) is readable over
+//! asset://.
 
 /// The media-extension lists — the SAME file `src/utils/mediaExtensions.ts`
 /// imports, embedded at compile time. It used to be a second hand-kept copy
@@ -108,7 +110,9 @@ fn is_media_extension(path: &std::path::Path) -> bool {
 /// Grant the webview asset:// read access to one media file.
 ///
 /// Rejects anything that is not a previewable media file — by its name, and by
-/// the file its name resolves to — so injected webview JS can never widen the
+/// the file its name resolves to, which must be a REGULAR file (a directory
+/// named `x.png` passes every extension check) outside a protected location
+/// (`fs_scope::denied_location`) — so injected webview JS can never widen the
 /// asset-protocol scope to arbitrary files. A refusal or a failed grant is an
 /// `Err`, and `MediaView` falls back on the 403 that follows.
 ///
@@ -138,6 +142,12 @@ fn grant_media<R: tauri::Runtime>(
         .map_err(|e| format!("cannot resolve the media file: {e}"))?;
     if !is_media_extension(&target) {
         return Err(NOT_MEDIA.to_string());
+    }
+    if !target.is_file() {
+        return Err("not a regular file".to_string());
+    }
+    if let Some(entry) = crate::fs_scope::denied_location(&target) {
+        return Err(format!("the media file is in a protected location ({entry})"));
     }
     app.asset_protocol_scope()
         .allow_file(&target)

@@ -6,9 +6,10 @@
  * preview and the block media node views alike.
  *
  * Pipeline: external URL -> returned verbatim; otherwise decode, then
- *   external URL (was bracketed/escaped) -> absolute path -> asset URL
- *   -> URI scheme -> refused -> unresolvable path -> caller's verdict
- *   -> relative path -> joined onto the document's directory -> asset URL
+ *   external URL (was bracketed/escaped) -> absolute path -> media gate
+ *   -> asset URL -> URI scheme -> refused -> unresolvable path -> caller's
+ *   verdict -> relative path -> joined onto the document's directory
+ *   -> media gate -> asset URL
  *
  * Key decisions:
  *   - Here, not in `utils/`, because it needs Tauri (`convertFileSrc`, the
@@ -24,6 +25,10 @@
  *     never `file://`. The inline resolvers hand it back unchanged; the block
  *     media resolver refuses it. Both are existing, tested behaviour.
  *   - A `..` segment is ordinary path syntax and is resolved (#1433).
+ *   - Every RESOLVED local path, absolute or joined, passes the media gate
+ *     (`isPermittedMediaFile`): a non-media file, a directory, or a file in a
+ *     credential store or system tree is refused (""), whatever the verdict
+ *     for unresolvable paths — it resolved, and what it names is the problem.
  *   - A relative path with no document to resolve against, or whose resolution
  *     fails, comes back unchanged: merely unresolved, not hostile.
  *   - Do NOT percent-encode before `convertFileSrc`: it already encodes the
@@ -44,7 +49,13 @@ import { imageViewWarn, imagePreviewError } from "@/utils/debug";
 import { decodeMarkdownUrl } from "@/utils/markdownUrl";
 import { toForwardSlashes } from "@/utils/pathUtils";
 import { activeFilePathForCurrentWindow } from "./hostDocument";
-import { hasUriScheme, isAbsolutePath, isExternalUrl, isRelativePath } from "./mediaSecurity";
+import {
+  hasUriScheme,
+  isAbsolutePath,
+  isExternalUrl,
+  isPermittedMediaFile,
+  isRelativePath,
+} from "./mediaSecurity";
 
 /**
  * Normalize a filesystem path for use with Tauri's convertFileSrc():
@@ -85,6 +96,10 @@ export async function resolveMediaPath(src: string, context: MediaPathContext): 
   if (isExternalUrl(decodedSrc)) return decodedSrc;
 
   if (isAbsolutePath(decodedSrc)) {
+    if (!isPermittedMediaFile(decodedSrc)) {
+      context.onRefused(decodedSrc);
+      return "";
+    }
     return convertFileSrc(normalizePathForAsset(decodedSrc));
   }
 
@@ -105,6 +120,10 @@ export async function resolveMediaPath(src: string, context: MediaPathContext): 
 
     const docDir = await dirname(documentPath);
     const absolutePath = await join(docDir, decodedSrc.replace(/^\.\//, ""));
+    if (!isPermittedMediaFile(absolutePath)) {
+      context.onRefused(decodedSrc);
+      return "";
+    }
     return convertFileSrc(normalizePathForAsset(absolutePath));
   } catch (error) {
     context.onError(error);
@@ -140,8 +159,7 @@ export function resolveImageSrc(
   return resolveMediaPath(src, {
     documentPath,
     unresolvablePath: "passthrough",
-    onRefused: (decodedSrc) =>
-      imageViewWarn("Rejected media source with an unsupported URI scheme:", decodedSrc),
+    onRefused: (decodedSrc) => imageViewWarn("Rejected media source:", decodedSrc),
     onError: (error) => imagePreviewError("Failed to resolve image path:", error),
   });
 }

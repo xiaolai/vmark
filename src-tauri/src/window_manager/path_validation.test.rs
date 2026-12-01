@@ -174,3 +174,161 @@ fn validate_workspace_root_returns_the_canonical_directory() {
         real.canonicalize().expect("canonical").to_str().unwrap()
     );
 }
+
+// -- Protected locations and workspace containment ---------------------------
+//
+// The static capability already reaches all of `$HOME`, so a refusal here does
+// not hide a credential from the webview; what it stops is a runtime grant or
+// a window being minted ON one, at the webview's request, for a location no
+// document or workspace legitimately lives in (`fs_scope::denied_location`).
+
+/// `<tempdir>/<dir>/<leaf>`, written, for a protected-location fixture.
+fn file_under(dir: &str, leaf: &str) -> (tempfile::TempDir, std::path::PathBuf) {
+    let root = tempfile::tempdir().expect("tempdir");
+    let sub = root.path().join(dir);
+    std::fs::create_dir_all(&sub).expect("mkdir");
+    let file = sub.join(leaf);
+    std::fs::write(&file, b"# hi").expect("write");
+    (root, file)
+}
+
+#[test]
+fn validate_rejects_an_openable_file_inside_a_credential_directory() {
+    for dir in [".ssh", ".aws", ".config/gcloud", "Library/Keychains"] {
+        let (_root, file) = file_under(dir, "config.md");
+        let err = validate_openable_path(file.to_str().unwrap()).unwrap_err();
+        assert!(err.contains("protected location"), "{dir}: {err}");
+    }
+}
+
+#[test]
+fn validate_matches_a_credential_directory_case_insensitively() {
+    let (_root, file) = file_under(".SSH", "notes.md");
+    let err = validate_openable_path(file.to_str().unwrap()).unwrap_err();
+    assert!(err.contains("protected location"), "{err}");
+}
+
+#[test]
+fn validate_still_accepts_a_lookalike_directory_name() {
+    for dir in [".sshkeys", "ssh", "my.aws", "Library"] {
+        let (_root, file) = file_under(dir, "notes.md");
+        assert!(
+            validate_openable_path(file.to_str().unwrap()).is_ok(),
+            "{dir} is not a protected location"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn validate_rejects_a_link_whose_target_is_in_a_credential_directory() {
+    let (_secret_root, secret) = file_under(".ssh", "config.md");
+    let docs = tempfile::tempdir().expect("docs");
+    let link = docs.path().join("innocent.md");
+    std::os::unix::fs::symlink(&secret, &link).expect("symlink");
+
+    let err = validate_openable_path(link.to_str().unwrap()).unwrap_err();
+    assert!(err.contains("protected location"), "{err}");
+}
+
+#[cfg(unix)]
+#[test]
+fn validate_rejects_a_device_node() {
+    let err = validate_openable_path("/dev/null").unwrap_err();
+    assert!(
+        err.contains("protected location") || err.contains("not an openable"),
+        "{err}"
+    );
+}
+
+#[test]
+fn validate_workspace_root_rejects_a_credential_directory() {
+    let (root, _file) = file_under(".gnupg", "notes.md");
+    let gnupg = root.path().join(".gnupg");
+    let err = validate_workspace_root(gnupg.to_str().unwrap()).unwrap_err();
+    assert!(err.contains("protected location"), "{err}");
+}
+
+// -- validate_file_in_workspace ------------------------------------------------
+
+fn canonical_root(dir: &tempfile::TempDir) -> String {
+    validate_workspace_root(dir.path().to_str().unwrap()).expect("root")
+}
+
+#[test]
+fn a_file_directly_or_deeply_inside_the_root_is_contained() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    std::fs::create_dir_all(dir.path().join("a/b")).expect("mkdir");
+    let root = canonical_root(&dir);
+    for rel in ["note.md", "a/b/deep.md"] {
+        let file = dir.path().join(rel);
+        std::fs::write(&file, b"# hi").expect("write");
+        validate_file_in_workspace(file.to_str().unwrap(), &root)
+            .unwrap_or_else(|e| panic!("{rel}: {e}"));
+    }
+}
+
+#[test]
+fn a_file_outside_the_root_is_refused() {
+    let ws = tempfile::tempdir().expect("ws");
+    let elsewhere = tempfile::tempdir().expect("elsewhere");
+    let file = elsewhere.path().join("note.md");
+    std::fs::write(&file, b"# hi").expect("write");
+
+    let err = validate_file_in_workspace(file.to_str().unwrap(), &canonical_root(&ws)).unwrap_err();
+    assert!(err.contains("outside the workspace root"), "{err}");
+}
+
+#[test]
+fn a_dot_dot_escape_from_the_root_is_refused() {
+    let parent = tempfile::tempdir().expect("parent");
+    let ws = parent.path().join("ws");
+    std::fs::create_dir(&ws).expect("mkdir");
+    std::fs::write(parent.path().join("secret.md"), b"# x").expect("write");
+    let root = validate_workspace_root(ws.to_str().unwrap()).expect("root");
+    let escape = ws.join("..").join("secret.md");
+
+    let err = validate_file_in_workspace(escape.to_str().unwrap(), &root).unwrap_err();
+    assert!(err.contains("outside the workspace root"), "{err}");
+}
+
+/// A sibling whose name merely starts with the root's is not inside it:
+/// containment is by path component, not by string prefix.
+#[test]
+fn a_sibling_sharing_the_roots_name_prefix_is_outside() {
+    let parent = tempfile::tempdir().expect("parent");
+    let ws = parent.path().join("notes");
+    let sibling = parent.path().join("notes-private");
+    std::fs::create_dir(&ws).expect("mkdir");
+    std::fs::create_dir(&sibling).expect("mkdir");
+    let file = sibling.join("x.md");
+    std::fs::write(&file, b"# x").expect("write");
+    let root = validate_workspace_root(ws.to_str().unwrap()).expect("root");
+
+    let err = validate_file_in_workspace(file.to_str().unwrap(), &root).unwrap_err();
+    assert!(err.contains("outside the workspace root"), "{err}");
+}
+
+/// Containment is judged on the folder the NAME sits in: a link the user keeps
+/// inside their workspace still opens there, wherever its target lives. The
+/// target itself is judged by `validate_openable_path`, and no fs-plugin
+/// command can create a link, so this admits nothing a webview could arrange.
+#[cfg(unix)]
+#[test]
+fn a_link_kept_inside_the_root_is_contained() {
+    let ws = tempfile::tempdir().expect("ws");
+    let elsewhere = tempfile::tempdir().expect("elsewhere");
+    let target = elsewhere.path().join("shared.md");
+    std::fs::write(&target, b"# x").expect("write");
+    let link = ws.path().join("shared.md");
+    std::os::unix::fs::symlink(&target, &link).expect("symlink");
+
+    validate_file_in_workspace(link.to_str().unwrap(), &canonical_root(&ws)).expect("contained");
+}
+
+#[test]
+fn containment_of_a_relative_file_is_refused_before_resolving() {
+    let ws = tempfile::tempdir().expect("ws");
+    let err = validate_file_in_workspace("note.md", &canonical_root(&ws)).unwrap_err();
+    assert!(err.contains("is not absolute"), "{err}");
+}

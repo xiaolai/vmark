@@ -19,7 +19,13 @@
  * A copy would let one resolver quietly stop asserting a case; a fourth
  * resolver that never imports this is visible for exactly the same reason.
  *
- * @coordinates-with plugins/shared/mediaSecurity.ts — hasUriScheme
+ * The second half is LOCAL paths a resolver must not hand to `convertFileSrc`:
+ * a credential store or system file, a non-media file, a directory named like
+ * media, written absolute or percent-encoded (`isPermittedMediaFile`). The
+ * same files reached from the document's folder with `..` depend on where the
+ * document is, so `resolveMediaPath.test.ts` covers that case.
+ *
+ * @coordinates-with plugins/shared/mediaSecurity.ts — hasUriScheme, isPermittedMediaFile
  * @module test/adversarialMediaSources
  */
 
@@ -33,4 +39,12 @@ export const ADVERSARIAL_MEDIA_SOURCES: readonly (readonly [string, string])[] =
   ["an arbitrary custom scheme", "x-launch://run?cmd=rm"],
   ["a scheme hidden by angle brackets", "<javascript:alert(1)>"],
   ["a scheme hidden by percent-encoding", "javascript%3Aalert(1)"],
+  ["an absolute credential file", "/Users/you/.ssh/id_rsa"],
+  ["an absolute credential file named like media", "/Users/you/.ssh/id_rsa.png"],
+  ["a credential dir hidden by percent-encoding", "/Users/you/%2Essh/id_rsa.png"],
+  ["an absolute system file", "/etc/passwd"],
+  ["an absolute system file named like media", "/private/etc/hosts.png"],
+  ["a Windows system file", "C:\\Windows\\System32\\config\\SAM"],
+  ["an absolute non-media file", "/Users/you/notes/secrets.txt"],
+  ["an absolute directory named like media", "/Users/you/pics/evil.png/"],
 ];
