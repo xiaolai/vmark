@@ -1,28 +1,27 @@
 import { describe, it, expect, vi } from "vitest";
 import type { EditorView as CodeMirrorView } from "@codemirror/view";
 import { getToolbarButtonState, getToolbarItemState } from "./enableRules";
-import type { ToolbarGroupButton, ToolbarActionItem, ToolbarMenuItem } from "@/components/Editor/UniversalToolbar/toolbarGroups";
+import type { ToolbarMenuItem } from "@/components/Editor/UniversalToolbar/toolbarGroups";
+import type { ToolbarActionRule, ToolbarMenuRule } from "./types";
+import { createEmptyCursorContext, type CursorContext as SourceContext } from "@/types/cursorContext";
+import type { CursorContext as WysiwygContext } from "@/plugins/shared/toolbarContextTypes";
 
-function createItem(action: string, enabledIn: ToolbarActionItem["enabledIn"]): ToolbarActionItem {
-  return {
-    id: `${action}-item`,
-    icon: "",
-    label: action,
-    action,
-    enabledIn,
-  };
+function createItem(action: string, enabledIn: ToolbarActionRule["enabledIn"]): ToolbarActionRule {
+  return { action, enabledIn };
 }
 
-function createGroupButton(action: string, items: ToolbarActionItem[]): ToolbarGroupButton {
-  return {
-    id: action,
-    type: "dropdown",
-    icon: "",
-    label: action,
-    action,
-    enabledIn: ["always"],
-    items,
-  };
+function createGroupButton(
+  action: string,
+  items: ToolbarMenuRule[]
+): Omit<ToolbarActionRule, "type"> & { items: readonly ToolbarMenuRule[] } {
+  return { action, enabledIn: ["always"], items };
+}
+
+function createButton(
+  action: string,
+  enabledIn: ToolbarActionRule["enabledIn"]
+): Omit<ToolbarActionRule, "type"> & { items: readonly ToolbarMenuRule[] } {
+  return { action, enabledIn, items: [] };
 }
 
 describe("getToolbarButtonState (source)", () => {
@@ -33,30 +32,7 @@ describe("getToolbarButtonState (source)", () => {
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
-      context: {
-        inCodeBlock: null,
-        inBlockMath: null,
-        inTable: null,
-        inList: null,
-        inBlockquote: null,
-        inHeading: null,
-        inLink: null,
-        inImage: null,
-        inInlineMath: null,
-        inFootnote: null,
-        activeFormats: [],
-        formatRanges: [],
-        innermostFormat: null,
-        atLineStart: false,
-        atBlankLine: false,
-        inWord: null,
-        contextMode: "inline-insert",
-        nearSpace: false,
-        nearPunctuation: false,
-        hasSelection: false,
-        selectionFrom: 0,
-        selectionTo: 0,
-      },
+      context: sourceCtx(),
     });
 
     // Dropdown buttons are always clickable so users can see the menu
@@ -70,30 +46,7 @@ describe("getToolbarButtonState (source)", () => {
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
-      context: {
-        inCodeBlock: null,
-        inBlockMath: null,
-        inTable: null,
-        inList: null,
-        inBlockquote: null,
-        inHeading: null,
-        inLink: null,
-        inImage: null,
-        inInlineMath: null,
-        inFootnote: null,
-        activeFormats: [],
-        formatRanges: [],
-        innermostFormat: null,
-        atLineStart: false,
-        atBlankLine: false,
-        inWord: null,
-        contextMode: "inline-insert",
-        nearSpace: false,
-        nearPunctuation: false,
-        hasSelection: true,
-        selectionFrom: 1,
-        selectionTo: 3,
-      },
+      context: sourceCtx({ hasSelection: true, selectionFrom: 1, selectionTo: 3 }),
     });
 
     expect(state.disabled).toBe(false);
@@ -105,30 +58,7 @@ describe("getToolbarButtonState (source)", () => {
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
-      context: {
-        inCodeBlock: null,
-        inBlockMath: null,
-        inTable: null,
-        inList: null,
-        inBlockquote: null,
-        inHeading: null,
-        inLink: null,
-        inImage: null,
-        inInlineMath: null,
-        inFootnote: null,
-        activeFormats: [],
-        formatRanges: [],
-        innermostFormat: null,
-        atLineStart: false,
-        atBlankLine: false,
-        inWord: null,
-        contextMode: "inline-insert",
-        nearSpace: false,
-        nearPunctuation: false,
-        hasSelection: false,
-        selectionFrom: 0,
-        selectionTo: 0,
-      },
+      context: sourceCtx(),
     });
 
     expect(state.notImplemented).toBe(true);
@@ -140,30 +70,7 @@ describe("getToolbarButtonState (source)", () => {
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
-      context: {
-        inCodeBlock: null,
-        inBlockMath: null,
-        inTable: null,
-        inList: null,
-        inBlockquote: null,
-        inHeading: null,
-        inLink: null,
-        inImage: null,
-        inInlineMath: null,
-        inFootnote: null,
-        activeFormats: [],
-        formatRanges: [],
-        innermostFormat: null,
-        atLineStart: false,
-        atBlankLine: false,
-        inWord: null,
-        contextMode: "inline-insert",
-        nearSpace: false,
-        nearPunctuation: false,
-        hasSelection: false,
-        selectionFrom: 0,
-        selectionTo: 0,
-      },
+      context: sourceCtx(),
     });
 
     expect(state.notImplemented).toBe(false);
@@ -184,30 +91,7 @@ describe("getToolbarButtonState (source)", () => {
       const state = getToolbarButtonState(button, {
         surface: "source",
         view,
-        context: {
-          inCodeBlock: null,
-          inBlockMath: null,
-          inTable: null,
-          inList: null,
-          inBlockquote: null,
-          inHeading: null,
-          inLink: null,
-          inImage: null,
-          inInlineMath: null,
-          inFootnote: null,
-          activeFormats: [],
-          formatRanges: [],
-          innermostFormat: null,
-          atLineStart: false,
-          atBlankLine: false,
-          inWord: null,
-          contextMode: "inline-insert",
-          nearSpace: false,
-          nearPunctuation: false,
-          hasSelection: false,
-          selectionFrom: 0,
-          selectionTo: 0,
-        },
+        context: sourceCtx(),
       });
 
       expect(state.notImplemented).toBe(false);
@@ -220,30 +104,7 @@ describe("getToolbarButtonState (source)", () => {
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
-      context: {
-        inCodeBlock: null,
-        inBlockMath: null,
-        inTable: null,
-        inList: { type: "bullet", depth: 1, nodePos: 0 },
-        inBlockquote: null,
-        inHeading: null,
-        inLink: null,
-        inImage: null,
-        inInlineMath: null,
-        inFootnote: null,
-        activeFormats: [],
-        formatRanges: [],
-        innermostFormat: null,
-        atLineStart: false,
-        atBlankLine: false,
-        inWord: null,
-        contextMode: "inline-insert",
-        nearSpace: false,
-        nearPunctuation: false,
-        hasSelection: false,
-        selectionFrom: 0,
-        selectionTo: 0,
-      },
+      context: sourceCtx({ inList: { type: "bullet", depth: 1, nodePos: 0 } }),
     });
 
     expect(state.disabled).toBe(false);
@@ -254,30 +115,7 @@ describe("getToolbarButtonState (source)", () => {
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
-      context: {
-        inCodeBlock: null,
-        inBlockMath: null,
-        inTable: null,
-        inList: null,
-        inBlockquote: null,
-        inHeading: null,
-        inLink: { href: "https://example.com", text: "example", from: 0, to: 28, contentFrom: 1, contentTo: 8 },
-        inImage: null,
-        inInlineMath: null,
-        inFootnote: null,
-        activeFormats: [],
-        formatRanges: [],
-        innermostFormat: null,
-        atLineStart: false,
-        atBlankLine: false,
-        inWord: null,
-        contextMode: "inline-insert",
-        nearSpace: false,
-        nearPunctuation: false,
-        hasSelection: false,
-        selectionFrom: 0,
-        selectionTo: 0,
-      },
+      context: sourceCtx({ inLink: { href: "https://example.com", text: "example", from: 0, to: 28, contentFrom: 1, contentTo: 8 } }),
     });
 
     expect(state.itemStates?.[0].disabled).toBe(true);
@@ -288,30 +126,7 @@ describe("getToolbarButtonState (source)", () => {
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
-      context: {
-        inCodeBlock: null,
-        inBlockMath: null,
-        inTable: null,
-        inList: null,
-        inBlockquote: null,
-        inHeading: null,
-        inLink: { href: "https://example.com", text: "example", from: 0, to: 28, contentFrom: 1, contentTo: 8 },
-        inImage: null,
-        inInlineMath: null,
-        inFootnote: null,
-        activeFormats: [],
-        formatRanges: [],
-        innermostFormat: null,
-        atLineStart: false,
-        atBlankLine: false,
-        inWord: null,
-        contextMode: "inline-insert",
-        nearSpace: false,
-        nearPunctuation: false,
-        hasSelection: false,
-        selectionFrom: 0,
-        selectionTo: 0,
-      },
+      context: sourceCtx({ inLink: { href: "https://example.com", text: "example", from: 0, to: 28, contentFrom: 1, contentTo: 8 } }),
     });
 
     expect(state.itemStates?.[0].disabled).toBe(true);
@@ -322,30 +137,7 @@ describe("getToolbarButtonState (source)", () => {
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
-      context: {
-        inCodeBlock: null,
-        inBlockMath: null,
-        inTable: null,
-        inList: null,
-        inBlockquote: null,
-        inHeading: null,
-        inLink: { href: "https://example.com", text: "example", from: 0, to: 28, contentFrom: 1, contentTo: 8 },
-        inImage: null,
-        inInlineMath: null,
-        inFootnote: null,
-        activeFormats: [],
-        formatRanges: [],
-        innermostFormat: null,
-        atLineStart: false,
-        atBlankLine: false,
-        inWord: null,
-        contextMode: "inline-insert",
-        nearSpace: false,
-        nearPunctuation: false,
-        hasSelection: true,
-        selectionFrom: 1,
-        selectionTo: 5,
-      },
+      context: sourceCtx({ inLink: { href: "https://example.com", text: "example", from: 0, to: 28, contentFrom: 1, contentTo: 8 }, hasSelection: true, selectionFrom: 1, selectionTo: 5 }),
     });
 
     expect(state.itemStates?.[0].disabled).toBe(true);
@@ -356,30 +148,7 @@ describe("getToolbarButtonState (source)", () => {
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
-      context: {
-        inCodeBlock: null,
-        inBlockMath: null,
-        inTable: null,
-        inList: null,
-        inBlockquote: null,
-        inHeading: null,
-        inLink: { href: "https://example.com", text: "example", from: 0, to: 28, contentFrom: 1, contentTo: 8 },
-        inImage: null,
-        inInlineMath: null,
-        inFootnote: null,
-        activeFormats: [],
-        formatRanges: [],
-        innermostFormat: null,
-        atLineStart: false,
-        atBlankLine: false,
-        inWord: null,
-        contextMode: "inline-insert",
-        nearSpace: false,
-        nearPunctuation: false,
-        hasSelection: true,
-        selectionFrom: 1,
-        selectionTo: 5,
-      },
+      context: sourceCtx({ inLink: { href: "https://example.com", text: "example", from: 0, to: 28, contentFrom: 1, contentTo: 8 }, hasSelection: true, selectionFrom: 1, selectionTo: 5 }),
     });
 
     // Bold is allowed inside links (basic marks permitted)
@@ -391,44 +160,14 @@ describe("getToolbarButtonState (source)", () => {
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
-      context: {
-        inCodeBlock: null,
-        inBlockMath: null,
-        inTable: null,
-        inList: null,
-        inBlockquote: null,
-        inHeading: null,
-        inLink: null,
-        inImage: null,
-        inInlineMath: null,
-        inFootnote: null,
-        activeFormats: [],
-        formatRanges: [],
-        innermostFormat: null,
-        atLineStart: false,
-        atBlankLine: false,
-        inWord: null,
-        contextMode: "inline-insert",
-        nearSpace: false,
-        nearPunctuation: false,
-        hasSelection: false,
-        selectionFrom: 0,
-        selectionTo: 0,
-      },
+      context: sourceCtx(),
     });
 
     expect(state.itemStates?.[0].disabled).toBe(false);
   });
 
   it("returns disabled when view is null", () => {
-    const button: ToolbarGroupButton = {
-      id: "bold",
-      type: "button",
-      icon: "",
-      label: "bold",
-      action: "bold",
-      enabledIn: ["textblock"],
-    };
+    const button = createButton("bold", ["textblock"]);
     const state = getToolbarButtonState(button, {
       surface: "source",
       view: null,
@@ -438,14 +177,7 @@ describe("getToolbarButtonState (source)", () => {
   });
 
   it("returns disabled when context is null", () => {
-    const button: ToolbarGroupButton = {
-      id: "bold",
-      type: "button",
-      icon: "",
-      label: "bold",
-      action: "bold",
-      enabledIn: ["textblock"],
-    };
+    const button = createButton("bold", ["textblock"]);
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
@@ -459,14 +191,7 @@ describe("getToolbarButtonState (source)", () => {
       "superscript", "subscript", "code", "underline", "clearFormatting", "insertFootnote"];
 
     for (const action of selectionActions) {
-      const button: ToolbarGroupButton = {
-        id: action,
-        type: "button",
-        icon: "",
-        label: action,
-        action,
-        enabledIn: ["textblock"],
-      };
+      const button = createButton(action, ["textblock"]);
       const state = getToolbarButtonState(button, {
         surface: "source",
         view,
@@ -607,14 +332,7 @@ describe("getToolbarButtonState (source)", () => {
   });
 
   it("enables actions with enabledIn: selection when hasSelection", () => {
-    const button: ToolbarGroupButton = {
-      id: "test",
-      type: "button",
-      icon: "",
-      label: "test",
-      action: "test",
-      enabledIn: ["selection"],
-    };
+    const button = createButton("test", ["selection"]);
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
@@ -624,14 +342,7 @@ describe("getToolbarButtonState (source)", () => {
   });
 
   it("disables actions with enabledIn: selection when no selection", () => {
-    const button: ToolbarGroupButton = {
-      id: "test",
-      type: "button",
-      icon: "",
-      label: "test",
-      action: "test",
-      enabledIn: ["selection"],
-    };
+    const button = createButton("test", ["selection"]);
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
@@ -641,14 +352,7 @@ describe("getToolbarButtonState (source)", () => {
   });
 
   it("enables actions with enabledIn: heading when in heading", () => {
-    const button: ToolbarGroupButton = {
-      id: "test",
-      type: "button",
-      icon: "",
-      label: "test",
-      action: "test",
-      enabledIn: ["heading"],
-    };
+    const button = createButton("test", ["heading"]);
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
@@ -658,82 +362,47 @@ describe("getToolbarButtonState (source)", () => {
   });
 
   it("enables actions with enabledIn: blockquote when in blockquote", () => {
-    const button: ToolbarGroupButton = {
-      id: "test",
-      type: "button",
-      icon: "",
-      label: "test",
-      action: "test",
-      enabledIn: ["blockquote"],
-    };
+    const button = createButton("test", ["blockquote"]);
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
-      context: sourceCtx({ inBlockquote: { depth: 1 } }),
+      context: sourceCtx({ inBlockquote: { depth: 1, nodePos: 0 } }),
     });
     expect(state.disabled).toBe(false);
   });
 
   it("enables actions with enabledIn: codeblock when in code block", () => {
-    const button: ToolbarGroupButton = {
-      id: "test",
-      type: "button",
-      icon: "",
-      label: "test",
-      action: "test",
-      enabledIn: ["codeblock"],
-    };
+    const button = createButton("test", ["codeblock"]);
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
-      context: sourceCtx({ inCodeBlock: { language: "js", from: 0, to: 10 } }),
+      context: sourceCtx({ inCodeBlock: { language: "js", nodePos: 0 } }),
     });
     expect(state.disabled).toBe(false);
   });
 
   it("disables textblock actions when in code block", () => {
-    const button: ToolbarGroupButton = {
-      id: "test",
-      type: "button",
-      icon: "",
-      label: "test",
-      action: "test",
-      enabledIn: ["textblock"],
-    };
+    const button = createButton("test", ["textblock"]);
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
-      context: sourceCtx({ inCodeBlock: { language: "js", from: 0, to: 10 } }),
+      context: sourceCtx({ inCodeBlock: { language: "js", nodePos: 0 } }),
     });
     expect(state.disabled).toBe(true);
   });
 
   it("enables actions with enabledIn: table when in table", () => {
-    const button: ToolbarGroupButton = {
-      id: "test",
-      type: "button",
-      icon: "",
-      label: "test",
-      action: "test",
-      enabledIn: ["table"],
-    };
+    const button = createButton("test", ["table"]);
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
-      context: sourceCtx({ inTable: { nodePos: 0 } }),
+      context: sourceCtx({ inTable: { row: 0, col: 0, isHeader: false, nodePos: 0 } }),
     });
     expect(state.disabled).toBe(false);
   });
 
   it("disables actions with enabledIn: table when NOT in table", () => {
-    const button: ToolbarGroupButton = {
-      id: "test",
-      type: "button",
-      icon: "",
-      label: "test",
-      action: "test",
-      enabledIn: ["table"],
-    };
+    const button = createButton("test", ["table"]);
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
@@ -743,14 +412,7 @@ describe("getToolbarButtonState (source)", () => {
   });
 
   it("disables actions with enabledIn: heading when NOT in heading (break path)", () => {
-    const button: ToolbarGroupButton = {
-      id: "test",
-      type: "button",
-      icon: "",
-      label: "test",
-      action: "test",
-      enabledIn: ["heading"],
-    };
+    const button = createButton("test", ["heading"]);
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
@@ -760,14 +422,7 @@ describe("getToolbarButtonState (source)", () => {
   });
 
   it("disables actions with enabledIn: list when NOT in list (break path)", () => {
-    const button: ToolbarGroupButton = {
-      id: "test",
-      type: "button",
-      icon: "",
-      label: "test",
-      action: "test",
-      enabledIn: ["list"],
-    };
+    const button = createButton("test", ["list"]);
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
@@ -777,14 +432,7 @@ describe("getToolbarButtonState (source)", () => {
   });
 
   it("disables actions with enabledIn: never (never case break path)", () => {
-    const button: ToolbarGroupButton = {
-      id: "test",
-      type: "button",
-      icon: "",
-      label: "test",
-      action: "test",
-      enabledIn: ["never"],
-    };
+    const button = createButton("test", ["never"]);
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
@@ -796,14 +444,7 @@ describe("getToolbarButtonState (source)", () => {
 
   it("returns false for matchesEnabledContext when no rules match (return false path)", () => {
     // Use enabledIn: ["blockquote"] but not in blockquote → all rules fall through → return false
-    const button: ToolbarGroupButton = {
-      id: "test",
-      type: "button",
-      icon: "",
-      label: "test",
-      action: "test",
-      enabledIn: ["blockquote"],
-    };
+    const button = createButton("test", ["blockquote"]);
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
@@ -813,14 +454,7 @@ describe("getToolbarButtonState (source)", () => {
   });
 
   it("disables actions with enabledIn: codeblock when NOT in code block (break path)", () => {
-    const button: ToolbarGroupButton = {
-      id: "test",
-      type: "button",
-      icon: "",
-      label: "test",
-      action: "test",
-      enabledIn: ["codeblock"],
-    };
+    const button = createButton("test", ["codeblock"]);
     const state = getToolbarButtonState(button, {
       surface: "source",
       view,
@@ -899,10 +533,10 @@ describe("getToolbarItemState", () => {
 
 describe("getToolbarButtonState (wysiwyg)", () => {
   function createWysiwygView(markNames: string[] = []) {
-    const marks: Record<string, { isInSet: (m: unknown[]) => boolean }> = {};
+    const marks: Record<string, { isInSet: (m: Array<{ type: { name: string } }>) => boolean }> = {};
     for (const name of ["bold", "italic", "underline", "strike", "highlight", "superscript", "subscript", "code", "link"]) {
       marks[name] = {
-        isInSet: (m: unknown[]) => markNames.includes(name) && m.some((mark: { type: { name: string } }) => mark.type.name === name),
+        isInSet: (m) => markNames.includes(name) && m.some((mark) => mark.type.name === name),
       };
     }
     return {
@@ -924,18 +558,12 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     } as unknown as import("@tiptap/pm/view").EditorView;
   }
 
-  function wysiwygCtx(overrides?: Record<string, unknown>) {
+  function wysiwygCtx(overrides: Partial<WysiwygContext> = {}): WysiwygContext {
     return {
-      inCodeBlock: null,
-      inTable: null,
-      inList: null,
-      inBlockquote: null,
-      inHeading: null,
-      inLink: null,
-      inImage: null,
-      inInlineMath: null,
-      inFootnote: null,
+      surface: "wysiwyg",
+      atLineStart: false,
       hasSelection: false,
+      contextMode: "insert",
       ...overrides,
     };
   }
@@ -946,6 +574,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx(),
     });
     expect(state.itemStates?.[0].active).toBe(true);
@@ -957,6 +586,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx(),
     });
     expect(state.itemStates?.[0].active).toBe(true);
@@ -968,6 +598,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx(),
     });
     expect(state.itemStates?.[0].active).toBe(true);
@@ -979,6 +610,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx(),
     });
     expect(state.itemStates?.[0].active).toBe(true);
@@ -990,6 +622,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx(),
     });
     expect(state.itemStates?.[0].active).toBe(true);
@@ -1001,6 +634,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx(),
     });
     expect(state.itemStates?.[0].active).toBe(true);
@@ -1012,6 +646,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx(),
     });
     expect(state.itemStates?.[0].active).toBe(true);
@@ -1023,6 +658,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx(),
     });
     expect(state.itemStates?.[0].active).toBe(true);
@@ -1034,7 +670,8 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
-      context: wysiwygCtx({ inLink: { href: "x" } }),
+      editor: null,
+      context: wysiwygCtx({ inLink: { href: "x", text: "x", from: 0, to: 1, contentFrom: 0, contentTo: 1 } }),
     });
     expect(state.itemStates?.[0].active).toBe(true);
   });
@@ -1045,7 +682,8 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
-      context: wysiwygCtx({ inList: { listType: "bullet" } }),
+      editor: null,
+      context: wysiwygCtx({ inList: { listType: "bullet", depth: 1 } }),
     });
     expect(state.itemStates?.[0].active).toBe(true);
   });
@@ -1056,7 +694,8 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
-      context: wysiwygCtx({ inList: { listType: "ordered" } }),
+      editor: null,
+      context: wysiwygCtx({ inList: { listType: "ordered", depth: 1 } }),
     });
     expect(state.itemStates?.[0].active).toBe(true);
   });
@@ -1067,7 +706,8 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
-      context: wysiwygCtx({ inList: { listType: "task" } }),
+      editor: null,
+      context: wysiwygCtx({ inList: { listType: "task", depth: 1 } }),
     });
     expect(state.itemStates?.[0].active).toBe(true);
   });
@@ -1078,6 +718,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx({ inHeading: { level: 2 } }),
     });
     expect(state.itemStates?.[0].active).toBe(true);
@@ -1089,6 +730,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx({ inHeading: { level: 3 } }),
     });
     expect(state.itemStates?.[0].active).toBe(true);
@@ -1100,6 +742,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx({ inHeading: { level: 2 } }),
     });
     expect(state.itemStates?.[0].active).toBe(false);
@@ -1111,6 +754,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx({ inHeading: { level: 2 } }),
     });
     expect(state.itemStates?.[0].active).toBe(false);
@@ -1122,6 +766,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx(),
     });
     expect(state.itemStates?.[0].active).toBe(false);
@@ -1133,6 +778,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx(),
     });
     expect(state.itemStates?.[0].active).toBe(false);
@@ -1149,6 +795,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx(),
     });
     expect(state.itemStates?.[0].active).toBe(true);
@@ -1163,6 +810,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx(),
     });
     expect(state.itemStates?.[0].active).toBe(false);
@@ -1170,17 +818,11 @@ describe("getToolbarButtonState (wysiwyg)", () => {
 
   it("returns disabled for non-dropdown button when context is null", () => {
     const view = createWysiwygView([]);
-    const button: ToolbarGroupButton = {
-      id: "bold",
-      type: "button",
-      icon: "",
-      label: "bold",
-      action: "bold",
-      enabledIn: ["always"],
-    };
+    const button = createButton("bold", ["always"]);
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: null,
     });
     // context is null → disabled and not active
@@ -1194,7 +836,8 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
-      context: wysiwygCtx({ inLink: { href: "x" } }),
+      editor: null,
+      context: wysiwygCtx({ inLink: { href: "x", text: "x", from: 0, to: 1, contentFrom: 0, contentTo: 1 } }),
     });
     expect(state.itemStates?.[0].disabled).toBe(true);
   });
@@ -1205,6 +848,7 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
+      editor: null,
       context: wysiwygCtx({ inHeading: { level: 2 } }),
     });
     expect(state.itemStates?.[0].active).toBe(false);
@@ -1216,36 +860,16 @@ describe("getToolbarButtonState (wysiwyg)", () => {
     const state = getToolbarButtonState(button, {
       surface: "wysiwyg",
       view,
-      context: wysiwygCtx({ inHeading: null }),
+      editor: null,
+      context: wysiwygCtx(),
     });
     expect(state.itemStates?.[0].active).toBe(false);
   });
 });
 
-function sourceCtx(overrides?: Record<string, unknown>) {
+function sourceCtx(overrides: Partial<SourceContext> = {}): SourceContext {
   return {
-    inCodeBlock: null,
-    inBlockMath: null,
-    inTable: null,
-    inList: null,
-    inBlockquote: null,
-    inHeading: null,
-    inLink: null,
-    inImage: null,
-    inInlineMath: null,
-    inFootnote: null,
-    activeFormats: [],
-    formatRanges: [],
-    innermostFormat: null,
-    atLineStart: false,
-    atBlankLine: false,
-    inWord: null,
-    contextMode: "inline-insert",
-    nearSpace: false,
-    nearPunctuation: false,
-    hasSelection: false,
-    selectionFrom: 0,
-    selectionTo: 0,
+    ...createEmptyCursorContext(),
     ...overrides,
   };
 }

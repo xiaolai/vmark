@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView as CodeMirrorView } from "@codemirror/view";
-import type { CursorContext as SourceContext } from "@/types/cursorContext";
+import type { SelectionRange } from "@tiptap/pm/state";
+import { createEmptyCursorContext, type CursorContext as SourceContext } from "@/types/cursorContext";
 
 vi.mock("@/plugins/shared/MultiSelection", () => {
   class MultiSelection {
@@ -33,28 +34,7 @@ function createCmView(doc: string, ranges: Array<{ from: number; to: number }>):
 }
 
 function emptySourceContext(): SourceContext {
-  return {
-    inTable: false,
-    inList: false,
-    inBlockquote: false,
-    inHeading: false,
-    inLink: false,
-    inInlineMath: false,
-    inFootnote: false,
-    inImage: false,
-    inCodeBlock: false,
-    isEmpty: false,
-    isBold: false,
-    isItalic: false,
-    isStrikethrough: false,
-    isHighlight: false,
-    isCode: false,
-    isUnderline: false,
-    isSuperscript: false,
-    isSubscript: false,
-    headingLevel: 0,
-    listType: null,
-  };
+  return createEmptyCursorContext();
 }
 
 describe("getSourceMultiSelectionContext", () => {
@@ -151,7 +131,7 @@ describe("getSourceMultiSelectionContext", () => {
     ]);
     const context: SourceContext = {
       ...emptySourceContext(),
-      inList: true,
+      inList: { type: "ordered", depth: 1, nodePos: 0 },
     };
     const result = getSourceMultiSelectionContext(view, context);
     expect(result.enabled).toBe(true);
@@ -203,10 +183,10 @@ describe("getSourceMultiSelectionContext", () => {
     ]);
     const context: SourceContext = {
       ...emptySourceContext(),
-      inLink: true,
-      inInlineMath: true,
-      inFootnote: true,
-      inImage: true,
+      inLink: { href: "https://example.com", text: "link", from: 0, to: 10, contentFrom: 1, contentTo: 5 },
+      inInlineMath: { from: 0, to: 5, contentFrom: 1, contentTo: 4 },
+      inFootnote: { label: "1", from: 0, to: 5, contentFrom: 2, contentTo: 4 },
+      inImage: { src: "img.png", alt: "img", from: 0, to: 10 },
     };
     const result = getSourceMultiSelectionContext(view, context);
     expect(result.inLink).toBe(true);
@@ -260,7 +240,7 @@ describe("getSourceMultiSelectionContext", () => {
     ]);
     const context: SourceContext = {
       ...emptySourceContext(),
-      inTable: true,
+      inTable: { row: 0, col: 0, isHeader: false, nodePos: 0 },
     };
     const result = getSourceMultiSelectionContext(view, context);
     expect(result.inTable).toBe(true);
@@ -643,7 +623,7 @@ function createMockRange(
   textblockType: string,
   ancestorTypes: string[] = [],
   isTextblock = true,
-) {
+): SelectionRange {
   const depth = ancestorTypes.length + 1; // +1 for the textblock itself
   const nodeAtDepth = (d: number) => {
     if (d === depth) {
@@ -665,13 +645,13 @@ function createMockRange(
   return {
     $from: $pos,
     $to: { ...JSON.parse(JSON.stringify($pos)), parent: { isTextblock }, node: vi.fn(nodeAtDepth) },
-  };
+  } as unknown as SelectionRange;
 }
 
 describe("code-fence context uses the shared scanner", () => {
   // A minimal cursor context: the fence question is answered by the scanner,
   // not by these flags.
-  const baseContext = { inTable: false, inList: false, inBlockquote: false } as SourceContext;
+  const baseContext = createEmptyCursorContext();
 
   function contextAt(doc: string, positions: [number, number]) {
     const state = EditorState.create({

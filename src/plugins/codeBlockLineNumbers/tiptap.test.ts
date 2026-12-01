@@ -9,6 +9,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
+interface MockCodeBlockNodeView { dom: HTMLElement; contentDOM: HTMLElement; update: (node: unknown) => boolean; ignoreMutation: (mutation: { type: string; target: Node }) => boolean; destroy: () => void; }
 
 // Polyfill scrollIntoView for jsdom (used by renderLanguageList)
 if (!Element.prototype.scrollIntoView) {
@@ -204,7 +205,8 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("falls back to 'Plain Text' when both langInfo and lang are empty", () => {
       const lang = "";
-      const langInfo = undefined;
+      const noLang = (): { name: string } | undefined => undefined;
+      const langInfo = noLang();
       expect(langInfo?.name || lang || "Plain Text").toBe("Plain Text");
     });
   });
@@ -341,7 +343,8 @@ describe("CodeBlockWithLineNumbers", () => {
     });
 
     it("returns false when dropdown is null", () => {
-      const dropdown: HTMLElement | null = null;
+      const getDropdown = (): HTMLElement | null => null;
+      const dropdown = getDropdown();
       const target = document.createElement("div");
       expect(dropdown?.contains(target)).toBeFalsy();
     });
@@ -520,14 +523,10 @@ describe("CodeBlockWithLineNumbers", () => {
 
   describe("CodeBlockNodeView via addNodeView callback", () => {
     function createMockNode(text: string, language = "") {
-      return {
-        type: { name: "codeBlock" },
-        attrs: { language },
-        textContent: text,
-      };
+      return { type: { name: "codeBlock" }, attrs: { language }, textContent: text };
     }
 
-    function createNodeView(text: string, language = "") {
+    function createNodeView(text: string, language = ""): MockCodeBlockNodeView {
       // The extend callback was captured from the mock
       if (!capturedConfig.addNodeView) {
         throw new Error("addNodeView callback was not captured");
@@ -552,7 +551,7 @@ describe("CodeBlockWithLineNumbers", () => {
       };
       const getPos = vi.fn(() => 0);
       const factory = capturedConfig.addNodeView.call({});
-      return (factory as (...args: unknown[]) => unknown)({ node, editor: mockEditor, getPos });
+      return (factory as (...args: unknown[]) => MockCodeBlockNodeView)({ node, editor: mockEditor, getPos });
     }
 
     it("creates DOM structure with wrapper, gutter, pre, code, and lang selector", () => {
@@ -575,7 +574,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("renders correct number of line numbers", () => {
       const nodeView = createNodeView("line1\nline2\nline3");
-      const gutter = nodeView.dom.querySelector(".code-line-numbers");
+      const gutter = nodeView.dom.querySelector<HTMLElement>(".code-line-numbers")!;
       expect(gutter.children.length).toBe(3);
       expect(gutter.children[0].textContent).toBe("1");
       expect(gutter.children[2].textContent).toBe("3");
@@ -583,13 +582,13 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("renders 1 line number for single-line content", () => {
       const nodeView = createNodeView("hello");
-      const gutter = nodeView.dom.querySelector(".code-line-numbers");
+      const gutter = nodeView.dom.querySelector<HTMLElement>(".code-line-numbers")!;
       expect(gutter.children.length).toBe(1);
     });
 
     it("renders 1 line number for empty content", () => {
       const nodeView = createNodeView("");
-      const gutter = nodeView.dom.querySelector(".code-line-numbers");
+      const gutter = nodeView.dom.querySelector<HTMLElement>(".code-line-numbers")!;
       expect(gutter.children.length).toBe(1);
     });
 
@@ -605,25 +604,25 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("shows language name in lang selector", () => {
       const nodeView = createNodeView("code", "javascript");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
       expect(selector.textContent).toBe("JavaScript");
     });
 
     it("shows 'Plain Text' for empty language", () => {
       const nodeView = createNodeView("code", "");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
       expect(selector.textContent).toBe("Plain Text");
     });
 
     it("shows raw language id for unknown language", () => {
       const nodeView = createNodeView("code", "brainfuck");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
       expect(selector.textContent).toBe("brainfuck");
     });
 
     it("sets aria-hidden and contentEditable on gutter", () => {
       const nodeView = createNodeView("hello");
-      const gutter = nodeView.dom.querySelector(".code-line-numbers");
+      const gutter = nodeView.dom.querySelector<HTMLElement>(".code-line-numbers")!;
       expect(gutter.getAttribute("aria-hidden")).toBe("true");
       expect(gutter.contentEditable).toBe("false");
     });
@@ -637,7 +636,7 @@ describe("CodeBlockWithLineNumbers", () => {
     it("update() returns true and updates for same node type", () => {
       const nodeView = createNodeView("hello", "javascript");
       const updatedNode = {
-        type: nodeView.dom.__nodeType || { name: "codeBlock" },
+        type: { name: "codeBlock" },
         attrs: { language: "python" },
         textContent: "line1\nline2",
       };
@@ -645,7 +644,7 @@ describe("CodeBlockWithLineNumbers", () => {
       const _origNode = { type: updatedNode.type, attrs: { language: "javascript" }, textContent: "hello" };
       // The update uses `node.type !== this.node.type` (reference equality)
       // Since we use the same type object, update should return true
-      const _result = nodeView.update({ ...updatedNode, type: nodeView.contentDOM.parentElement?.parentElement?.__codeBlockType });
+      const _result = nodeView.update(updatedNode);
       // The type reference won't match in our mock, so this tests the false path
       // Let's just verify the update method exists and can be called
       expect(typeof nodeView.update).toBe("function");
@@ -665,7 +664,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("ignoreMutation returns true for mutations inside gutter", () => {
       const nodeView = createNodeView("hello");
-      const gutter = nodeView.dom.querySelector(".code-line-numbers");
+      const gutter = nodeView.dom.querySelector<HTMLElement>(".code-line-numbers")!;
       const lineNum = gutter.children[0];
       const result = nodeView.ignoreMutation({ type: "childList", target: lineNum });
       expect(result).toBe(true);
@@ -673,7 +672,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("ignoreMutation returns true for mutations inside lang selector", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
       const result = nodeView.ignoreMutation({ type: "childList", target: selector });
       expect(result).toBe(true);
     });
@@ -688,14 +687,14 @@ describe("CodeBlockWithLineNumbers", () => {
     it("handles many lines (1000)", () => {
       const text = Array.from({ length: 1000 }, (_, i) => `line ${i + 1}`).join("\n");
       const nodeView = createNodeView(text);
-      const gutter = nodeView.dom.querySelector(".code-line-numbers");
+      const gutter = nodeView.dom.querySelector<HTMLElement>(".code-line-numbers")!;
       expect(gutter.children.length).toBe(1000);
       expect(gutter.children[999].textContent).toBe("1000");
     });
 
     it("lang selector click opens dropdown", () => {
       const nodeView = createNodeView("hello", "javascript");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       // Simulate mousedown on the lang selector
       const event = new MouseEvent("mousedown", { bubbles: true });
@@ -712,7 +711,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("lang selector click toggles dropdown (open then close)", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       // Open
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
@@ -727,7 +726,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("dropdown contains search input and language list", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
 
@@ -746,7 +745,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("dropdown search filters languages", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
 
@@ -767,7 +766,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("dropdown Escape key closes dropdown", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -783,7 +782,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("dropdown Enter key selects highlighted language", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -799,7 +798,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("dropdown ArrowDown moves highlight", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -822,7 +821,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("dropdown ArrowUp at top stays at first item", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -843,7 +842,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("outside click closes dropdown", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       expect(document.querySelector(".code-lang-dropdown")).not.toBeNull();
@@ -861,7 +860,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("Tab in search moves focus to highlighted item", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -878,7 +877,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("language item click selects language", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -897,7 +896,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("list item keydown Enter selects language", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -920,7 +919,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("list item Shift+Tab returns focus to search", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -944,7 +943,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("list item ArrowDown/ArrowUp navigates items", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -972,7 +971,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("list item Escape closes dropdown", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -993,7 +992,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
     it("list item Tab without shift moves highlight forward", () => {
       const nodeView = createNodeView("hello");
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -1027,10 +1026,10 @@ describe("CodeBlockWithLineNumbers", () => {
       };
       const getPos = vi.fn(() => undefined);
       const factory = capturedConfig.addNodeView.call({});
-      const nodeView = (factory as (...args: unknown[]) => unknown)({ node, editor: mockEditor, getPos });
+      const nodeView = (factory as (...args: unknown[]) => MockCodeBlockNodeView)({ node, editor: mockEditor, getPos });
 
       // Open dropdown and select a language
-      const selector = nodeView.dom.querySelector(".code-lang-selector");
+      const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
       selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       const dropdown = document.querySelector(".code-lang-dropdown")!;
       const items = dropdown.querySelectorAll(".code-lang-item");
@@ -1057,14 +1056,14 @@ describe("CodeBlockWithLineNumbers", () => {
         };
         const getPos = vi.fn(() => 0);
         const factory = capturedConfig.addNodeView.call({});
-        const nodeView = (factory as (...args: unknown[]) => unknown)({ node, editor: mockEditor, getPos });
+        const nodeView = (factory as (...args: unknown[]) => MockCodeBlockNodeView)({ node, editor: mockEditor, getPos });
 
         const updatedNode = { type: nodeType, attrs: { language: "python" }, textContent: "line1\nline2\nline3" };
         const result = nodeView.update(updatedNode);
         expect(result).toBe(true);
         expect(nodeView.contentDOM.className).toBe("language-python");
 
-        const gutter = nodeView.dom.querySelector(".code-line-numbers");
+        const gutter = nodeView.dom.querySelector<HTMLElement>(".code-line-numbers")!;
         expect(gutter.children.length).toBe(3);
 
         nodeView.destroy();
@@ -1083,7 +1082,7 @@ describe("CodeBlockWithLineNumbers", () => {
         };
         const getPos = vi.fn(() => 0);
         const factory = capturedConfig.addNodeView.call({});
-        const nodeView = (factory as (...args: unknown[]) => unknown)({ node, editor: mockEditor, getPos });
+        const nodeView = (factory as (...args: unknown[]) => MockCodeBlockNodeView)({ node, editor: mockEditor, getPos });
 
         expect(nodeView.contentDOM.className).toBe("language-javascript");
 
@@ -1105,7 +1104,7 @@ describe("CodeBlockWithLineNumbers", () => {
         vi.mocked(sourcePopup.getPopupHostForDom).mockReturnValueOnce(editorContainer);
 
         const nodeView = createNodeView("hello", "javascript");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
 
         const dropdown = document.querySelector(".code-lang-dropdown") as HTMLElement;
@@ -1121,7 +1120,7 @@ describe("CodeBlockWithLineNumbers", () => {
     describe("positionDropdown on scroll", () => {
       it("repositions dropdown on scroll event", () => {
         const nodeView = createNodeView("hello", "javascript");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
         const dropdown = document.querySelector(".code-lang-dropdown") as HTMLElement;
@@ -1139,7 +1138,7 @@ describe("CodeBlockWithLineNumbers", () => {
     describe("search keydown with no highlighted item", () => {
       it("Tab focuses first item when no item is highlighted", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
         const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -1162,7 +1161,7 @@ describe("CodeBlockWithLineNumbers", () => {
     describe("search keydown Enter with no highlighted", () => {
       it("Enter does nothing when no item is highlighted", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
         const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -1184,7 +1183,7 @@ describe("CodeBlockWithLineNumbers", () => {
     describe("search with no matching results", () => {
       it("ArrowDown does nothing when filtered list is empty", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
         const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -1206,12 +1205,11 @@ describe("CodeBlockWithLineNumbers", () => {
     describe("ignoreMutation with dropdown", () => {
       it("returns true for mutations inside open dropdown", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
         const dropdown = document.querySelector(".code-lang-dropdown")!;
-        const searchInput = dropdown.querySelector(".code-lang-search");
-
+        const searchInput = dropdown.querySelector(".code-lang-search")!;
         const result = nodeView.ignoreMutation({ type: "childList", target: searchInput });
         expect(result).toBe(true);
 
@@ -1223,7 +1221,7 @@ describe("CodeBlockWithLineNumbers", () => {
     describe("moveHighlight with no current highlight", () => {
       it("highlights from beginning when no item was highlighted", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
         const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -1253,7 +1251,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
       it("filterLanguages (L269): input event on captured searchInput after dropdown is closed is a no-op", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         // Open dropdown
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
@@ -1273,7 +1271,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
       it("handleSearchKeydown (L316): keydown on captured searchInput after dropdown is closed is a no-op", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         // Open dropdown
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
@@ -1295,7 +1293,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
       it("handleSearchKeydown (L319): no .code-lang-list in dropdown — keydown is a no-op", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         // Open dropdown
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
@@ -1320,7 +1318,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
       it("handleListKeydown (L362): keydown on captured list item after dropdown is closed is a no-op", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         // Open dropdown
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
@@ -1343,7 +1341,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
       it("handleListKeydown (L365): no .code-lang-list in dropdown — keydown is a no-op", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         // Open dropdown and navigate to a list item
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
@@ -1369,7 +1367,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
       it("handleListKeydown (L368): empty items list — keydown on a stale item is a no-op", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         // Open dropdown and navigate to a list item
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
@@ -1395,7 +1393,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
       it("moveHighlight (L420): ArrowDown at last item stays at last item (upper clamp)", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
         const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -1420,7 +1418,7 @@ describe("CodeBlockWithLineNumbers", () => {
     describe("positionDropdown guard — dropdown is null (line 236)", () => {
       it("positionDropdown is a no-op after dropdown has been closed", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         // Open dropdown
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
@@ -1440,7 +1438,7 @@ describe("CodeBlockWithLineNumbers", () => {
     describe("handleOutsideClick — click inside dropdown does not close it (line 263)", () => {
       it("does not close when mousedown target is inside the dropdown", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
         const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -1461,7 +1459,7 @@ describe("CodeBlockWithLineNumbers", () => {
 
       it("does not close when mousedown target is the lang selector itself", () => {
         const nodeView = createNodeView("hello");
-        const selectorEl = nodeView.dom.querySelector(".code-lang-selector")!;
+        const selectorEl = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         selectorEl.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
         const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -1480,7 +1478,7 @@ describe("CodeBlockWithLineNumbers", () => {
     describe("filterLanguages — no list element in dropdown (line 271)", () => {
       it("is a no-op when code-lang-list element is missing from dropdown", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
         const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -1502,7 +1500,7 @@ describe("CodeBlockWithLineNumbers", () => {
     describe("handleListKeydown Enter — target without code-lang-item class (line 397)", () => {
       it("Enter on non-item element in list does not select or crash", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
         const dropdown = document.querySelector(".code-lang-dropdown")!;
@@ -1528,7 +1526,7 @@ describe("CodeBlockWithLineNumbers", () => {
     describe("handleListKeydown Shift+Tab — no searchInput (line 384)", () => {
       it("Shift+Tab is a no-op when search input is missing from dropdown", () => {
         const nodeView = createNodeView("hello");
-        const selector = nodeView.dom.querySelector(".code-lang-selector");
+        const selector = nodeView.dom.querySelector<HTMLElement>(".code-lang-selector")!;
 
         selector.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
         const dropdown = document.querySelector(".code-lang-dropdown")!;
