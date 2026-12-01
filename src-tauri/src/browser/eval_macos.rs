@@ -28,7 +28,7 @@
 
 use super::view::js_result_to_outcome;
 use super::{driver_loop::pump_until, on_main, webview_for};
-use crate::browser::eval_outcome::{EvalError, EvalFailure};
+use crate::browser::eval_outcome::{settle_eval_sink, EvalError, EvalFailure};
 use crate::browser::native_failure::NativeSurfaceError;
 use crate::browser::surface::BrowserSurface;
 use objc2::runtime::AnyObject;
@@ -81,7 +81,7 @@ fn await_js(run_loop: &NSRunLoop, out: Sink) -> Result<String, EvalFailure> {
         out.borrow().is_some()
     });
     let result = out.borrow_mut().take();
-    result.unwrap_or(Err(EvalFailure::Timeout))
+    settle_eval_sink(result)
 }
 
 /// Submit and await in one turn — for callers with no registry guard to hold
