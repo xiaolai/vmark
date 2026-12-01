@@ -1,24 +1,35 @@
 diff --git a/dist/chunks/mermaid.core/chunk-AXFCVDMN.mjs b/dist/chunks/mermaid.core/chunk-AXFCVDMN.mjs
-index f227d8d7fef820a6aaf1bb14dacdbc204faee180..05d6120ae5439265eca4a9863dc8e53c204c364c 100644
+index f227d8d7fef820a6aaf1bb14dacdbc204faee180..2da4adb1473fc1e45ba9bccb15d75717cf072338 100644
 --- a/dist/chunks/mermaid.core/chunk-AXFCVDMN.mjs
 +++ b/dist/chunks/mermaid.core/chunk-AXFCVDMN.mjs
-@@ -219,6 +219,26 @@ var labelHelper = /* @__PURE__ */ __name(async (parent, node, _classes, { ignore
+@@ -217,8 +217,37 @@ var labelHelper = /* @__PURE__ */ __name(async (parent, node, _classes, { ignore
+       () => false ? profiler.tickSync("getBoundingClientRect", () => div.getBoundingClientRect()) : div.getBoundingClientRect()
+     );
      bbox = withMinWidth(bbox, minLabelWidth);
++    const foreignObject = dv.node();
++    const preWidth = Number.parseFloat(dv.attr("width"));
++    const preHeight = Number.parseFloat(dv.attr("height"));
      dv.attr("width", bbox.width);
      dv.attr("height", bbox.height);
-+    // WebView2 156 can keep the pre-resize 1200x1200 bbox on a foreignObject after
-+    // its width/height attributes shrink. `updateNodeBounds` then lays out the
-+    // node against that stale box, inflating flowchart spacing and stubbing edges.
-+    // Re-mounting forces the engine to recompute. Gated on the stale measurement
-+    // so engines that already recompute are untouched.
-+    const foreignObject = dv.node();
++    // WebView2 156 can keep the pre-resize box (the foreignObject's width/height
++    // attributes before this resize) after its attributes shrink.
++    // `updateNodeBounds` then lays out the node against that stale box, inflating
++    // flowchart spacing and stubbing edges. A re-mount forces the engine to
++    // recompute. The gate compares the stale measurement with the PRE-RESIZE size,
++    // so it also catches labels >= 600px on an axis that the old 2x heuristic
++    // missed (a stale 1200x1200 against a final 700x650 is not "2x" anywhere).
 +    const staleBBox = (() => {
 +      try {
 +        const measured = foreignObject.getBBox();
-+        return (
-+          measured.width > Math.max(2, bbox.width * 2) ||
-+          measured.height > Math.max(2, bbox.height * 2)
-+        );
++        const matchedPre =
++          Number.isFinite(preWidth) &&
++          Number.isFinite(preHeight) &&
++          Math.abs(measured.width - preWidth) <= 1 &&
++          Math.abs(measured.height - preHeight) <= 1;
++        const differsFromFinal =
++          Math.abs(measured.width - bbox.width) > 1 ||
++          Math.abs(measured.height - bbox.height) > 1;
++        return matchedPre && differsFromFinal;
 +      } catch {
 +        return false; // jsdom and engines without getBBox
 +      }
@@ -29,23 +40,34 @@ index f227d8d7fef820a6aaf1bb14dacdbc204faee180..05d6120ae5439265eca4a9863dc8e53c
    } else {
      bbox = await fastdom_default.measure(
        () => false ? profiler.tickSync("getBBox", () => text2.getBBox()) : text2.getBBox()
-@@ -255,6 +275,26 @@ var insertLabel = /* @__PURE__ */ __name(async (parent, label, options) => {
+@@ -253,8 +282,37 @@ var insertLabel = /* @__PURE__ */ __name(async (parent, label, options) => {
+     bbox = await fastdom_default.measure(
+       () => false ? profiler.tickSync("getBoundingClientRect", () => div.getBoundingClientRect()) : div.getBoundingClientRect()
      );
++    const foreignObject = dv.node();
++    const preWidth = Number.parseFloat(dv.attr("width"));
++    const preHeight = Number.parseFloat(dv.attr("height"));
      dv.attr("width", bbox.width);
      dv.attr("height", bbox.height);
-+    // WebView2 156 can keep the pre-resize 1200x1200 bbox on a foreignObject after
-+    // its width/height attributes shrink. `updateNodeBounds` then lays out the
-+    // node against that stale box, inflating flowchart spacing and stubbing edges.
-+    // Re-mounting forces the engine to recompute. Gated on the stale measurement
-+    // so engines that already recompute are untouched.
-+    const foreignObject = dv.node();
++    // WebView2 156 can keep the pre-resize box (the foreignObject's width/height
++    // attributes before this resize) after its attributes shrink.
++    // `updateNodeBounds` then lays out the node against that stale box, inflating
++    // flowchart spacing and stubbing edges. A re-mount forces the engine to
++    // recompute. The gate compares the stale measurement with the PRE-RESIZE size,
++    // so it also catches labels >= 600px on an axis that the old 2x heuristic
++    // missed (a stale 1200x1200 against a final 700x650 is not "2x" anywhere).
 +    const staleBBox = (() => {
 +      try {
 +        const measured = foreignObject.getBBox();
-+        return (
-+          measured.width > Math.max(2, bbox.width * 2) ||
-+          measured.height > Math.max(2, bbox.height * 2)
-+        );
++        const matchedPre =
++          Number.isFinite(preWidth) &&
++          Number.isFinite(preHeight) &&
++          Math.abs(measured.width - preWidth) <= 1 &&
++          Math.abs(measured.height - preHeight) <= 1;
++        const differsFromFinal =
++          Math.abs(measured.width - bbox.width) > 1 ||
++          Math.abs(measured.height - bbox.height) > 1;
++        return matchedPre && differsFromFinal;
 +      } catch {
 +        return false; // jsdom and engines without getBBox
 +      }

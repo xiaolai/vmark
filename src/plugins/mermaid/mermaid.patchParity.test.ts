@@ -7,7 +7,9 @@
  * returning the OLD box from getBBox(), so `updateNodeBounds` lays the node out
  * against ~1290x1227 and dagre inflates flowchart spacing until edges collapse
  * into stubs (issue #1775). `patches/mermaid@12.3.0.patch` re-mounts the
- * foreignObject when the measurement is still stale.
+ * foreignObject when the stale measurement still matches the pre-resize
+ * attributes yet disagrees with the final box (which also catches labels
+ * >= 600px, where the old 2x heuristic never fired).
  *
  * The patch is re-made by hand on every Mermaid bump (install fails until it
  * is), so this test names the two sites it must touch. It reads the installed
@@ -23,10 +25,15 @@ const require = createRequire(import.meta.url);
 const packageRoot = path.dirname(require.resolve("mermaid/package.json"));
 
 /** Marks the workaround in both `labelHelper` and `insertLabel`. */
-const MARKER = "WebView2 156 can keep the pre-resize";
+const MARKER = "WebView2 156 can keep the pre-resize box";
 const RE_MOUNT = "foreignObject.parentNode.appendChild(foreignObject)";
-const WIDTH_GATE = "measured.width > Math.max(2, bbox.width * 2)";
-const HEIGHT_GATE = "measured.height > Math.max(2, bbox.height * 2)";
+/** The gate compares the stale measurement with the PRE-RESIZE attributes. */
+const PRE_WIDTH = "const preWidth = Number.parseFloat(dv.attr(\"width\"));";
+const PRE_HEIGHT = "const preHeight = Number.parseFloat(dv.attr(\"height\"));";
+const MATCHED_PRE = "const matchedPre =";
+const DIFFERS_FINAL = "const differsFromFinal =";
+const WIDTH_COMPARE = "Math.abs(measured.width - preWidth) <= 1";
+const HEIGHT_COMPARE = "Math.abs(measured.height - preHeight) <= 1";
 
 /** The chunks the app loads through `dist/mermaid.core.mjs`. */
 function coreChunks(): { file: string; source: string }[] {
@@ -52,10 +59,14 @@ describe("the Mermaid stale-bbox patch (#1775)", () => {
     expect(source.split(RE_MOUNT)).toHaveLength(3);
   });
 
-  it("only re-mounts when the measured box still disagrees", () => {
+  it("gates the re-mount on the pre-resize box in both sites", () => {
     const source = coreChunks().find((chunk) => chunk.source.includes(MARKER))?.source ?? "";
-    expect(source).toContain(WIDTH_GATE);
-    expect(source).toContain(HEIGHT_GATE);
+    // Both label helpers capture the pre-resize attributes before shrinking.
+    for (const marker of [PRE_WIDTH, PRE_HEIGHT, MATCHED_PRE, DIFFERS_FINAL]) {
+      expect(source.split(marker)).toHaveLength(3);
+    }
+    expect(source).toContain(WIDTH_COMPARE);
+    expect(source).toContain(HEIGHT_COMPARE);
     // jsdom and any engine without getBBox must fall through untouched.
     expect(source).toContain("return false;");
   });

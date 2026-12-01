@@ -60,7 +60,7 @@ patchedDependencies:
     hash: fac6c36ab79a787b23857dabd34de41ab06dc7b3e76943769c0d4177b0bae773
     path: patches/mdast-util-to-markdown@2.1.2.patch
   mermaid@12.3.0:
-    hash: 31a80cf49e55e81ed63e802bd3df94eb8c47362ec714fb4ecc135737908a1f65
+    hash: 4b609c313bf6caf2cbb18dc560964354c2460a2d83ab3642eb405eb33e897cd7
     path: patches/mermaid@12.3.0.patch
   micromark-extension-gfm-autolink-literal@2.1.0:
     hash: 5e127f8e8312c27f00aa42710ff558ec2e383ce7ae1b19e1db851dd4fa75ac34
@@ -300,7 +300,7 @@ importers:
         version: 3.0.2(patch_hash=0754acb5f400e1692c68a9b3d20cdb80b1f3446b709f7b7e3cc6ead8062b10e5)
       mermaid:
         specifier: ^12.3.0
-        version: 12.3.0(patch_hash=31a80cf49e55e81ed63e802bd3df94eb8c47362ec714fb4ecc135737908a1f65)
+        version: 12.3.0(patch_hash=4b609c313bf6caf2cbb18dc560964354c2460a2d83ab3642eb405eb33e897cd7)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -630,7 +630,7 @@ importers:
         version: 4.0.0
       mermaid:
         specifier: ^12.3.0
-        version: 12.3.0(patch_hash=31a80cf49e55e81ed63e802bd3df94eb8c47362ec714fb4ecc135737908a1f65)
+        version: 12.3.0(patch_hash=4b609c313bf6caf2cbb18dc560964354c2460a2d83ab3642eb405eb33e897cd7)
       vitepress:
         specifier: ^1.5.0
         version: 1.6.4(@algolia/client-search@5.56.0)(@types/node@22.20.5)(@types/react@19.3.0)(fuse.js@7.5.0)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.98.0)(search-insights@2.17.3)(terser@5.51.4)(typescript@7.0.2)
@@ -639,7 +639,7 @@ importers:
         version: 0.2.1(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(markmap-common@0.18.9)(terser@5.51.4)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)
       vitepress-plugin-mermaid:
         specifier: ^2.0.17
-        version: 2.0.17(mermaid@12.3.0(patch_hash=31a80cf49e55e81ed63e802bd3df94eb8c47362ec714fb4ecc135737908a1f65))(vitepress@1.6.4(@algolia/client-search@5.56.0)(@types/node@22.20.5)(@types/react@19.3.0)(fuse.js@7.5.0)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.98.0)(search-insights@2.17.3)(terser@5.51.4)(typescript@7.0.2))
+        version: 2.0.17(mermaid@12.3.0(patch_hash=4b609c313bf6caf2cbb18dc560964354c2460a2d83ab3642eb405eb33e897cd7))(vitepress@1.6.4(@algolia/client-search@5.56.0)(@types/node@22.20.5)(@types/react@19.3.0)(fuse.js@7.5.0)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.98.0)(search-insights@2.17.3)(terser@5.51.4)(typescript@7.0.2))
       vue:
         specifier: ^3.5.46
         version: 3.5.46(typescript@7.0.2)
@@ -12930,7 +12930,7 @@ snapshots:
       katex: 0.19.1
       lz-string: 1.5.0
       markdown-it-github-alerts: 1.0.1(markdown-it@14.3.3)
-      mermaid: 12.3.0(patch_hash=31a80cf49e55e81ed63e802bd3df94eb8c47362ec714fb4ecc135737908a1f65)
+      mermaid: 12.3.0(patch_hash=4b609c313bf6caf2cbb18dc560964354c2460a2d83ab3642eb405eb33e897cd7)
       monaco-editor: 0.57.0
       nanotar: 0.3.0
       pptxgenjs: 4.0.1
@@ -13029,7 +13029,7 @@ snapshots:
       '@vitejs/plugin-vue': 6.0.11(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.46(typescript@6.0.3))
       '@vitejs/plugin-vue-jsx': 5.1.6(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.46(typescript@6.0.3))
       katex: 0.19.1
-      mermaid: 12.3.0(patch_hash=31a80cf49e55e81ed63e802bd3df94eb8c47362ec714fb4ecc135737908a1f65)
+      mermaid: 12.3.0(patch_hash=4b609c313bf6caf2cbb18dc560964354c2460a2d83ab3642eb405eb33e897cd7)
       monaco-editor: 0.57.0
       shiki: 4.6.0
       unocss: 66.13.0(@oxc-project/types@0.156.0)(cac@7.1.0)(rolldown@1.2.19)(rollup@4.68.8)(srvx@1.0.8)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
@@ -17540,7 +17540,7 @@ snapshots:
 
   merge2@1.4.1: {}
 
-  mermaid@12.3.0(patch_hash=31a80cf49e55e81ed63e802bd3df94eb8c47362ec714fb4ecc135737908a1f65):
+  mermaid@12.3.0(patch_hash=4b609c313bf6caf2cbb18dc560964354c2460a2d83ab3642eb405eb33e897cd7):
     dependencies:
       '@braintree/sanitize-url': 7.1.2
       '@iconify/utils': 3.1.7
@@ -20168,9 +20168,9 @@ snapshots:
       - typescript
       - yaml
 
-  vitepress-plugin-mermaid@2.0.17(mermaid@12.3.0(patch_hash=31a80cf49e55e81ed63e802bd3df94eb8c47362ec714fb4ecc135737908a1f65))(vitepress@1.6.4(@algolia/client-search@5.56.0)(@types/node@22.20.5)(@types/react@19.3.0)(fuse.js@7.5.0)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.98.0)(search-insights@2.17.3)(terser@5.51.4)(typescript@7.0.2)):
+  vitepress-plugin-mermaid@2.0.17(mermaid@12.3.0(patch_hash=4b609c313bf6caf2cbb18dc560964354c2460a2d83ab3642eb405eb33e897cd7))(vitepress@1.6.4(@algolia/client-search@5.56.0)(@types/node@22.20.5)(@types/react@19.3.0)(fuse.js@7.5.0)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.98.0)(search-insights@2.17.3)(terser@5.51.4)(typescript@7.0.2)):
     dependencies:
-      mermaid: 12.3.0(patch_hash=31a80cf49e55e81ed63e802bd3df94eb8c47362ec714fb4ecc135737908a1f65)
+      mermaid: 12.3.0(patch_hash=4b609c313bf6caf2cbb18dc560964354c2460a2d83ab3642eb405eb33e897cd7)
       vitepress: 1.6.4(@algolia/client-search@5.56.0)(@types/node@22.20.5)(@types/react@19.3.0)(fuse.js@7.5.0)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.98.0)(search-insights@2.17.3)(terser@5.51.4)(typescript@7.0.2)
     optionalDependencies:
       '@mermaid-js/mermaid-mindmap': 9.3.0
