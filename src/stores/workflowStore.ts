@@ -288,4 +288,4 @@ export type {
   ViewSlice,
   ApprovalRequestPayload,
 };
-export { docPreview } from "./workflowPreviewSlice";
+export { docPreview, isSidePanelVisible } from "./workflowPreviewSlice";

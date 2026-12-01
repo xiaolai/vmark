@@ -68,9 +68,13 @@ struct Finished<'a> {
 /// Apply each window's close decisions to its captured state.
 pub fn sanitize_session(session: &mut SessionData, resolutions: &HashMap<String, Resolution>) {
     for window in &mut session.windows {
-        let Some(res) = resolutions.get(&window.window_label) else { continue };
+        let Some(res) = resolutions.get(&window.window_label) else {
+            continue;
+        };
         let discarded: HashSet<&str> = res.discarded_tab_ids.iter().map(String::as_str).collect();
-        let dropped: HashSet<String> = window.tabs.iter()
+        let dropped: HashSet<String> = window
+            .tabs
+            .iter()
             .filter(|t| t.file_path.is_none() && discarded.contains(t.id.as_str()))
             .map(|t| t.id.clone())
             .collect();
@@ -82,7 +86,11 @@ pub fn sanitize_session(session: &mut SessionData, resolutions: &HashMap<String,
                 doc.is_dirty = false;
                 doc.undo_history.clear();
                 doc.redo_history.clear();
-            } else if res.settled.iter().any(|s| s.tab_id == tab.id && s.content == doc.content) {
+            } else if res
+                .settled
+                .iter()
+                .any(|s| s.tab_id == tab.id && s.content == doc.content)
+            {
                 doc.saved_content = doc.content.clone();
                 doc.is_dirty = false;
             }
@@ -107,7 +115,10 @@ fn repoint(active: &mut Option<String>, dropped: &HashSet<String>, fallback: Opt
 /// `base` with window `label` taken from `fresh` (in place; dropped if absent).
 pub fn replace_window(mut base: SessionData, fresh: SessionData, label: &str) -> SessionData {
     let new = fresh.windows.into_iter().find(|w| w.window_label == label);
-    match (base.windows.iter().position(|w| w.window_label == label), new) {
+    match (
+        base.windows.iter().position(|w| w.window_label == label),
+        new,
+    ) {
         (Some(i), Some(window)) => base.windows[i] = window,
         (Some(i), None) => drop(base.windows.remove(i)),
         (None, Some(window)) => base.windows.push(window),
@@ -123,7 +134,10 @@ pub fn snapshot_prior(session: &Path, backup: &Path) -> Result<Prior, String> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(format!("Failed to read prior session file: {e}")),
     };
-    Ok(Prior { session: read(session)?, backup: read(backup)? })
+    Ok(Prior {
+        session: read(session)?,
+        backup: read(backup)?,
+    })
 }
 
 pub fn restore_prior(session: &Path, backup: &Path, prior: &Prior) -> Result<(), String> {
@@ -134,13 +148,17 @@ pub fn restore_prior(session: &Path, backup: &Path, prior: &Prior) -> Result<(),
 fn put_back(path: &Path, bytes: Option<&[u8]>) -> Result<(), String> {
     let Some(bytes) = bytes else {
         return match std::fs::remove_file(path) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!("Failed to remove: {e}")),
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                Err(format!("Failed to remove: {e}"))
+            }
             _ => Ok(()),
         };
     };
     let dir = path.parent().ok_or("Session path has no parent")?;
     let mut tmp = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
-    tmp.write_all(bytes).and_then(|()| tmp.as_file().sync_all()).map_err(|e| e.to_string())?;
+    tmp.write_all(bytes)
+        .and_then(|()| tmp.as_file().sync_all())
+        .map_err(|e| e.to_string())?;
     tmp.persist(path).map(drop).map_err(|e| e.to_string())
 }
 
@@ -159,15 +177,16 @@ pub fn begin(app: &AppHandle, targets: &HashSet<String>) {
     *APP.lock().unwrap_or_else(|p| p.into_inner()) = Some(app.clone());
     LISTEN.call_once(|| {
         let handle = app.clone();
-        app.listen(EVENT_WINDOW_RESOLVED, move |event| {
-            match serde_json::from_str::<Resolved>(event.payload()) {
+        app.listen(
+            EVENT_WINDOW_RESOLVED,
+            move |event| match serde_json::from_str::<Resolved>(event.payload()) {
                 Ok(r) => {
                     let steps = barrier().ready(&r.label, r.resolution);
                     run(&handle, steps);
                 }
                 Err(e) => log::error!("[quit] unreadable {EVENT_WINDOW_RESOLVED} payload: {e}"),
-            }
-        });
+            },
+        );
     });
     let steps = barrier().begin(targets);
     run(app, steps);
@@ -182,16 +201,19 @@ pub fn on_target_gone(app: &AppHandle, label: &str) {
 /// The quit was cancelled: keep waiting windows open, undo this attempt's write.
 pub fn cancel() {
     let (steps, prior) = barrier().cancel();
-    let Some(app) = APP.lock().unwrap_or_else(|p| p.into_inner()).clone() else { return };
+    let Some(app) = APP.lock().unwrap_or_else(|p| p.into_inner()).clone() else {
+        return;
+    };
     run(&app, steps);
     let Some(prior) = prior else { return };
     tauri::async_runtime::spawn(async move {
         let _guard = hot_exit(&app).capture_lock().await;
         let paths = (get_session_path(&app), get_backup_session_path(&app));
-        let (Ok(session), Ok(backup)) = paths else { return };
-        let restored = tauri::async_runtime::spawn_blocking(move || {
-            restore_prior(&session, &backup, &prior)
-        });
+        let (Ok(session), Ok(backup)) = paths else {
+            return;
+        };
+        let restored =
+            tauri::async_runtime::spawn_blocking(move || restore_prior(&session, &backup, &prior));
         match restored.await.map_err(|e| e.to_string()).and_then(|r| r) {
             Ok(()) => super::dedup::reset(),
             Err(e) => log::error!("[quit] could not undo the cancelled quit's session write: {e}"),
@@ -203,7 +225,13 @@ fn run(app: &AppHandle, steps: Vec<Step>) {
     for step in steps {
         match step {
             Step::Answer { label, proceed } => {
-                if let Err(e) = app.emit(EVENT_CAPTURE_FINISHED, Finished { label: &label, proceed }) {
+                if let Err(e) = app.emit(
+                    EVENT_CAPTURE_FINISHED,
+                    Finished {
+                        label: &label,
+                        proceed,
+                    },
+                ) {
                     log::error!("[quit] could not answer {label:?} at the capture barrier: {e}");
                 }
             }
@@ -224,7 +252,9 @@ fn run(app: &AppHandle, steps: Vec<Step>) {
 async fn capture_and_write(app: &AppHandle, job: &CaptureJob) -> Result<(), String> {
     let fresh = capture_session(app).await?.session;
     let _guard = hot_exit(app).capture_lock().await;
-    let Some(inputs) = barrier().capture_inputs(job.generation) else { return Ok(()) };
+    let Some(inputs) = barrier().capture_inputs(job.generation) else {
+        return Ok(());
+    };
     if inputs.first_write {
         let (session, backup) = (get_session_path(app)?, get_backup_session_path(app)?);
         let prior = tauri::async_runtime::spawn_blocking(move || snapshot_prior(&session, &backup))
@@ -237,7 +267,10 @@ async fn capture_and_write(app: &AppHandle, job: &CaptureJob) -> Result<(), Stri
     let mut session = match &job.replace {
         None => fresh,
         Some(label) => {
-            let empty = || SessionData { windows: Vec::new(), ..fresh.clone() };
+            let empty = || SessionData {
+                windows: Vec::new(),
+                ..fresh.clone()
+            };
             replace_window(inputs.base.unwrap_or_else(empty), fresh, label)
         }
     };

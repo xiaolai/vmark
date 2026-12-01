@@ -31,7 +31,7 @@ export interface DocPreview {
 }
 
 /** What started an owned run: the tab's own workflow panel, or a workflow genie. */
-export type RunKind = "panel" | "genie";
+type RunKind = "panel" | "genie";
 
 /**
  * Who started a run: the tab it belongs to, and the YAML it ran. A workflow
@@ -117,6 +117,14 @@ const NO_DOC_PREVIEW: DocPreview = Object.freeze({ panelOpen: false, graph: null
 /** `tabId`'s preview, or the shared empty one — a stable reference for selectors. */
 export function docPreview(slice: PreviewSlice, tabId: string | null): DocPreview {
   return (tabId !== null && slice.docs[tabId]) || NO_DOC_PREVIEW;
+}
+
+/** Whether the side panel for `tabId` has a preview, a live run, or a finished genie run to show. */
+export function isSidePanelVisible(slice: PreviewSlice, tabId: string | null): boolean {
+  if (docPreview(slice, tabId).panelOpen) return true;
+  if (tabId === null || slice.runTabId !== tabId) return false;
+  if (slice.executionId !== null) return true;
+  return slice.runKind === "genie" && slice.lastExecutionId !== null;
 }
 
 /**

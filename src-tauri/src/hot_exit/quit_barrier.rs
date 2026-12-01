@@ -99,7 +99,11 @@ impl Barrier {
     pub fn begin(&mut self, targets: &HashSet<String>) -> Vec<Step> {
         if self.phase == Phase::Idle {
             let generation = self.generation + 1;
-            *self = Barrier { generation, phase: Phase::Collecting, ..Barrier::default() };
+            *self = Barrier {
+                generation,
+                phase: Phase::Collecting,
+                ..Barrier::default()
+            };
         }
         self.targets = targets.clone();
         self.check_ready()
@@ -176,8 +180,14 @@ impl Barrier {
         let mut labels: Vec<String> = self.waiting.drain().collect();
         labels.sort();
         let prior = self.prior.take();
-        *self = Barrier { generation: self.generation, ..Barrier::default() };
-        (labels.iter().map(|label| answer(label, false)).collect(), prior)
+        *self = Barrier {
+            generation: self.generation,
+            ..Barrier::default()
+        };
+        (
+            labels.iter().map(|label| answer(label, false)).collect(),
+            prior,
+        )
     }
 
     fn live(&self, generation: u64) -> bool {
@@ -193,14 +203,22 @@ impl Barrier {
         let mut release: Vec<String> = self.waiting.iter().cloned().collect();
         release.sort();
         self.scheduled.extend(release.iter().cloned());
-        vec![Step::Capture(CaptureJob { generation: self.generation, release, replace: None })]
+        vec![Step::Capture(CaptureJob {
+            generation: self.generation,
+            release,
+            replace: None,
+        })]
     }
 
     fn recapture(&mut self, label: &str) -> Step {
         self.scheduled.insert(label.to_string());
         let release = vec![label.to_string()];
         let replace = Some(label.to_string());
-        Step::Capture(CaptureJob { generation: self.generation, release, replace })
+        Step::Capture(CaptureJob {
+            generation: self.generation,
+            release,
+            replace,
+        })
     }
 }
 

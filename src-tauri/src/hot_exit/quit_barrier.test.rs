@@ -33,7 +33,10 @@ fn collecting(targets: &[&str]) -> Barrier {
 #[test]
 fn ready_with_no_quit_in_progress_is_refused() {
     let mut b = Barrier::default();
-    assert_eq!(b.ready("main", Resolution::default()), vec![answer("main", false)]);
+    assert_eq!(
+        b.ready("main", Resolution::default()),
+        vec![answer("main", false)]
+    );
 }
 
 #[test]
@@ -117,7 +120,10 @@ fn a_window_arriving_during_capture_is_recaptured_after_it() {
     assert!(b.ready("doc-1", Resolution::default()).is_empty());
     assert_eq!(
         b.finish(gen, &["main".to_string()]),
-        vec![answer("main", true), capture(gen, &["doc-1"], Some("doc-1"))]
+        vec![
+            answer("main", true),
+            capture(gen, &["doc-1"], Some("doc-1"))
+        ]
     );
 }
 
@@ -128,7 +134,10 @@ fn cancel_refuses_every_waiting_window_and_returns_to_idle() {
     let (steps, prior) = b.cancel();
     assert_eq!(steps, vec![answer("main", false)]);
     assert!(prior.is_none(), "nothing was written, nothing to undo");
-    assert_eq!(b.ready("doc-1", Resolution::default()), vec![answer("doc-1", false)]);
+    assert_eq!(
+        b.ready("doc-1", Resolution::default()),
+        vec![answer("doc-1", false)]
+    );
 }
 
 #[test]
@@ -164,5 +173,8 @@ fn a_retry_keeps_ready_windows_and_refreshes_targets() {
     b.ready("main", Resolution::default());
     let gen = b.generation;
     // The retry no longer lists doc-1 (it closed): main alone is enough.
-    assert_eq!(b.begin(&set(&["main"])), vec![capture(gen, &["main"], None)]);
+    assert_eq!(
+        b.begin(&set(&["main"])),
+        vec![capture(gen, &["main"], None)]
+    );
 }

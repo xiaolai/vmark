@@ -25,7 +25,8 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { safeUnlisten } from "@/utils/safeUnlisten";
-import type { CloseLog } from "./windowCloseFlow";
+
+type CloseLog = (label: string, ...args: unknown[]) => void;
 
 /** Webview → Rust: this window's documents are resolved; it waits for the capture. */
 export const QUIT_WINDOW_RESOLVED_EVENT = "quit:window-resolved";

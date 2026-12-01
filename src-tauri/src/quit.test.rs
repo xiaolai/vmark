@@ -319,7 +319,10 @@ fn ready(label: &str) -> Vec<Step> {
 }
 
 fn refused(label: &str) -> Vec<Step> {
-    vec![Step::Answer { label: label.to_string(), proceed: false }]
+    vec![Step::Answer {
+        label: label.to_string(),
+        proceed: false,
+    }]
 }
 
 #[test]
