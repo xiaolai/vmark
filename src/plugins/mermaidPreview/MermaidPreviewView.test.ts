@@ -49,6 +49,7 @@ vi.mock("mermaid", () => ({
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MermaidPreviewView, getMermaidPreviewView } from "./MermaidPreviewView";
+import { registerDiagramPreviewers } from "@/services/assembly/registerDiagramPreviewers";
 
 const ANCHOR = { top: 100, left: 200, bottom: 120, right: 250 };
 
@@ -56,6 +57,7 @@ const ANCHOR = { top: 100, left: 200, bottom: 120, right: 250 };
 const flushRender = () => vi.advanceTimersByTimeAsync(0);
 
 beforeEach(() => {
+  registerDiagramPreviewers();
   mockMermaidRender.mockImplementation(async (_id: string, source: string) => ({
     svg: '<svg viewBox="0 0 200 100"><text>' + source + "</text></svg>",
   }));

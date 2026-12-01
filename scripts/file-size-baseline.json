@@ -100,7 +100,7 @@
     "src/plugins/mediaHandler/__tests__/mediaHandler.test.ts": 949,
     "src/plugins/mediaPopup/MediaPopupView.test.ts": 1454,
     "src/plugins/mediaPopup/__tests__/MediaPopupView.test.ts": 1384,
-    "src/plugins/mermaidPreview/__tests__/MermaidPreviewView.test.ts": 991,
+    "src/plugins/mermaidPreview/__tests__/MermaidPreviewView.test.ts": 990,
     "src/plugins/multiCursor/__tests__/commands.test.ts": 1074,
     "src/plugins/multiCursor/__tests__/feature-complete.test.ts": 2103,
     "src/plugins/multiCursor/__tests__/inputHandling.test.ts": 1613,

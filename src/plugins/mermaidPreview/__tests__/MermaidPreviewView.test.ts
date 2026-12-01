@@ -2,17 +2,14 @@
  * Tests for MermaidPreviewView — show/hide lifecycle, zoom, drag, resize,
  * content update debouncing, and destroy cleanup.
  *
- * The real preview renderer runs. Only the third-party diagram packages
- * underneath it (`mermaid`, `markmap-lib`, `markmap-view`) are replaced,
- * because their layout needs a real layout engine; a render is observed as
- * a call into `mermaid.render` and as what lands in the preview DOM.
+ * The real renderer runs, bound through the app's diagram-previewer seam; only
+ * `mermaid`, `markmap-lib` and `markmap-view` are replaced (their layout needs
+ * a real engine). A render is observed via `mermaid.render` and the DOM.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-vi.mock("@/plugins/shared/diagramCleanup", () => ({
-  cleanupDescendants: vi.fn(),
-}));
+vi.mock("@/plugins/shared/diagramCleanup", () => ({ cleanupDescendants: vi.fn() }));
 
 vi.mock("@/utils/popupPosition", () => ({
   calculatePopupPosition: vi.fn(() => ({ top: 100, left: 200 })),
@@ -56,6 +53,7 @@ vi.mock("markmap-view", () => ({
 }));
 
 import { MermaidPreviewView, getMermaidPreviewView } from "../MermaidPreviewView";
+import { registerDiagramPreviewers } from "@/services/assembly/registerDiagramPreviewers";
 
 /** The popup's diagram area (mounted in document.body when no editor DOM is given). */
 const previewEl = () => document.querySelector(".mermaid-preview-content") as HTMLElement;
@@ -67,6 +65,7 @@ const flushRender = () => vi.advanceTimersByTimeAsync(0);
 const mermaidSources = () => mockMermaidRender.mock.calls.map(([, source]) => source as string);
 
 beforeEach(() => {
+  registerDiagramPreviewers();
   mockMermaidRender.mockImplementation(async (_id: string, source: string) => ({
     svg: '<svg viewBox="0 0 200 100"><text>' + source + "</text></svg>",
   }));

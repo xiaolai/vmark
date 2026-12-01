@@ -2,26 +2,10 @@
  * Tests for mermaidPreviewRender — render dispatch logic.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
-
-vi.mock("@/plugins/mermaid", () => ({
-  renderMermaid: vi.fn(),
-}));
-
-vi.mock("@/plugins/markmap", () => ({
-  renderMarkmapToElement: vi.fn(),
-}));
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("@/plugins/shared/diagramCleanup", () => ({
   cleanupDescendants: vi.fn(),
-}));
-
-vi.mock("@/plugins/svg/svgRender", () => ({
-  renderSvgBlock: vi.fn(),
-}));
-
-vi.mock("@/plugins/graphviz", () => ({
-  renderGraphviz: vi.fn(),
 }));
 
 vi.mock("@/utils/sanitize", () => ({
@@ -29,10 +13,18 @@ vi.mock("@/utils/sanitize", () => ({
 }));
 
 import { renderPreview, type RenderContext } from "../mermaidPreviewRender";
-import { renderMermaid } from "@/plugins/mermaid";
-import { renderGraphviz } from "@/plugins/graphviz";
-import { renderSvgBlock } from "@/plugins/svg/svgRender";
-import { renderMarkmapToElement } from "@/plugins/markmap";
+import {
+  bindDiagramPreviewers,
+  resetDiagramPreviewers,
+  type DiagramPreviewers,
+} from "@/plugins/shared/diagramPreviewRegistry";
+
+// The renderers reach the popup through the seam, never as imports of the
+// diagram plugins, so the test contributes doubles the same way the host does.
+const renderMermaid = vi.fn<DiagramPreviewers["mermaid"]>();
+const renderGraphviz = vi.fn<DiagramPreviewers["graphviz"]>();
+const renderMarkmapToElement = vi.fn<DiagramPreviewers["markmap"]>();
+const renderSvgBlock = vi.fn<DiagramPreviewers["svg"]>();
 
 function createContext(overrides: Partial<RenderContext> = {}): RenderContext {
   const ctx: RenderContext = {
@@ -50,7 +42,36 @@ function createContext(overrides: Partial<RenderContext> = {}): RenderContext {
 describe("renderPreview", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    bindDiagramPreviewers({
+      mermaid: renderMermaid,
+      graphviz: renderGraphviz,
+      markmap: renderMarkmapToElement,
+      svg: renderSvgBlock,
+    });
   });
+
+  afterEach(resetDiagramPreviewers);
+
+  // A lifted-out popup with no host renderer must say so, not paint a blank
+  // preview that reads as an empty diagram.
+  describe.each(["mermaid", "dot", "graphviz", "markmap", "svg"])(
+    "with no %s renderer bound",
+    (lang) => {
+      it("shows a render failure and keeps the token contract", () => {
+        resetDiagramPreviewers();
+        const ctx = createContext({ currentLanguage: lang });
+        ctx.preview.innerHTML = "<div>old</div>";
+
+        const token = renderPreview("content", ctx);
+
+        expect(token).toBe(1);
+        expect(ctx.preview.innerHTML).toBe("");
+        expect(ctx.preview.classList.contains("mermaid-preview-error-state")).toBe(true);
+        expect(ctx.error.textContent).not.toBe("");
+        expect(ctx.applyZoom).not.toHaveBeenCalled();
+      });
+    },
+  );
 
   it("clears preview and adds empty class for empty content", () => {
     const ctx = createContext();
