@@ -60,6 +60,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { BridgeClient, evalJs as evalJsWithTimeout, listWindows } from "./lib/bridge.mjs";
+import { warmEditorSurface } from "./lib/warmup.mjs";
 import { parseArgs } from "./lib/config.mjs";
 import { writeScreenshot } from "./lib/artifacts.mjs";
 import {
@@ -116,48 +117,42 @@ async function main() {
   const windowList = await listWindows(client, cfg.timeoutMs);
   pass(`Window present (${windowList.length} window(s) reported)`);
 
-  // Step 3 — confirm the editor webview is loaded and reachable. Polled, not
-  // probed once: the bridge answering execute_js proves the webview runs JS,
-  // not that React has mounted the editor yet (see the header's CI posture).
-  const probeEditor = () =>
-    evalJs(
-      client,
-      `(() => {
-         const el = document.querySelector(".ProseMirror");
-         return {
-           hasEditor: !!el,
-           tauriEvent: typeof window?.__TAURI__?.event?.emit === "function",
-         };
-       })()`
-    );
-  let editorReady;
-  try {
-    editorReady = await poll(probeEditor, (r) => r?.hasEditor === true, "editor surface to mount", {
-      timeoutMs: cfg.timeoutMs,
-    });
-  } catch (err) {
-    throw new Error(
-      "No .ProseMirror editor surface found in the webview. " +
-        "The app may still be booting, or the document window is not focused. " +
-        (err?.message ?? String(err))
-    );
-  }
-  if (!editorReady?.tauriEvent) {
+  // Step 3 — confirm the IPC event channel is live and warm the lazy editor
+  // chunk on a cold runner before creating a scratch tab (matching run-journeys.mjs).
+  const tauriReady = await poll(
+    () =>
+      evalJs(
+        client,
+        `({ tauriEvent: typeof window?.__TAURI__?.event?.emit === "function" })`
+      ),
+    (r) => r?.tauriEvent === true,
+    "Tauri event bridge to be available",
+    { timeoutMs: cfg.timeoutMs }
+  );
+  if (!tauriReady?.tauriEvent) {
     throw new Error(
       "window.__TAURI__.event.emit is unavailable — execute_js cannot return " +
         "results. Confirm this is the document window of a debug build."
     );
   }
-  pass("Editor webview reachable (.ProseMirror present, IPC result channel live)");
+  await warmEditorSurface(client);
+  pass("Editor webview reachable (IPC result channel live, surface module warmed)");
 
   // Steps 4-7 — all editing happens in a journey-owned scratch tab.
   // withTabRestore force-discards it afterwards and asserts the tab bar is
   // byte-identical to the pre-test snapshot: the user's own tabs are never
   // typed into, cleared, or left dirty.
   await withTabRestore(client, async ({ track }) => {
-    // Step 4 — create a fresh, verifiably empty scratch tab.
+    // Step 4 — create a fresh, verifiably empty scratch tab (mounts .ProseMirror
+    // even when VMark booted into the welcome screen with 0 open tabs).
     const scratch = await createScratchTab(client);
     track(scratch.id);
+    await poll(
+      () => evalJs(client, `!!document.querySelector(".ProseMirror")`),
+      (hasEditor) => hasEditor === true,
+      "editor .ProseMirror surface to mount",
+      { timeoutMs: cfg.timeoutMs }
+    );
     pass(`Scratch tab created (${scratch.id}, "${scratch.title}") — user tabs untouched`);
 
     // Step 5 — type a marker into the scratch tab. mustBeEmpty re-proves the
