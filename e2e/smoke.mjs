@@ -34,9 +34,18 @@
  *
  * Prerequisites (see e2e/README.md):
  *   1. A LIVE VMark debug build with the 9323 bridge — `pnpm tauri:dev`.
- *   2. A HEADED environment (a real display). The bridge captures a native
- *      screenshot of the window; this cannot run on a headless CI runner
- *      without a virtual display.
+ *   2. A display. The bridge captures a screenshot of the window (WKWebView
+ *      on macOS, WebKitGTK's own snapshot on Linux), so a headless runner
+ *      needs a virtual one: `.github/workflows/pr-e2e-smoke.yml` runs this
+ *      file per pull request on Linux under Xvfb.
+ *
+ * CI posture: the workflow launches the app, waits for `e2e/wait-ready.mjs`
+ * (window listed AND `execute_js` evaluating), then runs this. That readiness
+ * says nothing about the editor having MOUNTED, so step 3 polls for the
+ * `.ProseMirror` surface rather than probing once — a cold runner reaches the
+ * probe before React does. Step 7 checks the PNG signature of what it wrote,
+ * because a capture that returns a well-formed data URL around garbage would
+ * otherwise upload as a "screenshot" nobody can open.
  *
  * Usage:
  *   pnpm e2e:smoke
@@ -47,9 +56,11 @@
  * assertion, or timeout). Every step logs PASS/FAIL to stderr.
  */
 
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { BridgeClient, evalJs as evalJsWithTimeout, listWindows } from "./lib/bridge.mjs";
+import { warmEditorSurface } from "./lib/warmup.mjs";
 import { parseArgs } from "./lib/config.mjs";
 import { writeScreenshot } from "./lib/artifacts.mjs";
 import {
@@ -78,6 +89,14 @@ function fail(label, detail) {
   console.error(`  FAIL  [${++stepNo}] ${label}${detail ? `\n        ${detail}` : ""}`);
 }
 
+/** The eight-byte signature every PNG file opens with. */
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/** True when `bytes` starts with the PNG signature and carries more than it. */
+function isPng(bytes) {
+  return bytes.length > PNG_SIGNATURE.length && bytes.subarray(0, 8).equals(PNG_SIGNATURE);
+}
+
 /** Run a JS expression in the webview and return its evaluated value. */
 function evalJs(client, script) {
   return evalJsWithTimeout(client, script, cfg.timeoutMs);
@@ -98,39 +117,42 @@ async function main() {
   const windowList = await listWindows(client, cfg.timeoutMs);
   pass(`Window present (${windowList.length} window(s) reported)`);
 
-  // Step 3 — confirm the editor webview is loaded and reachable.
-  const editorReady = await evalJs(
-    client,
-    `(() => {
-       const el = document.querySelector(".ProseMirror");
-       return {
-         hasEditor: !!el,
-         tauriEvent: typeof window?.__TAURI__?.event?.emit === "function",
-       };
-     })()`
+  // Step 3 — confirm the IPC event channel is live and warm the lazy editor
+  // chunk on a cold runner before creating a scratch tab (matching run-journeys.mjs).
+  const tauriReady = await poll(
+    () =>
+      evalJs(
+        client,
+        `({ tauriEvent: typeof window?.__TAURI__?.event?.emit === "function" })`
+      ),
+    (r) => r?.tauriEvent === true,
+    "Tauri event bridge to be available",
+    { timeoutMs: cfg.timeoutMs }
   );
-  if (!editorReady?.hasEditor) {
-    throw new Error(
-      "No .ProseMirror editor surface found in the webview. " +
-        "The app may still be booting, or the document window is not focused."
-    );
-  }
-  if (!editorReady?.tauriEvent) {
+  if (!tauriReady?.tauriEvent) {
     throw new Error(
       "window.__TAURI__.event.emit is unavailable — execute_js cannot return " +
         "results. Confirm this is the document window of a debug build."
     );
   }
-  pass("Editor webview reachable (.ProseMirror present, IPC result channel live)");
+  await warmEditorSurface(client);
+  pass("Editor webview reachable (IPC result channel live, surface module warmed)");
 
   // Steps 4-7 — all editing happens in a journey-owned scratch tab.
   // withTabRestore force-discards it afterwards and asserts the tab bar is
   // byte-identical to the pre-test snapshot: the user's own tabs are never
   // typed into, cleared, or left dirty.
   await withTabRestore(client, async ({ track }) => {
-    // Step 4 — create a fresh, verifiably empty scratch tab.
+    // Step 4 — create a fresh, verifiably empty scratch tab (mounts .ProseMirror
+    // even when VMark booted into the welcome screen with 0 open tabs).
     const scratch = await createScratchTab(client);
     track(scratch.id);
+    await poll(
+      () => evalJs(client, `!!document.querySelector(".ProseMirror")`),
+      (hasEditor) => hasEditor === true,
+      "editor .ProseMirror surface to mount",
+      { timeoutMs: cfg.timeoutMs }
+    );
     pass(`Scratch tab created (${scratch.id}, "${scratch.title}") — user tabs untouched`);
 
     // Step 5 — type a marker into the scratch tab. mustBeEmpty re-proves the
@@ -154,7 +176,14 @@ async function main() {
       join(__dirname, "artifacts", "smoke.png"),
       cfg.timeoutMs
     );
-    pass(`Screenshot captured → ${outPath}`);
+    const png = await readFile(outPath);
+    if (!isPng(png)) {
+      throw new Error(
+        `Screenshot at ${outPath} is not a PNG (${png.length} bytes, ` +
+          `starts ${png.subarray(0, 8).toString("hex")})`
+      );
+    }
+    pass(`Screenshot captured → ${outPath} (${png.length} bytes, PNG signature verified)`);
   });
   pass("Scratch tab discarded — original tab state restored exactly");
 
