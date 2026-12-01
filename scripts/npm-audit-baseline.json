@@ -52,6 +52,10 @@
     "GHSA-v6wh-96g9-6wx3": {
       "module": "vite",
       "reason": "launch-editor UNC handling reachable only from Vite's dev-server error overlay in the website toolchain. Not shipped."
+    },
+    "GHSA-ghv9-86vm-4v8m": {
+      "module": "cross-spawn",
+      "reason": "Command injection on Windows when spawning batch files in cross-spawn@7.0.6. Reached via devDependencies (eslint, @stryker-mutator/core, @hypothesi/tauri-mcp-server), developer-only server/content (@slidev/cli>vite-plugin-pwa>workbox-build), and server/mcp's @modelcontextprotocol/sdk where cross-spawn is imported only in client/stdio.js (StdioClientTransport), while @vmark/mcp-server runs only StdioServerTransport and never invokes client stdio transport. Patched >=7.1.0 is currently held by pnpm's 7-day minimumReleaseAge."
     }
   }
 }
