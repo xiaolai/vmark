@@ -18,9 +18,8 @@ import type { MediaPopupState } from "@/plugins/shared/popupPorts";
 
 /** The popup state these actions read — injected, never imported (ADR-015). */
 type Store = StoreApi<MediaPopupState>;
-import { copyImageToAssets } from "@/services/media/imageOperations";
+import { hostMedia } from "@/plugins/shared/hostMedia";
 import { withReentryGuard } from "@/utils/reentryGuard";
-import { getWindowLabel } from "@/services/navigation/windowFocus";
 import { sourceActionError } from "@/utils/debug";
 import { runOrQueueCodeMirrorAction } from "@/utils/imeGuard";
 import { IMAGE_EXTENSIONS } from "@/utils/mediaExtensions";
@@ -145,7 +144,7 @@ export function saveImageChanges(view: EditorView, store: Store): void {
  * Browse and replace image with a local file.
  */
 export async function browseImage(view: EditorView, store: Store): Promise<boolean> {
-  const windowLabel = getWindowLabel();
+  const windowLabel = hostDocument.currentWindowLabel() ?? "";
 
   const ran = await withReentryGuard(windowLabel, "source-image-popup:browse", async () => {
     try {
@@ -172,7 +171,7 @@ export async function browseImage(view: EditorView, store: Store): Promise<boole
         return false;
       }
 
-      const relativePath = await copyImageToAssets(sourcePath as string, filePath);
+      const relativePath = await hostMedia.copyImageToAssets(sourcePath as string, filePath);
 
       // Update store with new path
       store.getState().setSrc(relativePath);
@@ -205,7 +204,7 @@ export async function copyImagePath(store: Store): Promise<void> {
   // Resolve relative paths to absolute
   let pathToCopy = imageSrc;
   if (!imageSrc.startsWith("/") && !imageSrc.startsWith("http")) {
-    const windowLabel = getWindowLabel();
+    const windowLabel = hostDocument.currentWindowLabel() ?? "";
     const filePath = hostDocument.activeFilePath(windowLabel);
     if (filePath) {
       try {

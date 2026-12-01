@@ -20,8 +20,10 @@ vi.mock("@/plugins/shared/hostPopups", () => ({
   },
 }));
 
-vi.mock("@/services/editor/clipboardUrl", () => ({
-  readClipboardUrl: vi.fn(() => Promise.resolve(null)),
+vi.mock("@/plugins/shared/hostClipboard", () => ({
+  hostClipboard: {
+    readUrl: vi.fn(() => Promise.resolve(null)),
+  },
 }));
 
 vi.mock("@/utils/debug", () => ({
@@ -31,7 +33,8 @@ vi.mock("@/utils/debug", () => ({
 
 import { openLinkEditor } from "./wysiwygAdapterLinkEditor";
 import { hostPopups } from "@/plugins/shared/hostPopups";
-import { readClipboardUrl } from "@/services/editor/clipboardUrl";
+import { hostClipboard } from "@/plugins/shared/hostClipboard";
+const { readUrl: readClipboardUrl } = hostClipboard;
 import { resolveLinkPopupPayload } from "@/plugins/formatToolbar/linkPopupUtils";
 import { expandedToggleMark as expandedToggleMarkTiptap } from "@/plugins/editorPlugins/expandedToggleMark";
 import type { WysiwygToolbarContext } from "./types";

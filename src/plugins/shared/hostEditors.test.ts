@@ -61,3 +61,23 @@ describe("the active-source-view and report members", () => {
     expect(reportSourceContext).toHaveBeenCalledWith({ line: 3 }, view);
   });
 });
+
+describe("the context-menu source-view members", () => {
+  it("default to swallowing both reports", () => {
+    expect(() => hostEditors.setContextMenuSourceView({})).not.toThrow();
+    expect(() => hostEditors.clearContextMenuSourceView({})).not.toThrow();
+  });
+
+  it("route the pane the menu opened on, and its teardown, to the binding", () => {
+    const pane = { cm: "左" };
+    const setContextMenuSourceView = vi.fn();
+    const clearContextMenuSourceView = vi.fn();
+    bindHostEditors({ setContextMenuSourceView, clearContextMenuSourceView });
+
+    hostEditors.setContextMenuSourceView(pane);
+    hostEditors.clearContextMenuSourceView(pane);
+
+    expect(setContextMenuSourceView).toHaveBeenCalledWith(pane);
+    expect(clearContextMenuSourceView).toHaveBeenCalledWith(pane);
+  });
+});

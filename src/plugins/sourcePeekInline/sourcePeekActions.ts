@@ -13,7 +13,7 @@ import type { EditorView } from "@tiptap/pm/view";
 import { peekStore } from "./peekStore";
 import { hostSettings } from "@/plugins/shared/hostSettings";
 import { hostDocument } from "@/plugins/shared/hostDocument";
-import { applySourcePeekMarkdown, serializeSourcePeekRange, getExpandedSourcePeekRange } from "@/services/editor/sourcePeek";
+import { sourcePeekCodec } from "@/plugins/shared/sourcePeekCodec";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { resolveHardBreakStyle } from "@/utils/linebreaks";
 import { cleanupCMView } from "./sourcePeekEditor";
@@ -80,7 +80,9 @@ export function isSourcePeekOpen(): boolean {
 }
 
 export function openSourcePeekInline(view: EditorView): boolean {
-  const range = getExpandedSourcePeekRange(view.state);
+  const codec = sourcePeekCodec();
+  if (!codec) return false;
+  const range = codec.getExpandedSourcePeekRange(view.state);
 
   // Get block type name for header
   const node = view.state.doc.nodeAt(range.from);
@@ -92,7 +94,7 @@ export function openSourcePeekInline(view: EditorView): boolean {
   }
 
   const options = getMarkdownOptions();
-  const markdown = serializeSourcePeekRange(view.state, range, options);
+  const markdown = codec.serializeSourcePeekRange(view.state, range, options);
 
   // Create checkpoint in unified history
   const windowLabel = currentWindow();
@@ -144,7 +146,9 @@ export function commitSourcePeek(view: EditorView): void {
   // Only apply if content changed
   if (markdown !== originalMarkdown) {
     const options = getMarkdownOptions();
-    applySourcePeekMarkdown(view, range, markdown, options);
+    const codec = sourcePeekCodec();
+    if (!codec) return;
+    codec.applySourcePeekMarkdown(view, range, markdown, options);
   }
 
   store.close();

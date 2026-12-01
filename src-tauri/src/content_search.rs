@@ -82,30 +82,26 @@ pub struct FileSearchResult {
     pub matches: Vec<LineMatch>,
 }
 
+/// One content search: where, what, and which files are eligible.
+///
+/// `Default` is the plainest search — case-insensitive substring, every
+/// extension, nothing excluded — so a caller names only what differs.
+#[derive(Debug, Default)]
+pub(crate) struct SearchParams<'a> {
+    pub root_path: &'a str,
+    pub query: &'a str,
+    pub case_sensitive: bool,
+    pub whole_word: bool,
+    pub use_regex: bool,
+    pub markdown_only: bool,
+    pub extensions: Vec<String>,
+    pub exclude_folders: Vec<String>,
+}
+
 /// Walk the workspace and search file contents synchronously.
-#[allow(clippy::too_many_arguments)]
-fn search_sync(
-    root_path: &str,
-    query: &str,
-    case_sensitive: bool,
-    whole_word: bool,
-    use_regex: bool,
-    markdown_only: bool,
-    extensions: Vec<String>,
-    exclude_folders: Vec<String>,
-) -> Result<Vec<FileSearchResult>, String> {
-    search_sync_with_deadline(
-        root_path,
-        query,
-        case_sensitive,
-        whole_word,
-        use_regex,
-        markdown_only,
-        extensions,
-        exclude_folders,
-        Instant::now() + SEARCH_TIMEOUT,
-    )
-    .map(|outcome| outcome.results)
+fn search_sync(params: SearchParams<'_>) -> Result<Vec<FileSearchResult>, String> {
+    search_sync_with_deadline(params, Instant::now() + SEARCH_TIMEOUT)
+        .map(|outcome| outcome.results)
 }
 
 /// Results plus an honesty bit. `complete` is false whenever any ELIGIBLE
@@ -122,18 +118,20 @@ pub struct SearchOutcome {
 
 /// Internal search implementation with a caller-supplied deadline. Public
 /// only to the crate so tests can exercise timeout semantics deterministically.
-#[allow(clippy::too_many_arguments)]
 fn search_sync_with_deadline(
-    root_path: &str,
-    query: &str,
-    case_sensitive: bool,
-    whole_word: bool,
-    use_regex: bool,
-    markdown_only: bool,
-    extensions: Vec<String>,
-    exclude_folders: Vec<String>,
+    params: SearchParams<'_>,
     deadline: Instant,
 ) -> Result<SearchOutcome, String> {
+    let SearchParams {
+        root_path,
+        query,
+        case_sensitive,
+        whole_word,
+        use_regex,
+        markdown_only,
+        extensions,
+        exclude_folders,
+    } = params;
     let re = build_regex(query, case_sensitive, whole_word, use_regex)?;
     let root = PathBuf::from(root_path);
 
@@ -192,6 +190,9 @@ fn check_query_length(query: &str) -> Result<(), String> {
 /// eligible file was actually scanned. The orphan-image verifier depends on
 /// the flag — zero hits from a partial scan must not clear a file for
 /// deletion. The UI command below keeps its silent-truncation contract.
+// The parameter list is the frontend `invoke()` IPC contract: each argument is
+// a named key on the wire, so it stays flat and is folded into `SearchParams`
+// at once.
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn search_workspace_content_checked(
@@ -208,14 +209,16 @@ pub async fn search_workspace_content_checked(
 
     tokio::task::spawn_blocking(move || {
         search_sync_with_deadline(
-            &root_path,
-            &query,
-            case_sensitive,
-            whole_word,
-            use_regex,
-            markdown_only,
-            extensions,
-            exclude_folders,
+            SearchParams {
+                root_path: &root_path,
+                query: &query,
+                case_sensitive,
+                whole_word,
+                use_regex,
+                markdown_only,
+                extensions,
+                exclude_folders,
+            },
             Instant::now() + SEARCH_TIMEOUT,
         )
     })
@@ -242,16 +245,16 @@ pub async fn search_workspace_content(
     check_query_length(&query)?;
 
     tokio::task::spawn_blocking(move || {
-        search_sync(
-            &root_path,
-            &query,
+        search_sync(SearchParams {
+            root_path: &root_path,
+            query: &query,
             case_sensitive,
             whole_word,
             use_regex,
             markdown_only,
             extensions,
             exclude_folders,
-        )
+        })
     })
     .await
     .map_err(|e| format!("Search task failed: {}", e))?

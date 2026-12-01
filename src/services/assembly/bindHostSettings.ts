@@ -1,6 +1,7 @@
 /**
  * Purpose: bind the app's stores to the plugins' host seams — settings,
- * document identity, editor chrome, notices, and the link opener.
+ * document identity, editor chrome, notices, the link opener, and the
+ * diagram renderers the preview popup draws with.
  *
  * Called once at startup. Plugins depend on `plugins/shared/hostSettings`,
  * which has working defaults and no store import, so they still run when
@@ -42,6 +43,7 @@ import { useBlockMathEditingStore } from "@/stores/blockMathEditingStore";
 import { bindBlockMathEditingStore } from "@/plugins/codePreview/editingRegistry";
 import { useDocumentStore, useUnifiedHistoryStore } from "@/stores/documentStore";
 import { getWindowLabel } from "@/services/navigation/windowFocus";
+import { registerDiagramPreviewers } from "./registerDiagramPreviewers";
 
 /** The document behind `windowLabel`'s active tab, or undefined. */
 function activeDoc(windowLabel: string) {
@@ -90,6 +92,7 @@ export function bindPluginHostSettings(): void {
       useEditorStore.getState().setSourceContext(context as never, view as never),
   });
 
+  registerDiagramPreviewers();
   bindWorkflowPort(useWorkflowStore as never);
   bindSourcePeekStore(useSourcePeekStore as never);
   bindBlockMathEditingStore(useBlockMathEditingStore as never);
@@ -157,6 +160,7 @@ export function bindPluginHostSettings(): void {
   });
 
   bindHostNotify({
+    success: (message) => imeToast.success(message),
     info: (message) => imeToast.info(message),
     error: (message) => {
       imeToast.error(message);

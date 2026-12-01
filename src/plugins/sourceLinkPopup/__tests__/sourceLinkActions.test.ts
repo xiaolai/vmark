@@ -1,3 +1,6 @@
+import { bindHostLinks } from "@/plugins/shared/hostLinks";
+import { openLinkTarget } from "@/services/navigation/linkOpen";
+bindHostLinks({ openTarget: openLinkTarget });
 import { describe, it, expect, afterEach, vi, beforeEach } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";

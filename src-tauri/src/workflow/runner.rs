@@ -92,7 +92,7 @@ fn spawn_cancel_bridge(
     })
 }
 
-/// Execute a parsed workflow with topological ordering and cancellation support.
+/// Everything one run needs besides the app and the parsed workflow.
 ///
 /// The caller (commands.rs) provides `execution_id`, so events carry it from
 /// the start, and `capture_policy`, which every save-file capture applies.
@@ -101,19 +101,36 @@ fn spawn_cancel_bridge(
 /// values cause genie steps to fail with a clear error rather than panic
 /// (lets the runner exercise action-only workflows from contexts where no
 /// AI provider has been selected yet).
-#[allow(clippy::too_many_arguments)]
+pub struct RunWorkflowParams<'a> {
+    /// Call-time environment; wins over the workflow's own `env:` on a clash.
+    pub env: HashMap<String, String>,
+    pub workspace_root: &'a Path,
+    pub execution_id: &'a str,
+    /// The app-wide cancel flag the run polls and bridges to its token.
+    pub cancel_token: &'a Arc<AtomicBool>,
+    pub provider: Option<ProviderConfig>,
+    pub genies_dir: Option<PathBuf>,
+    pub approvals: Arc<ApprovalRegistry>,
+    pub capture_policy: crate::coherence::capture_policy::CapturePolicy,
+}
+
+/// Execute a parsed workflow with topological ordering and cancellation support.
 pub async fn run_workflow_sequential<R: Runtime>(
     app: &AppHandle<R>,
     workflow: RawWorkflow,
-    env: HashMap<String, String>,
-    workspace_root: &Path,
-    execution_id: &str,
-    cancel_token: &Arc<AtomicBool>,
-    provider: Option<ProviderConfig>,
-    genies_dir: Option<PathBuf>,
-    approvals: Arc<ApprovalRegistry>,
-    capture_policy: crate::coherence::capture_policy::CapturePolicy,
+    params: RunWorkflowParams<'_>,
 ) -> Result<String, String> {
+    let RunWorkflowParams {
+        env,
+        workspace_root,
+        execution_id,
+        cancel_token,
+        provider,
+        genies_dir,
+        approvals,
+        capture_policy,
+    } = params;
+
     // Bridge the cancel flag into a CancellationToken that the AI provider
     // stack and the approval wait can react to without polling. The guard
     // cancels the token when this run is over — on a return, a panic, or the

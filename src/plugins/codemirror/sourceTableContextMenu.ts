@@ -19,7 +19,7 @@
  */
 
 import { EditorView, ViewPlugin } from "@codemirror/view";
-import { imeToast as toast } from "@/services/ime/imeToast";
+import { hostNotify } from "@/plugins/shared/hostNotify";
 import i18n from "@/i18n";
 import { icons } from "@/utils/icons";
 import { getPopupHost, toHostCoords } from "@/plugins/shared/sourcePopupUtils";
@@ -170,9 +170,9 @@ class SourceTableContextMenuView {
         icon: icons.formatTable,
         action: (v, i) => {
           if (formatTable(v, i)) {
-            toast.success(i18n.t("dialog:toast.tableFormatted"));
+            hostNotify.success(i18n.t("dialog:toast.tableFormatted"));
           } else {
-            toast.info(i18n.t("dialog:toast.tableAlreadyFormatted"));
+            hostNotify.info(i18n.t("dialog:toast.tableAlreadyFormatted"));
           }
         },
       },

@@ -14,6 +14,9 @@
  * toast port, the path validation that reads the filesystem, and the dialog.
  */
 
+import { bindHostMedia } from "@/plugins/shared/hostMedia";
+import { insertBlockImageNode } from "@/services/media/imageOperations";
+bindHostMedia({ insertBlockImageNode });
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // --- Mocks (must be before imports) ---

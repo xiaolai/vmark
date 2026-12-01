@@ -108,6 +108,13 @@ export interface HostDocument {
     windowLabel: string,
     snapshot: { markdown: string; mode: "source" | "wysiwyg" }
   ) => void;
+  /**
+   * Record the line-ending convention of the CURRENT window's active
+   * document — metadata only, applied when it is saved. A WRITE, like
+   * `checkpoint`. Returns false when nothing was recorded (no document, or
+   * no host bound), so the caller can report the action as not done.
+   */
+  setActiveLineEnding: (target: "lf" | "crlf") => boolean;
 }
 
 /** No document — the honest answer when no host has bound anything. */
@@ -121,6 +128,7 @@ const DEFAULTS: HostDocument = {
   activeContent: () => "",
   activeHardBreakStyle: () => "unknown",
   checkpoint: () => {},
+  setActiveLineEnding: () => false,
 };
 
 let bound: HostDocument = DEFAULTS;
@@ -128,6 +136,11 @@ let bound: HostDocument = DEFAULTS;
 /** Bind the host's document lookup. Called once, at app startup. */
 export function bindHostDocument(document: Partial<HostDocument>): void {
   bound = { ...DEFAULTS, ...document };
+}
+
+/** Merge additional host document callbacks onto the current binding. */
+export function patchHostDocument(document: Partial<HostDocument>): void {
+  bound = { ...bound, ...document };
 }
 
 /** Restore defaults. Tests only. */
@@ -146,6 +159,7 @@ export const hostDocument: HostDocument = {
   activeContent: (windowLabel) => bound.activeContent(windowLabel),
   activeHardBreakStyle: (windowLabel) => bound.activeHardBreakStyle(windowLabel),
   checkpoint: (windowLabel, snapshot) => bound.checkpoint(windowLabel, snapshot),
+  setActiveLineEnding: (target) => bound.setActiveLineEnding(target),
 };
 
 /**

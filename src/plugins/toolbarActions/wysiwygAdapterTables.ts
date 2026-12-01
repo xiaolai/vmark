@@ -17,7 +17,7 @@
  * @coordinates-with shared/blockTemplates.ts — NEW_TABLE
  * @module plugins/toolbarActions/wysiwygAdapterTables
  */
-import { imeToast as toast } from "@/services/ime/imeToast";
+import { hostNotify } from "@/plugins/shared/hostNotify";
 import i18n from "@/i18n";
 import {
   addColLeft,
@@ -102,9 +102,9 @@ export function performWysiwygTableAction(
     case "formatTable":
       if (!view) return false;
       if (formatTable(view)) {
-        toast.success(i18n.t("dialog:toast.tableFormatted"));
+        hostNotify.success(i18n.t("dialog:toast.tableFormatted"));
       } else {
-        toast.info(i18n.t("dialog:toast.tableAlreadyFormatted"));
+        hostNotify.info(i18n.t("dialog:toast.tableAlreadyFormatted"));
       }
       return true;
   }

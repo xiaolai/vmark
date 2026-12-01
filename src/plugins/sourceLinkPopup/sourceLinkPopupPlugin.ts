@@ -18,7 +18,7 @@ import { SourceLinkPopupView } from "./SourceLinkPopupView";
 import { findMarkdownLinkAtPosition } from "@/utils/markdownLinkPatterns";
 import { extractMarkdownHeadings } from "@/plugins/toolbarActions/sourceAdapterLinks";
 import { activeFilePathForCurrentWindow } from "@/plugins/shared/hostDocument";
-import { openLinkTarget } from "@/services/navigation/linkOpen";
+import { hostLinks } from "@/plugins/shared/hostLinks";
 
 /**
  * Link range result from detection.
@@ -97,7 +97,7 @@ function extractLinkData(
 
 /**
  * Cmd+Click handler: opens the link under the pointer via the shared
- * `openLinkTarget`. Registered at capture phase so it runs before the popup click
+ * `hostLinks.openTarget`. Registered at capture phase so it runs before the popup click
  * handler.
  */
 function createCmdClickPlugin(): Extension {
@@ -128,8 +128,8 @@ function createCmdClickPlugin(): Extension {
         e.preventDefault();
 
         // Fragment → heading, file path → tab, URL → allowlisted opener.
-        openLinkTarget(link.href, activeFilePathForCurrentWindow(), this.navigateToHeading).catch(
-          /* v8 ignore next -- @preserve reason: openLinkTarget never rejects; defensive */
+        hostLinks.openTarget(link.href, activeFilePathForCurrentWindow(), this.navigateToHeading).catch(
+          /* v8 ignore next -- @preserve reason: hostLinks.openTarget never rejects; defensive */
           (error: unknown) => sourceLinkError("Failed to open link:", error),
         );
       };

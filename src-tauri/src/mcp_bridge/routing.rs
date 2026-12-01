@@ -15,6 +15,20 @@ use tauri::Manager;
 use tauri::Runtime;
 use tokio::sync::mpsc::Sender;
 
+/// One routed request as the emit, wait and wake-retry steps see it: the
+/// window it goes to, the event sent there, and the client to answer when a
+/// step refuses. One shape for all of them instead of an eight-argument list
+/// repeated at every step; the request type is read from `event`.
+#[derive(Clone, Copy)]
+pub(super) struct RoutedCall<'a> {
+    pub target_label: &'a str,
+    pub event: &'a McpRequestEvent,
+    pub request_id: &'a str,
+    pub client_id: u64,
+    pub client_tx: &'a Sender<String>,
+    pub msg_id: &'a str,
+}
+
 /// Try to wake the target webview by evaluating a no-op JS snippet.
 ///
 /// When macOS suspends the webview (App Nap, display sleep), emitted events
@@ -48,20 +62,21 @@ pub(super) async fn wake_webview<R: Runtime>(app: &AppHandle<R>, target_label: &
 /// error. Returns `false` when it has already replied — the caller returns.
 /// A request a stop already drained is not sent; `true` lets the caller
 /// collect stop's answer from the request's own channel.
-#[allow(clippy::too_many_arguments)]
 pub(super) async fn emit_to_window_or_reply<R: Runtime>(
     app: &AppHandle<R>,
-    target_label: &str,
-    event: &McpRequestEvent,
-    request_type: &str,
-    request_id: &str,
-    client_id: u64,
-    client_tx: &Sender<String>,
-    msg_id: &str,
+    call: RoutedCall<'_>,
 ) -> bool {
+    let RoutedCall {
+        target_label,
+        event,
+        request_id,
+        client_id,
+        client_tx,
+        msg_id,
+    } = call;
     log::debug!(
         "[MCP Bridge] Emitting mcp-bridge:request to {target_label:?} for {} (id: {})",
-        crate::peer_text::peer_text(request_type),
+        crate::peer_text::peer_text(&event.request_type),
         crate::peer_text::peer_text(request_id)
     );
     let err = match emit_while_live(app, target_label, event, client_id).await {

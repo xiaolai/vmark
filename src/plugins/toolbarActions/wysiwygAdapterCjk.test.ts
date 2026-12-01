@@ -3,6 +3,9 @@ vi.mock("@/utils/debug", () => ({
   wysiwygAdapterError: vi.fn(),
 }));
 
+import { bindHostDocument } from "@/plugins/shared/hostDocument";
+import { setDocumentLineEnding } from "@/services/formats/lineEndingMetadata";
+bindHostDocument({ currentWindowLabel: () => "main", setActiveLineEnding: setDocumentLineEnding });
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // Mock all external dependencies

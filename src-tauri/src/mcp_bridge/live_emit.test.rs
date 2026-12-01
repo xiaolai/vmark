@@ -10,7 +10,7 @@
 use super::{emit_while_live, LiveEmit};
 use crate::mcp_bridge::managed::{bridge, McpBridgeState};
 use crate::mcp_bridge::principal::BridgePrincipal;
-use crate::mcp_bridge::routing::emit_to_window_or_reply;
+use crate::mcp_bridge::routing::{emit_to_window_or_reply, RoutedCall};
 use crate::mcp_bridge::state::{ClientConnection, PendingRequest};
 use crate::mcp_bridge::types::{McpRequestEvent, McpResponse};
 use serde_json::Value;
@@ -88,17 +88,16 @@ async fn a_request_a_stop_drained_before_its_first_send_is_never_sent() {
     crate::mcp_bridge::server::stop_bridge(app.handle()).await;
     let (client_tx, mut client_rx) = mpsc::channel(8);
 
-    let carry_on = emit_to_window_or_reply(
-        app.handle(),
-        "main",
-        &event("req-drained"),
-        "document.write",
-        "req-drained",
-        1,
-        &client_tx,
-        "msg-1",
-    )
-    .await;
+    let drained = event("req-drained");
+    let call = RoutedCall {
+        target_label: "main",
+        event: &drained,
+        request_id: "req-drained",
+        client_id: 1,
+        client_tx: &client_tx,
+        msg_id: "msg-1",
+    };
+    let carry_on = emit_to_window_or_reply(app.handle(), call).await;
 
     assert!(events.try_recv().is_err(), "nothing sent after the stop");
     assert!(carry_on, "the caller collects stop's answer");

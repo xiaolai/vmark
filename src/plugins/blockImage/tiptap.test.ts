@@ -17,6 +17,8 @@ import { blockImageExtension } from "./tiptap";
 import { BlockImageNodeView } from "./BlockImageNodeView";
 import { bindHostPopups } from "@/plugins/shared/hostPopups";
 import { useDocumentStore } from "@/stores/documentStore";
+import { bindHostMedia, resetHostMedia } from "@/plugins/shared/hostMedia";
+import { resolveMediaSrc } from "@/services/media/resolveMediaSrc";
 import { NodeSelection } from "@tiptap/pm/state";
 
 describe("blockImageExtension", () => {
@@ -461,10 +463,18 @@ describe("blockImageExtension", () => {
     it("resolves a relative src against the configured owner tab's document", async () => {
       // The whole point of the option: a relative `src` must resolve against
       // the document that owns the node, not the focused tab.
+      // The app's resolver, bound as the host binds it at startup.
+      bindHostMedia({ resolveSrc: resolveMediaSrc });
       useDocumentStore.getState().initDocument("tab-owner", "", "/docs/owner/note.md");
       const view = build("tab-owner", () => 5, { src: "pic.png" });
       const img = view.dom.querySelector("img")!;
-      await vi.waitFor(() => expect(img.getAttribute("src")).toBe("asset://localhost/docs/owner/pic.png"));
+      try {
+        await vi.waitFor(() =>
+          expect(img.getAttribute("src")).toBe("asset://localhost/docs/owner/pic.png"),
+        );
+      } finally {
+        resetHostMedia();
+      }
     });
 
     it("wraps a non-function getPos with a fallback that answers undefined", () => {

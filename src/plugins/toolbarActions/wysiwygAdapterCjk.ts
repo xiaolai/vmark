@@ -21,7 +21,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { hostSettings } from "@/plugins/shared/hostSettings";
 import { cleanBlankLines, cleanTrailingSpaces, formatMarkdownChecked } from "@/lib/cjkFormatter";
 import { notifyCjkFormatRefused } from "./cjkFormatFeedback";
-import { setDocumentLineEnding } from "@/services/formats/lineEndingMetadata";
+import { hostDocument } from "@/plugins/shared/hostDocument";
 import { wysiwygAdapterError } from "@/utils/debug";
 import { parseMarkdown, serializeMarkdown } from "@/utils/markdownPipeline";
 import {
@@ -144,5 +144,5 @@ export function handleCollapseBlankLines(context: WysiwygToolbarContext): boolea
  * time. The old buffer round-trip put literal `\r` into PM text nodes.
  */
 export function handleLineEndings(_context: WysiwygToolbarContext, target: "lf" | "crlf"): boolean {
-  return setDocumentLineEnding(target);
+  return hostDocument.setActiveLineEnding(target);
 }

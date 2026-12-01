@@ -1,14 +1,12 @@
 /**
  * Wiki Link Popup View Tests
  *
- * Tests for the wiki link editing popup including:
- * - Store subscription lifecycle
- * - Target input synchronization
- * - Open button state
- * - Action buttons
- * - Mouse leave handling
+ * Covers store subscriptions, target editing, actions, and mouse leave handling.
  */
 
+import { bindHostLinks } from "@/plugins/shared/hostLinks";
+import { emitOpenFileInCurrentWindow } from "@/services/navigation/openFileEvent";
+bindHostLinks({ openFileInCurrentWindow: emitOpenFileInCurrentWindow });
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import type { AnchorRect } from "@/utils/popupPosition";
 

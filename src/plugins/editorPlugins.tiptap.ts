@@ -9,7 +9,7 @@
  * - expandedToggleMarkTiptap: Re-export for external consumers
  * @coordinates-with plugins/shared/ — hostShortcuts (chords), hostPopups (Escape)
  * @coordinates-with editorPlugins/keymapUtils.ts (binding helpers)
- * @coordinates-with services/editor/runEditorAction.ts (executor for editor.* actions)
+ * @coordinates-with plugins/shared/hostEditorActions.ts (executor for editor.* actions, unified undo/redo)
  * @coordinates-with editorPlugins/linkCommands.ts (unlink shortcut — no editor.* command)
  * @module plugins/editorPlugins.tiptap
  */
@@ -26,12 +26,13 @@ import {
 } from "@/plugins/sourcePeekInline";
 import { guardProseMirrorCommand } from "@/utils/imeGuard";
 import { isMacPlatform } from "@/utils/shortcutMatch";
-import { UNDO_CHORD, redoChords } from "@/services/keybinding/undoRedoChords";
+import { UNDO_CHORD, redoChords } from "@/utils/keybinding/undoRedoChords";
 import { expandedToggleMark } from "@/plugins/editorPlugins/expandedToggleMark";
 import { triggerPastePlainText } from "@/plugins/markdownPaste/tiptap";
-import { getCurrentWindowLabel } from "@/services/persistence/workspaceStorage";
-import { performUnifiedUndo, performUnifiedRedo } from "@/services/history/unifiedUndoRedo";
-import { runEditorAction } from "@/services/editor/runEditorAction";
+import { hostEditorActions } from "@/plugins/shared/hostEditorActions";
+import type { ActionId } from "@/plugins/actions/types";
+/** The seam carries strings; typing the id here makes an unknown action a compile error. */
+const runAction = (id: ActionId): void => hostEditorActions.run(id);
 
 import {
   escapeMarkBoundary,
@@ -40,7 +41,6 @@ import {
   wrapWithMultiSelectionGuard,
 } from "./editorPlugins/keymapUtils";
 import { handleUnlinkShortcut } from "./editorPlugins/linkCommands";
-
 
 const editorKeymapPluginKey = new PluginKey("editorKeymaps");
 
@@ -54,7 +54,7 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
 
   // --- Inline mark formatting ---
   // Each binding keeps its multi-selection guard but routes the terminal action
-  // through the shared editor executor (runEditorAction) — the SAME path the menu
+  // through the shared editor executor (hostEditorActions) — the SAME path the menu
   // uses (IME queue, read-only re-validation, isActionExecutable gate). NOT
   // executeCommand: that applies the palette actionAvailability gate, which is
   // stricter and would drop keyboard formatting the executor accepts.
@@ -62,7 +62,7 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
     bindings,
     hostShortcuts.getShortcut("bold"),
     wrapWithMultiSelectionGuard("bold", () => {
-      runEditorAction("bold", { windowLabel: getCurrentWindowLabel() });
+      runAction("bold");
       return true;
     })
   );
@@ -70,7 +70,7 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
     bindings,
     hostShortcuts.getShortcut("italic"),
     wrapWithMultiSelectionGuard("italic", () => {
-      runEditorAction("italic", { windowLabel: getCurrentWindowLabel() });
+      runAction("italic");
       return true;
     })
   );
@@ -78,7 +78,7 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
     bindings,
     hostShortcuts.getShortcut("code"),
     wrapWithMultiSelectionGuard("code", () => {
-      runEditorAction("code", { windowLabel: getCurrentWindowLabel() });
+      runAction("code");
       return true;
     })
   );
@@ -86,7 +86,7 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
     bindings,
     hostShortcuts.getShortcut("strikethrough"),
     wrapWithMultiSelectionGuard("strikethrough", () => {
-      runEditorAction("strikethrough", { windowLabel: getCurrentWindowLabel() });
+      runAction("strikethrough");
       return true;
     })
   );
@@ -94,7 +94,7 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
     bindings,
     hostShortcuts.getShortcut("underline"),
     wrapWithMultiSelectionGuard("underline", () => {
-      runEditorAction("underline", { windowLabel: getCurrentWindowLabel() });
+      runAction("underline");
       return true;
     })
   );
@@ -102,7 +102,7 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
     bindings,
     hostShortcuts.getShortcut("highlight"),
     wrapWithMultiSelectionGuard("highlight", () => {
-      runEditorAction("highlight", { windowLabel: getCurrentWindowLabel() });
+      runAction("highlight");
       return true;
     })
   );
@@ -110,7 +110,7 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
     bindings,
     hostShortcuts.getShortcut("subscript"),
     wrapWithMultiSelectionGuard("subscript", () => {
-      runEditorAction("subscript", { windowLabel: getCurrentWindowLabel() });
+      runAction("subscript");
       return true;
     })
   );
@@ -118,7 +118,7 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
     bindings,
     hostShortcuts.getShortcut("superscript"),
     wrapWithMultiSelectionGuard("superscript", () => {
-      runEditorAction("superscript", { windowLabel: getCurrentWindowLabel() });
+      runAction("superscript");
       return true;
     })
   );
@@ -128,7 +128,7 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
     bindings,
     hostShortcuts.getShortcut("link"),
     wrapWithMultiSelectionGuard("link", () => {
-      runEditorAction("link", { windowLabel: getCurrentWindowLabel() });
+      runAction("link");
       return true;
     })
   );
@@ -146,7 +146,7 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
     bindings,
     hostShortcuts.getShortcut("wikiLink"),
     wrapWithMultiSelectionGuard("wikiLink", () => {
-      runEditorAction("wikiLink", { windowLabel: getCurrentWindowLabel() });
+      runAction("wikiLink");
       return true;
     })
   );
@@ -154,7 +154,7 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
     bindings,
     hostShortcuts.getShortcut("bookmarkLink"),
     wrapWithMultiSelectionGuard("bookmarkLink", () => {
-      runEditorAction("bookmark", { windowLabel: getCurrentWindowLabel() });
+      runAction("bookmark");
       return true;
     })
   );
@@ -164,7 +164,7 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
     bindings,
     hostShortcuts.getShortcut("inlineMath"),
     wrapWithMultiSelectionGuard("inlineMath", () => {
-      runEditorAction("insertInlineMath", { windowLabel: getCurrentWindowLabel() });
+      runAction("insertInlineMath");
       return true;
     })
   );
@@ -177,9 +177,9 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
   });
 
   // Insert image — route through the executor. `editor.insertImage` runs the
-  // same runEditorAction("insertImage") path the menu:image event maps to.
+  // same "insertImage" executor path the menu:image event maps to.
   bindIfKey(bindings, hostShortcuts.getShortcut("insertImage"), () => {
-    runEditorAction("insertImage", { windowLabel: getCurrentWindowLabel() });
+    runAction("insertImage");
     return true;
   });
 
@@ -187,7 +187,7 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
   // toggleBlockquote handles the list-wrapping / full-unwrap logic identically.
   bindIfKey(bindings, hostShortcuts.getShortcut("blockquote"), (_state, _dispatch, view) => {
     if (!view) return false;
-    runEditorAction("blockquote", { windowLabel: getCurrentWindowLabel() });
+    runAction("blockquote");
     return true;
   });
 
@@ -223,27 +223,27 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
   // --- Line operations ---
   bindIfKey(bindings, hostShortcuts.getShortcut("moveLineUp"), (_state, _dispatch, view) => {
     if (!view) return false;
-    runEditorAction("moveLineUp", { windowLabel: getCurrentWindowLabel() });
+    runAction("moveLineUp");
     return true;
   });
   bindIfKey(bindings, hostShortcuts.getShortcut("moveLineDown"), (_state, _dispatch, view) => {
     if (!view) return false;
-    runEditorAction("moveLineDown", { windowLabel: getCurrentWindowLabel() });
+    runAction("moveLineDown");
     return true;
   });
   bindIfKey(bindings, hostShortcuts.getShortcut("duplicateLine"), (_state, _dispatch, view) => {
     if (!view) return false;
-    runEditorAction("duplicateLine", { windowLabel: getCurrentWindowLabel() });
+    runAction("duplicateLine");
     return true;
   });
   bindIfKey(bindings, hostShortcuts.getShortcut("deleteLine"), (_state, _dispatch, view) => {
     if (!view) return false;
-    runEditorAction("deleteLine", { windowLabel: getCurrentWindowLabel() });
+    runAction("deleteLine");
     return true;
   });
   bindIfKey(bindings, hostShortcuts.getShortcut("joinLines"), (_state, _dispatch, view) => {
     if (!view) return false;
-    runEditorAction("joinLines", { windowLabel: getCurrentWindowLabel() });
+    runAction("joinLines");
     return true;
   });
   // Note: Sort lines are not implemented for WYSIWYG as they work on plain text lines
@@ -251,22 +251,22 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
   // --- Text transformations ---
   bindIfKey(bindings, hostShortcuts.getShortcut("transformUppercase"), (_state, _dispatch, view) => {
     if (!view) return false;
-    runEditorAction("transformUppercase", { windowLabel: getCurrentWindowLabel() });
+    runAction("transformUppercase");
     return true;
   });
   bindIfKey(bindings, hostShortcuts.getShortcut("transformLowercase"), (_state, _dispatch, view) => {
     if (!view) return false;
-    runEditorAction("transformLowercase", { windowLabel: getCurrentWindowLabel() });
+    runAction("transformLowercase");
     return true;
   });
   bindIfKey(bindings, hostShortcuts.getShortcut("transformTitleCase"), (_state, _dispatch, view) => {
     if (!view) return false;
-    runEditorAction("transformTitleCase", { windowLabel: getCurrentWindowLabel() });
+    runAction("transformTitleCase");
     return true;
   });
   bindIfKey(bindings, hostShortcuts.getShortcut("transformToggleCase"), (_state, _dispatch, view) => {
     if (!view) return false;
-    runEditorAction("transformToggleCase", { windowLabel: getCurrentWindowLabel() });
+    runAction("transformToggleCase");
     return true;
   });
 
@@ -275,11 +275,11 @@ export function buildEditorKeymapBindings(): Record<string, Command> {
   // single source of truth (undoRedoChords.ts) so WYSIWYG + Source can't drift;
   // Mod-y is added off-mac only (macOS reserves Cmd+Y for the AI genie picker).
   bindings[UNDO_CHORD] = guardProseMirrorCommand(() => {
-    return performUnifiedUndo(getCurrentWindowLabel());
+    return hostEditorActions.undo();
   });
   for (const chord of redoChords(isMacPlatform())) {
     bindings[chord] = guardProseMirrorCommand(() => {
-      return performUnifiedRedo(getCurrentWindowLabel());
+      return hostEditorActions.redo();
     });
   }
 

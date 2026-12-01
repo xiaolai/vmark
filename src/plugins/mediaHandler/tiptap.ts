@@ -20,7 +20,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { message } from "@tauri-apps/plugin-dialog";
 import i18n from "@/i18n";
-import { copyMediaToAssets, saveMediaToAssets, insertBlockVideoNode, insertBlockAudioNode } from "@/services/media/mediaOperations";
+import { hostMedia } from "@/plugins/shared/hostMedia";
 import { hasVideoExtension, hasAudioExtension } from "@/utils/mediaPathDetection";
 import { mediaHandlerError } from "@/utils/debug";
 import { errorMessage } from "@/utils/errorMessage";
@@ -81,13 +81,13 @@ async function handleDroppedMediaFile(view: EditorView, file: File): Promise<voi
     const arrayBuffer = await file.arrayBuffer();
     const data = new Uint8Array(arrayBuffer);
 
-    const relativePath = await saveMediaToAssets(data, file.name, documentPath);
+    const relativePath = await hostMedia.saveMediaToAssets(data, file.name, documentPath);
     const mediaType = getMediaType(file);
 
     if (mediaType === "video") {
-      insertBlockVideoNode(view, relativePath);
+      hostMedia.insertBlockVideoNode(view, relativePath);
     } else {
-      insertBlockAudioNode(view, relativePath);
+      hostMedia.insertBlockAudioNode(view, relativePath);
     }
   } catch (error) {
     mediaHandlerError("Failed to handle dropped media file:", error);
@@ -137,29 +137,29 @@ function handlePaste(view: EditorView, event: ClipboardEvent): boolean {
 
   // If it's a local path, try to copy to assets
   if (trimmed.startsWith("/") || trimmed.startsWith("./") || /^[A-Za-z]:/.test(trimmed)) {
-    copyMediaToAssets(trimmed, documentPath)
+    hostMedia.copyMediaToAssets(trimmed, documentPath)
       .then((relativePath) => {
         if (isVideo) {
-          insertBlockVideoNode(view, relativePath);
+          hostMedia.insertBlockVideoNode(view, relativePath);
         } else {
-          insertBlockAudioNode(view, relativePath);
+          hostMedia.insertBlockAudioNode(view, relativePath);
         }
       })
       .catch((error) => {
         mediaHandlerError("Failed to copy media from pasted path:", error);
         // Fallback: insert with original path
         if (isVideo) {
-          insertBlockVideoNode(view, trimmed);
+          hostMedia.insertBlockVideoNode(view, trimmed);
         } else {
-          insertBlockAudioNode(view, trimmed);
+          hostMedia.insertBlockAudioNode(view, trimmed);
         }
       });
   } else {
     // External URL — insert directly
     if (isVideo) {
-      insertBlockVideoNode(view, trimmed);
+      hostMedia.insertBlockVideoNode(view, trimmed);
     } else {
-      insertBlockAudioNode(view, trimmed);
+      hostMedia.insertBlockAudioNode(view, trimmed);
     }
   }
 

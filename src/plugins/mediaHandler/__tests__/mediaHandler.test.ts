@@ -9,17 +9,18 @@ import { mediaHandlerError } from "@/utils/debug";
 import { mediaHandlerExtension } from "../tiptap";
 import type { EditorView } from "@tiptap/pm/view";
 
-// Mock external dependencies
 const mockCopyMediaToAssets = vi.fn(() => Promise.resolve("./assets/media.mp4"));
 const mockSaveMediaToAssets = vi.fn(() => Promise.resolve("./assets/media.mp4"));
 const mockInsertBlockVideoNode = vi.fn();
 const mockInsertBlockAudioNode = vi.fn();
 
-vi.mock("@/services/media/mediaOperations", () => ({
-  copyMediaToAssets: (...args: unknown[]) => mockCopyMediaToAssets(...args),
-  saveMediaToAssets: (...args: unknown[]) => mockSaveMediaToAssets(...args),
-  insertBlockVideoNode: (...args: unknown[]) => mockInsertBlockVideoNode(...args),
-  insertBlockAudioNode: (...args: unknown[]) => mockInsertBlockAudioNode(...args),
+vi.mock("@/plugins/shared/hostMedia", () => ({
+  hostMedia: {
+    copyMediaToAssets: (...args: unknown[]) => mockCopyMediaToAssets(...args),
+    saveMediaToAssets: (...args: unknown[]) => mockSaveMediaToAssets(...args),
+    insertBlockVideoNode: (...args: unknown[]) => mockInsertBlockVideoNode(...args),
+    insertBlockAudioNode: (...args: unknown[]) => mockInsertBlockAudioNode(...args),
+  },
 }));
 
 const mockMessage = vi.fn(() => Promise.resolve());
@@ -32,10 +33,7 @@ vi.mock("@/utils/debug", () => ({
 }));
 
 
-// The document path AND the window arrive through the host seam now (ADR-015,
-// WI-11) — a bound path with no window is a host that does not exist, and the
-// resolver rightly reads it as "no document". Rebound before EVERY case, so a
-// test that overrides it cannot leak into the next.
+// Rebind both the window and its document before each case.
 beforeEach(() => {
   bindHostDocument({ currentWindowLabel: () => "main", activeFilePath: () => "/test/doc.md" });
 });

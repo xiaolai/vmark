@@ -25,10 +25,7 @@ import { EditorView, ViewPlugin } from "@codemirror/view";
 import { getSourceTableInfo } from "@/plugins/sourceContextDetection/tableDetection";
 import { hostPopups } from "@/plugins/shared/hostPopups";
 import { buildSourceSnapshot } from "@/plugins/editorContextMenu/snapshot";
-import {
-  clearContextMenuSourceView,
-  setContextMenuSourceView,
-} from "@/components/Editor/EditorContextMenu/clipboardBridge";
+import { hostEditors } from "@/plugins/shared/hostEditors";
 import type { EditorContextMenuSnapshot } from "@/types/editorContextMenu";
 
 /** Restricted snapshot for panes without markdown context detection. */
@@ -79,7 +76,7 @@ export function handleSourceContextMenu(
   // cursor move and preventDefault itself.
   if (!options.reduced && getSourceTableInfo(view)) return false;
 
-  setContextMenuSourceView(view);
+  hostEditors.setContextMenuSourceView(view);
   const snapshot = options.reduced ? buildReducedSourceSnapshot(view) : buildSourceSnapshot();
   /* v8 ignore next -- @preserve reason: source cursor context is registered while the editor is mounted; guard for teardown races */
   if (!snapshot) return true;
@@ -97,7 +94,7 @@ function createContextMenuViewPlugin(reduced: boolean) {
       constructor(readonly view: EditorView) {}
       destroy() {
         // Never leave a destroyed pane registered as the paste target.
-        clearContextMenuSourceView(this.view);
+        hostEditors.clearContextMenuSourceView(this.view);
       }
     },
     {

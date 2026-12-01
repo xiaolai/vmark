@@ -7,6 +7,7 @@
 
 use super::super::managed::{bridge, McpBridgeState};
 use super::super::principal::BridgePrincipal;
+use super::super::routing::RoutedCall;
 use super::super::state::{ClientConnection, PendingRequest};
 use super::super::types::{McpRequestEvent, McpResponse};
 use super::{retry_after_wake, wake_retry_after_timeout};
@@ -98,18 +99,16 @@ fn spawn_retry(
     let handle = app.handle().clone();
     let task = tokio::spawn(async move {
         let mut response_rx = response_rx;
-        wake_retry_after_timeout(
-            &handle,
-            TARGET,
-            &request(id),
-            id,
-            1,
-            &client_tx,
-            "msg-1",
-            "document.read",
-            &mut response_rx,
-        )
-        .await
+        let event = request(id);
+        let call = RoutedCall {
+            target_label: TARGET,
+            event: &event,
+            request_id: id,
+            client_id: 1,
+            client_tx: &client_tx,
+            msg_id: "msg-1",
+        };
+        wake_retry_after_timeout(&handle, call, &mut response_rx).await
     });
     (task, client_rx)
 }
@@ -285,18 +284,18 @@ async fn a_stop_while_waking_means_nothing_is_re_sent() {
     let (client_tx, mut client_rx) = mpsc::channel(8);
     let handle = app.handle().clone();
 
-    let response = retry_after_wake(
-        app.handle(),
-        TARGET,
-        &request("req-wake-stop"),
-        "req-wake-stop",
-        1,
-        &client_tx,
-        "msg-1",
-        "document.read",
-        &mut rx,
-        async move { crate::mcp_bridge::server::stop_bridge(&handle).await },
-    )
+    let event = request("req-wake-stop");
+    let call = RoutedCall {
+        target_label: TARGET,
+        event: &event,
+        request_id: "req-wake-stop",
+        client_id: 1,
+        client_tx: &client_tx,
+        msg_id: "msg-1",
+    };
+    let response = retry_after_wake(app.handle(), call, &mut rx, async move {
+        crate::mcp_bridge::server::stop_bridge(&handle).await
+    })
     .await;
 
     assert!(

@@ -18,8 +18,9 @@ use super::{cli, endpoint, rest_providers};
 
 /// What to run: provider selector plus its per-call inputs. The execution
 /// context (`sink`, `cancel`) stays a separate argument pair — this struct is
-/// the request, not the plumbing.
-pub(super) struct ProviderRequest<'a> {
+/// the request, not the plumbing. Crate callers of `run_ai_prompt_collect`
+/// build it directly, so that entry point carries no long argument list.
+pub(crate) struct ProviderRequest<'a> {
     pub provider: &'a str,
     pub prompt: &'a str,
     pub model: Option<String>,

@@ -14,7 +14,7 @@ import type { WikiLinkPopupState } from "@/plugins/shared/popupPorts";
 
 /** The popup state these actions read — injected, never imported (ADR-015). */
 type Store = StoreApi<WikiLinkPopupState>;
-import { emitOpenFileInCurrentWindow } from "@/services/navigation/openFileEvent";
+import { hostLinks } from "@/plugins/shared/hostLinks";
 import { hostDocument } from "@/plugins/shared/hostDocument";
 import { runOrQueueCodeMirrorAction } from "@/utils/imeGuard";
 import { sourcePopupWarn, sourceActionError } from "@/utils/debug";
@@ -107,7 +107,7 @@ export async function openWikiLink(store: Store): Promise<void> {
   }
 
   try {
-    await emitOpenFileInCurrentWindow(filePath);
+    await hostLinks.openFileInCurrentWindow(filePath);
     store.getState().closePopup();
   } catch (error) {
     sourceActionError("Failed to open file:", error);

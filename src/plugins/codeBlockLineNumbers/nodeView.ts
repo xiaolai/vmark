@@ -23,7 +23,7 @@ import type { NodeView, ViewMutationRecord } from "@tiptap/pm/view";
 import type { Editor } from "@tiptap/core";
 import i18n from "@/i18n";
 import { CHECK_ICON_SVG, X_ICON_SVG } from "./icons";
-import { isShellLanguage, runInTerminal } from "@/services/terminal/runInTerminal";
+import { hostTerminal } from "@/plugins/shared/hostTerminal";
 import { LANGUAGES } from "./languages";
 import { LanguageDropdown } from "./dropdown";
 import {
@@ -157,15 +157,14 @@ export class CodeBlockNodeView implements NodeView {
 
   /** Show the run button only for shell fences. */
   private updateRunButton(): void {
-    const isShell = isShellLanguage(this.node.attrs.language);
+    const isShell = hostTerminal.runsLanguage(this.node.attrs.language);
     // The stylesheet's `.code-copy-btn[hidden] { display: none; }` rule makes
     // `hidden` the single source of truth for visibility.
     this.runBtn.hidden = !isShell;
   }
 
   /**
-   * Paste the block into the terminal. It is NOT executed — see the security
-   * note in services/terminal/runInTerminal.
+   * Paste the block into the terminal without executing it.
    */
   private runInFlight = false;
 
@@ -176,14 +175,14 @@ export class CodeBlockNodeView implements NodeView {
     // would paste the command once per click.
     if (this.runInFlight) return;
     this.runInFlight = true;
-    // runInTerminal resolves ordinary failures as {ok:false, reason} — show
+    // The terminal resolves ordinary failures as {ok:false} — show
     // the error state on the button itself (the same transient feedback the
     // copy button uses); the catch keeps an unexpected rejection from
     // becoming an unhandled one.
     // .then(() => …) (not Promise.resolve(call)) so a SYNCHRONOUS throw from
-    // runInTerminal is also captured by the catch below.
+    // the terminal is also captured by the catch below.
     void Promise.resolve()
-      .then(() => runInTerminal(this.node.textContent, this.node.attrs.language || ""))
+      .then(() => hostTerminal.run(this.node.textContent, this.node.attrs.language || ""))
       .then((result) => {
         if (this.destroyed || result.ok) return;
         this.runFeedback.show(X_ICON_SVG, "error");

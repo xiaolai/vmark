@@ -24,7 +24,7 @@ use super::{GENIE_REWRITE, GENIE_TRANSLATE, SAMPLE_WORKFLOW};
 use crate::coherence::capture_policy::CapturePolicy;
 use crate::workflow::approval::ApprovalRegistry;
 use crate::workflow::genie_step::ProviderConfig;
-use crate::workflow::runner::run_workflow_sequential;
+use crate::workflow::runner::{run_workflow_sequential, RunWorkflowParams};
 use crate::workflow::types::RawWorkflow;
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -135,19 +135,21 @@ async fn the_bundled_sample_runs_end_to_end_and_saves_the_translation() {
     let result = run_workflow_sequential(
         app.handle(),
         workflow,
-        HashMap::new(),
-        workspace.path(),
-        "exec-sample",
-        &cancel,
-        Some(ProviderConfig {
-            provider: "openai-compatible".to_string(),
-            api_key: Some("test-key".to_string()),
-            endpoint: Some(provider.endpoint.clone()),
-            cli_path: None,
-        }),
-        Some(genies.path().to_path_buf()),
-        Arc::new(ApprovalRegistry::new()),
-        CapturePolicy::TrackedOnly,
+        RunWorkflowParams {
+            env: HashMap::new(),
+            workspace_root: workspace.path(),
+            execution_id: "exec-sample",
+            cancel_token: &cancel,
+            provider: Some(ProviderConfig {
+                provider: "openai-compatible".to_string(),
+                api_key: Some("test-key".to_string()),
+                endpoint: Some(provider.endpoint.clone()),
+                cli_path: None,
+            }),
+            genies_dir: Some(genies.path().to_path_buf()),
+            approvals: Arc::new(ApprovalRegistry::new()),
+            capture_policy: CapturePolicy::TrackedOnly,
+        },
     )
     .await;
     assert_eq!(result, Ok("exec-sample".to_string()));
@@ -205,19 +207,21 @@ async fn a_provider_failure_fails_the_genie_step_and_the_run_and_saves_nothing()
     let result = run_workflow_sequential(
         app.handle(),
         workflow,
-        HashMap::new(),
-        workspace.path(),
-        "exec-failing",
-        &Arc::new(AtomicBool::new(false)),
-        Some(ProviderConfig {
-            provider: "openai-compatible".to_string(),
-            api_key: Some("test-key".to_string()),
-            endpoint: Some(endpoint),
-            cli_path: None,
-        }),
-        Some(genies.path().to_path_buf()),
-        Arc::new(ApprovalRegistry::new()),
-        CapturePolicy::TrackedOnly,
+        RunWorkflowParams {
+            env: HashMap::new(),
+            workspace_root: workspace.path(),
+            execution_id: "exec-failing",
+            cancel_token: &Arc::new(AtomicBool::new(false)),
+            provider: Some(ProviderConfig {
+                provider: "openai-compatible".to_string(),
+                api_key: Some("test-key".to_string()),
+                endpoint: Some(endpoint),
+                cli_path: None,
+            }),
+            genies_dir: Some(genies.path().to_path_buf()),
+            approvals: Arc::new(ApprovalRegistry::new()),
+            capture_policy: CapturePolicy::TrackedOnly,
+        },
     )
     .await;
     let err = result.expect_err("a failed provider fails the run");

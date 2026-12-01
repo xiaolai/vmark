@@ -5,20 +5,20 @@
  * src resolution (relative/absolute/external paths), double-click-to-popup, and loading/error states.
  *
  * Pipeline: Markdown video HTML → parser creates block_video node → this NodeView renders
- *         → resolveMediaSrc resolves path → video element displays
+ *         → hostMedia.resolveSrc resolves path → video element displays
  *
  * Key decisions:
  *   - The owning tab arrives from the extension option and is handed to
- *     `resolveMediaSrc`, so a relative `src` resolves against this
+ *     `hostMedia.resolveSrc`, so a relative `src` resolves against this
  *     document rather than whichever tab has focus when the node renders.
- *   - Video src resolution delegated to shared resolveMediaSrc utility
+ *   - Video src resolution delegated to the host media resolver (hostMedia.resolveSrc)
  *   - Uses `loadedmetadata` event instead of `load` (video loads metadata first)
  *   - Security: a media source carrying a URI scheme is refused; a relative
  *     path may contain `..` and resolves against the document's directory
  *     (#1433) — see plugins/shared/mediaSecurity.ts
  *
  * @coordinates-with tiptap.ts — registers this NodeView for the block_video node type
- * @coordinates-with services/media/resolveMediaSrc.ts — shared media path resolution
+ * @coordinates-with plugins/shared/hostMedia.ts — media path resolution (the host binds services/media/resolveMediaSrc.ts)
  * @coordinates-with stores/mediaPopupStore.ts — media popup state for click editing
  * @module plugins/blockVideo/BlockVideoNodeView
  */
@@ -28,7 +28,7 @@ import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { NodeView } from "@tiptap/pm/view";
 import { isExternalUrl } from "@/plugins/shared/mediaSecurity";
-import { resolveMediaSrc } from "@/services/media/resolveMediaSrc";
+import { hostMedia } from "@/plugins/shared/hostMedia";
 import {
   attachMediaLoadHandlers,
   showMediaError,
@@ -143,7 +143,7 @@ export class BlockVideoNodeView implements NodeView {
     this.video.src = "";
     this.dom.classList.add(VIDEO_LOAD_CONFIG.loadingClass);
 
-    resolveMediaSrc(src, "[BlockVideoView]", this.ownerTabId)
+    hostMedia.resolveSrc(src, "[BlockVideoView]", this.ownerTabId)
       .then((resolvedSrc) => {
         if (this.destroyed || requestId !== this.resolveRequestId) return;
         if (!resolvedSrc) {

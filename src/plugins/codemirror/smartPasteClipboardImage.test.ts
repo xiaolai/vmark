@@ -16,10 +16,11 @@ const mockSmartPasteWarn = vi.fn();
 const mockEncodeMarkdownUrl = vi.fn((url: string) => url.replace(/ /g, "%20"));
 const mockMessage = vi.fn(() => Promise.resolve());
 const mockGenerateClipboardImageFilename = vi.fn(() => "img-123.png");
-const mockGetWindowLabel = vi.fn(() => "main");
 
-vi.mock("@/services/media/imageOperations", () => ({
-  saveImageToAssets: (...args: unknown[]) => mockSaveImageToAssets(...args),
+vi.mock("@/plugins/shared/hostMedia", () => ({
+  hostMedia: {
+    saveImageToAssets: (...args: unknown[]) => mockSaveImageToAssets(...args),
+  },
 }));
 
 vi.mock("@/utils/debug", () => ({
@@ -38,13 +39,9 @@ vi.mock("@/plugins/imageHandler/imageHandlerUtils", () => ({
   generateClipboardImageFilename: (...args: unknown[]) => mockGenerateClipboardImageFilename(...args),
 }));
 
-vi.mock("@/services/navigation/windowFocus", () => ({
-  getWindowLabel: () => mockGetWindowLabel(),
-}));
 
 let mockActiveFilePath: string | null = "/docs/test.md";
 vi.mock("@/plugins/shared/hostDocument", () => ({
-  hostDocument: { activeFilePath: () => mockActiveFilePath },
   // The guarded convenience over activeFilePath; same answer here.
   activeFilePathForCurrentWindow: () => mockActiveFilePath,
 }));

@@ -32,7 +32,8 @@ import type { LinkPopupState } from "@/plugins/shared/popupPorts";
 import { activeFilePathForCurrentWindow } from "@/plugins/shared/hostDocument";
 import { navigateToHeadingById } from "@/utils/headingSlug";
 import { isImeKeyEvent } from "@/utils/imeGuard";
-import { classifyHref, openExternalLink, openFilepathLink } from "@/services/navigation/linkOpen";
+import { classifyHref } from "@/utils/classifyHref";
+import { hostLinks } from "@/plugins/shared/hostLinks";
 import { WysiwygPopupView, type EditorViewLike } from "@/plugins/shared";
 import { buildLinkPopupContainer } from "./linkPopupDom";
 import { linkRangeIsIntact } from "./linkRange";
@@ -244,18 +245,18 @@ export class LinkPopupView extends WysiwygPopupView<LinkPopupState> {
 
     if (kind === "external") {
       // Scheme-allowlisted opener.
-      openExternalLink(href).catch((error: unknown) => {
+      hostLinks.openExternal(href).catch((error: unknown) => {
         linkPopupError("Failed to open link:", error);
       });
       return;
     }
 
     // Filepath — resolve relative to the active doc and open in a tab.
-    // openFilepathLink is a pure leaf util; the source doc path comes from
-    // the hostDocument seam and is passed in.
+    // The host resolves and opens it; the source doc path comes from the
+    // hostDocument seam and is passed in.
     const sourcePath = activeFilePathForCurrentWindow();
     const { linkFrom, linkTo } = this.store.getState();
-    openFilepathLink(href, sourcePath).then((opened) => {
+    hostLinks.openFilepath(href, sourcePath).then((opened) => {
       if (!opened) return;
       // The popup may have been closed or retargeted at another link while the
       // open was in flight — only close the popup this click belongs to.

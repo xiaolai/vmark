@@ -42,7 +42,10 @@ vi.mock("@/plugins/shared/hostDocument", () => ({
 const mockPeekStore = { getState: vi.fn(() => mockStoreState) } as never;
 
 import { bindSourcePeekStore } from "./peekStore";
+import * as codec from "@/services/editor/sourcePeek";
+import { bindSourcePeekCodec } from "@/plugins/shared/sourcePeekCodec";
 bindSourcePeekStore(mockPeekStore);
+bindSourcePeekCodec(codec);
 
 vi.mock("@/services/editor/sourcePeek", () => ({
   applySourcePeekMarkdown: vi.fn(),

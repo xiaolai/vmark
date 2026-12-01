@@ -21,6 +21,9 @@ vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: openUrlMock }));
 vi.mock("@/services/navigation/openFileEvent", () => ({
   emitOpenFileInCurrentWindow: emitOpenFileMock,
 }));
+import { bindHostLinks } from "@/plugins/shared/hostLinks";
+import { openLinkTarget } from "@/services/navigation/linkOpen";
+bindHostLinks({ openTarget: openLinkTarget });
 
 import { createStore as createZustandStore } from "zustand/vanilla";
 import { linkPopupExtension } from "./tiptap";

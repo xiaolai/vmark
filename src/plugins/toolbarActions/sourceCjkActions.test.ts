@@ -1,3 +1,6 @@
+import { bindHostDocument } from "@/plugins/shared/hostDocument";
+import { setDocumentLineEnding } from "@/services/formats/lineEndingMetadata";
+bindHostDocument({ currentWindowLabel: () => "main", setActiveLineEnding: setDocumentLineEnding });
 import { vi, describe, it, expect } from "vitest";
 
 vi.mock("@/stores/documentStore", () => ({

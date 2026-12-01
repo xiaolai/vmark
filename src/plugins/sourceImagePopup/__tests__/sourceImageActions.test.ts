@@ -23,17 +23,16 @@ vi.mock("@tauri-apps/api/path", () => ({
 }));
 
 vi.mock("@/plugins/shared/hostDocument", () => ({
-  hostDocument: { activeFilePath: () => "/test/doc.md" },
+  hostDocument: { currentWindowLabel: () => "main", activeFilePath: () => "/test/doc.md" },
   // The guarded convenience over activeFilePath; same answer here.
   activeFilePathForCurrentWindow: () => "/test/doc.md",
 }));
 
-vi.mock("@/services/navigation/windowFocus", () => ({
-  getWindowLabel: () => "main",
-}));
 
-vi.mock("@/services/media/imageOperations", () => ({
-  copyImageToAssets: vi.fn(() => Promise.resolve("./assets/image.png")),
+vi.mock("@/plugins/shared/hostMedia", () => ({
+  hostMedia: {
+    copyImageToAssets: vi.fn(() => Promise.resolve("./assets/image.png")),
+  },
 }));
 
 vi.mock("@/utils/reentryGuard", () => ({

@@ -63,7 +63,8 @@ use std::sync::Arc;
 use tauri::{command, State, WebviewWindow};
 use tokio_util::sync::CancellationToken;
 
-use dispatch::{dispatch_to_provider, ProviderRequest};
+use dispatch::dispatch_to_provider;
+pub(crate) use dispatch::ProviderRequest;
 use sink::{AiSink, ChannelEvent, ChannelSink, WindowSink};
 
 /// Maximum bytes the in-process collector will accumulate from a provider.
@@ -153,16 +154,9 @@ pub async fn run_ai_prompt(
 ///     past `MAX_COLLECT_BYTES`.
 ///   - `Err("stream ended without done signal")` if the channel closes
 ///     without a terminal event (provider crash, contract violation, etc.).
-#[allow(clippy::too_many_arguments)]
 pub async fn run_ai_prompt_collect(
     cancel: CancellationToken,
-    provider: &str,
-    prompt: &str,
-    model: Option<&str>,
-    api_key: Option<&str>,
-    endpoint: Option<&str>,
-    cli_path: Option<&str>,
-    max_tokens: Option<u64>,
+    request: ProviderRequest<'_>,
 ) -> Result<String, String> {
     let (tx, rx) = tokio::sync::mpsc::channel::<ChannelEvent>(COLLECT_CHANNEL_CAPACITY);
     let overflowed = Arc::new(AtomicBool::new(false));
@@ -172,20 +166,7 @@ pub async fn run_ai_prompt_collect(
         Arc::clone(&overflowed),
     ));
 
-    let dispatch_cancel = cancel.clone();
-    let dispatch_fut = dispatch_to_provider(
-        sink,
-        dispatch_cancel,
-        ProviderRequest {
-            provider,
-            prompt,
-            model: model.map(String::from),
-            api_key: api_key.map(String::from),
-            endpoint: endpoint.map(String::from),
-            cli_path: cli_path.map(String::from),
-            max_tokens,
-        },
-    );
+    let dispatch_fut = dispatch_to_provider(sink, cancel.clone(), request);
 
     collect_from_channel(cancel, overflowed, rx, dispatch_fut).await
 }

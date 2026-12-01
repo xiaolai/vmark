@@ -9,7 +9,7 @@
  */
 
 import type { EditorView } from "@codemirror/view";
-import { imeToast as toast } from "@/services/ime/imeToast";
+import { hostNotify } from "@/plugins/shared/hostNotify";
 import i18n from "@/i18n";
 import { getSourceTableInfo } from "@/plugins/sourceContextDetection/tableDetection";
 import {
@@ -71,9 +71,9 @@ export function handleTableAction(view: EditorView, action: string): boolean {
       return true;
     case "formatTable":
       if (formatTable(view, info)) {
-        toast.success(i18n.t("dialog:toast.tableFormatted"));
+        hostNotify.success(i18n.t("dialog:toast.tableFormatted"));
       } else {
-        toast.info(i18n.t("dialog:toast.tableAlreadyFormatted"));
+        hostNotify.info(i18n.t("dialog:toast.tableAlreadyFormatted"));
       }
       return true;
     default:

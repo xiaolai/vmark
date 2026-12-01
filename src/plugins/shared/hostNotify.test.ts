@@ -9,6 +9,18 @@ describe("hostNotify", () => {
   it("is a no-op until bound, so a standalone plugin does not throw", () => {
     expect(() => hostNotify.info("x")).not.toThrow();
     expect(() => hostNotify.error("x")).not.toThrow();
+    expect(() => hostNotify.success("x")).not.toThrow();
+  });
+
+  it("routes a success to its own presenter, apart from info", () => {
+    const info = vi.fn();
+    const success = vi.fn();
+    bindHostNotify({ info, success });
+
+    hostNotify.success("表格已格式化");
+
+    expect(success.mock.calls).toEqual([["表格已格式化"]]);
+    expect(info).not.toHaveBeenCalled();
   });
 
   it("routes each severity to its own bound presenter, message intact", () => {

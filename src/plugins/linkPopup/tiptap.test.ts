@@ -42,18 +42,12 @@ vi.mock("@tauri-apps/plugin-opener", () => ({
 const { mockOpenFilepathLink } = vi.hoisted(() => ({
   mockOpenFilepathLink: vi.fn(() => Promise.resolve(true)),
 }));
-vi.mock("@/services/navigation/linkOpen", async () => {
-  const actual = await vi.importActual<typeof import("@/services/navigation/linkOpen")>("@/services/navigation/linkOpen");
-  return {
-    ...actual,
-    openFilepathLink: mockOpenFilepathLink,
-    // The real opener, observed: a test awaits the promise handleClick left un-awaited.
-    openExternalLink: vi.fn(actual.openExternalLink),
-  };
-});
 
 import { openUrl as mockOpenUrl } from "@tauri-apps/plugin-opener";
-import { openExternalLink } from "@/services/navigation/linkOpen";
+import { openExternalLink as openExternal } from "@/services/navigation/linkOpen";
+const openExternalLink = vi.fn(openExternal);
+import { bindHostLinks } from "@/plugins/shared/hostLinks";
+bindHostLinks({ openExternal: openExternalLink, openFilepath: mockOpenFilepathLink });
 import { findLinkMarkRange, linkPopupExtension } from "./tiptap";
 
 // Schema with link mark

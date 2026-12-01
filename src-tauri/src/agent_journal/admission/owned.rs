@@ -105,7 +105,6 @@ impl Controller {
     /// # Errors
     /// `STALE_PAGE` for a page that is gone, `INVALID_REQUEST` for another
     /// page; the commit's refusals otherwise.
-    #[allow(clippy::too_many_arguments)]
     pub fn commit_owned(
         &self,
         pages: &PageTable,

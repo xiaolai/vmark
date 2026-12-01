@@ -37,8 +37,8 @@ import type { Slice } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import { message } from "@tauri-apps/plugin-dialog";
 import i18n from "@/i18n";
-import { saveImageToAssets, insertBlockImageNode } from "@/services/media/imageOperations";
-import { getWindowLabel } from "@/services/navigation/windowFocus";
+import { hostMedia } from "@/plugins/shared/hostMedia";
+import { hostDocument } from "@/plugins/shared/hostDocument";
 import { hostSettings } from "@/plugins/shared/hostSettings";
 import { detectMultipleImagePaths } from "@/utils/imagePathDetection";
 import { parseMultiplePaths } from "@/utils/multiImageParsing";
@@ -62,14 +62,18 @@ import {
 } from "./imageHandlerUtils";
 
 const imageHandlerPluginKey = new PluginKey("imageHandler");
-const clipboardHost: ClipboardImageHost = { windowLabel: getWindowLabel, saveImageToAssets, insertBlockImageNode };
+const clipboardHost: ClipboardImageHost = {
+  windowLabel: () => hostDocument.currentWindowLabel() ?? "",
+  saveImageToAssets: hostMedia.saveImageToAssets,
+  insertBlockImageNode: hostMedia.insertBlockImageNode,
+};
 const DROP_IMAGE_GUARD = "drop-image";
 
 /**
  * Process dropped image files.
  */
 async function processDroppedFiles(view: EditorView, files: File[], insertPos: number): Promise<void> {
-  const windowLabel = getWindowLabel();
+  const windowLabel = hostDocument.currentWindowLabel() ?? "";
 
   await withReentryGuard(windowLabel, DROP_IMAGE_GUARD, async () => {
     const filePath = getActiveFilePathForCurrentWindow();
@@ -88,7 +92,7 @@ async function processDroppedFiles(view: EditorView, files: File[], insertPos: n
       const imageData = new Uint8Array(buffer);
       const filename = generateDroppedImageFilename(file.name || "image.png");
 
-      const relativePath = await saveImageToAssets(imageData, filename, filePath);
+      const relativePath = await hostMedia.saveImageToAssets(imageData, filename, filePath);
       imagePaths.push(relativePath);
     }
 

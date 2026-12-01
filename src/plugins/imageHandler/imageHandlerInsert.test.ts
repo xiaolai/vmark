@@ -21,9 +21,11 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
 
 const mockCopyImageToAssets = vi.fn();
 const mockInsertBlockImageNode = vi.fn();
-vi.mock("@/services/media/imageOperations", () => ({
-  copyImageToAssets: (...args: unknown[]) => mockCopyImageToAssets(...args),
-  insertBlockImageNode: (...args: unknown[]) => mockInsertBlockImageNode(...args),
+vi.mock("@/plugins/shared/hostMedia", () => ({
+  hostMedia: {
+    copyImageToAssets: (...args: unknown[]) => mockCopyImageToAssets(...args),
+    insertBlockImageNode: (...args: unknown[]) => mockInsertBlockImageNode(...args),
+  },
 }));
 
 const mockGetState = vi.fn();

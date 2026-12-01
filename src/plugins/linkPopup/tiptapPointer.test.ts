@@ -24,6 +24,8 @@ vi.mock("@/services/navigation/linkOpen", async () => {
 });
 
 import { openLinkTarget } from "@/services/navigation/linkOpen";
+import { bindHostLinks } from "@/plugins/shared/hostLinks";
+bindHostLinks({ openTarget: openLinkTarget });
 import { createStore as createZustandStore } from "zustand/vanilla";
 import { linkPopupExtension } from "./tiptap";
 

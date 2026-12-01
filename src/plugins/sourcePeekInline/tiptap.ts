@@ -19,7 +19,7 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { peekStore } from "./peekStore";
-import { applySourcePeekMarkdown, getExpandedSourcePeekRange } from "@/services/editor/sourcePeek";
+import { sourcePeekCodec } from "@/plugins/shared/sourcePeekCodec";
 import { createEditHeader } from "./sourcePeekHeader";
 import { createCodeMirrorEditor, cleanupCMView } from "./sourcePeekEditor";
 import {
@@ -114,11 +114,12 @@ export const sourcePeekInlineExtension = Extension.create({
                     // Live preview: apply changes immediately
                     if (peekStore().getState().livePreview) {
                       const currentRange = peekStore().getState().range;
-                      if (currentRange) {
+                      const codec = sourcePeekCodec();
+                      if (currentRange && codec) {
                         const options = getMarkdownOptions();
-                        applySourcePeekMarkdown(view, currentRange, newMarkdown, options);
+                        codec.applySourcePeekMarkdown(view, currentRange, newMarkdown, options);
                         // Update range after apply (content may have changed size)
-                        const newRange = getExpandedSourcePeekRange(view.state);
+                        const newRange = codec.getExpandedSourcePeekRange(view.state);
                         peekStore().setState({ range: newRange });
                       }
                     }

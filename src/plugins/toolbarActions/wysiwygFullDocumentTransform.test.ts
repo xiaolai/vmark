@@ -13,9 +13,8 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/services/navigation/windowFocus", () => ({ getWindowLabel: () => "main" }));
 vi.mock("@/plugins/shared/hostDocument", () => ({
-  hostDocument: { activeHardBreakStyle: () => "twoSpaces" },
+  hostDocument: { currentWindowLabel: () => "main", activeHardBreakStyle: () => "twoSpaces" },
   activeFilePathForCurrentWindow: () => null,
 }));
 

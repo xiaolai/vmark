@@ -20,17 +20,11 @@
  */
 
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import {
-  TOOLBAR_GROUPS,
-  isSeparator,
-  type ToolbarActionItem,
-} from "@/components/Editor/UniversalToolbar/toolbarGroups";
-import { CONTEXT_MENU_DESCRIPTORS } from "@/components/Editor/EditorContextMenu/menuModel";
 import { getToolbarItemState } from "@/plugins/toolbarActions/enableRules";
 import { buildSourceContext, buildWysiwygContext } from "@/plugins/toolbarActions/dispatch";
 import { getWysiwygMultiSelectionContext } from "@/plugins/toolbarActions/multiSelectionContext";
 import { extractTiptapContext } from "@/plugins/formatToolbar/tiptapContext";
-import type { ToolbarContext } from "@/plugins/toolbarActions/types";
+import type { ToolbarActionRule, ToolbarContext } from "@/plugins/toolbarActions/types";
 import { getFormatById } from "@/lib/formats/registry";
 import { hostDocument } from "@/plugins/shared/hostDocument";
 import type {
@@ -39,11 +33,12 @@ import type {
 } from "@/types/editorContextMenu";
 import { getSourceLinkTarget } from "./sourceLinkTarget";
 
-const TOOLBAR_ITEM_BY_ACTION: ReadonlyMap<string, ToolbarActionItem> = new Map(
-  TOOLBAR_GROUPS.flatMap((group) => group.items)
-    .filter((item): item is ToolbarActionItem => !isSeparator(item))
-    .map((item) => [item.action, item])
-);
+let menuItems: readonly ToolbarActionRule[] = [];
+
+/** Supply the adapter actions visible in the host menu, in display order. */
+export function bindContextMenuItems(items: readonly ToolbarActionRule[]): void {
+  menuItems = items;
+}
 
 /** Menu-policy bits for the active tab's format; permissive when the
  *  format cannot be resolved (matches the unified menu dispatcher). */
@@ -67,15 +62,10 @@ function collectActionStates(context: ToolbarContext): {
 } {
   const active: string[] = [];
   const disabled: string[] = [];
-  for (const descriptor of CONTEXT_MENU_DESCRIPTORS) {
-    if (descriptor.run.type !== "adapter") continue;
-    const action = descriptor.run.action;
-    const item = TOOLBAR_ITEM_BY_ACTION.get(action);
-    /* v8 ignore next -- @preserve reason: the descriptor drift test in menuModel.test.ts guarantees every adapter action exists in TOOLBAR_GROUPS */
-    if (!item) continue;
+  for (const item of menuItems) {
     const state = getToolbarItemState(item, context);
-    if (state.active) active.push(action);
-    if (state.disabled) disabled.push(action);
+    if (state.active) active.push(item.action);
+    if (state.disabled) disabled.push(item.action);
   }
   return { active, disabled };
 }

@@ -13,7 +13,7 @@ import { getAnchorRectFromRange } from "@/plugins/shared/sourcePopupUtils";
 import { hostPopups } from "@/plugins/shared/hostPopups";
 import { generateSlug, makeUniqueSlug, type HeadingWithId } from "@/utils/headingSlug";
 import { getBoundaryRects, getViewportBounds } from "@/utils/popupPosition";
-import { readClipboardUrl } from "@/services/editor/clipboardUrl";
+import { hostClipboard } from "@/plugins/shared/hostClipboard";
 import { findWordBoundaries } from "@/utils/wordSegmentation";
 
 /**
@@ -218,7 +218,7 @@ export async function insertLink(view: EditorView): Promise<boolean> {
     return true;
   }
 
-  const clipboardUrl = await readClipboardUrl();
+  const clipboardUrl = await hostClipboard.readUrl();
 
   // Case 1: Has selection
   if (from !== to) {

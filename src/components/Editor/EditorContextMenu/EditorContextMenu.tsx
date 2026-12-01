@@ -34,12 +34,15 @@ import { useMenuPosition } from "@/hooks/useMenuPosition";
 import { MENU_VIEWPORT_MARGIN } from "@/utils/menuPosition";
 import "@/components/Sidebar/FileExplorer/ContextMenu.css";
 import "./editor-context-menu.css";
-import { buildEditorContextMenu, type EditorMenuAction } from "./menuModel";
+import { buildEditorContextMenu, CONTEXT_MENU_DESCRIPTORS, type EditorMenuAction } from "./menuModel";
+import { bindPluginContextMenu } from "@/services/assembly/bindHostServices";
 import { runEditorMenuItem } from "./runMenuAction";
 import { contextMenuError } from "@/utils/debug";
 import { focusEditorSurface } from "./clipboardBridge";
 import { useMenuNavigation } from "./useMenuNavigation";
 import { MenuTopItem, type MenuItemCallbacks } from "./MenuItems";
+
+bindPluginContextMenu(CONTEXT_MENU_DESCRIPTORS);
 
 const VIEWPORT_INSET = MENU_VIEWPORT_MARGIN;
 

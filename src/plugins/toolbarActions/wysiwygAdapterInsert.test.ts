@@ -9,23 +9,21 @@ vi.mock("@/plugins/syntaxReveal/marks", () => ({
   findWordAtCursor: vi.fn(),
 }));
 
-vi.mock("@/services/media/imageOperations", () => ({
-  copyImageToAssets: vi.fn(),
-  insertBlockImageNode: vi.fn(),
+vi.mock("@/plugins/shared/hostMedia", () => ({
+  hostMedia: {
+    copyImageToAssets: vi.fn(),
+    insertBlockImageNode: vi.fn(),
+    copyMediaToAssets: vi.fn(),
+    insertBlockVideoNode: vi.fn(),
+    insertBlockAudioNode: vi.fn(),
+  },
 }));
 
-vi.mock("@/services/media/mediaOperations", () => ({
-  copyMediaToAssets: vi.fn(),
-  insertBlockVideoNode: vi.fn(),
-  insertBlockAudioNode: vi.fn(),
-}));
 
-vi.mock("@/services/navigation/windowFocus", () => ({
-  getWindowLabel: vi.fn(() => "main"),
-}));
-
-vi.mock("@/services/media/clipboardImagePath", () => ({
-  readClipboardImagePath: vi.fn(),
+vi.mock("@/plugins/shared/hostClipboard", () => ({
+  hostClipboard: {
+    readImagePath: vi.fn(),
+  },
 }));
 
 vi.mock("@/utils/reentryGuard", () => ({
@@ -58,9 +56,11 @@ import {
 import { Selection, NodeSelection } from "@tiptap/pm/state";
 import { open, message } from "@tauri-apps/plugin-dialog";
 import { findWordAtCursor } from "@/plugins/syntaxReveal/marks";
-import { copyImageToAssets, insertBlockImageNode } from "@/services/media/imageOperations";
-import { copyMediaToAssets, insertBlockVideoNode, insertBlockAudioNode } from "@/services/media/mediaOperations";
-import { readClipboardImagePath } from "@/services/media/clipboardImagePath";
+import { hostMedia } from "@/plugins/shared/hostMedia";
+const { copyImageToAssets, insertBlockImageNode } = hostMedia;
+const { copyMediaToAssets, insertBlockVideoNode, insertBlockAudioNode } = hostMedia;
+import { hostClipboard } from "@/plugins/shared/hostClipboard";
+const { readImagePath: readClipboardImagePath } = hostClipboard;
 import { withReentryGuard } from "@/utils/reentryGuard";
 import { wysiwygAdapterWarn } from "@/utils/debug";
 import { bindHostDocument, resetHostDocument } from "@/plugins/shared/hostDocument";

@@ -19,7 +19,7 @@ import {
   isLocalUsesRef,
   resolveLocalUsesRef,
 } from "@/lib/ghaWorkflow/paths";
-import { openLocalFileInTab } from "@/services/navigation/openWorkflowTarget";
+import { hostLinks } from "@/plugins/shared/hostLinks";
 import { toForwardSlashes } from "@/utils/pathUtils";
 
 const USES_LINE = /^(\s*-?\s*uses\s*:\s*)([^\s#]+.*)$/;
@@ -113,7 +113,7 @@ export function gotoExtension(ctx: GotoExtensionContext): Extension {
       event.preventDefault();
       // Codex MED-6 fix: surface failures to the caller instead of
       // silently dropping them.
-      void openLocalFileInTab(ctx.windowLabel, resolved.absPath).then(
+      void hostLinks.openFileInTab(ctx.windowLabel, resolved.absPath).then(
         (result) => {
           if (!result.ok) {
             ctx.onOpenFailure?.(result.reason ?? "load-failed");

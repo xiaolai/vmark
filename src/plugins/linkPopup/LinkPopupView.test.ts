@@ -63,16 +63,6 @@ const { mockOpenFilepathLink } = vi.hoisted(() => ({
   mockOpenFilepathLink: vi.fn(() => Promise.resolve(true)),
 }));
 
-vi.mock("@/services/navigation/linkOpen", async () => {
-  const actual = await vi.importActual<typeof import("@/services/navigation/linkOpen")>("@/services/navigation/linkOpen");
-  return {
-    ...actual,
-    openFilepathLink: mockOpenFilepathLink,
-    // The real opener, observed: a test awaits the promise handleOpen left
-    // un-awaited (it imports the settings store) instead of polling a clock.
-    openExternalLink: vi.fn(actual.openExternalLink),
-  };
-});
 
 // ---------------------------------------------------------------------------
 // Imports
@@ -83,7 +73,10 @@ import { Schema } from "@tiptap/pm/model";
 import { EditorState, type Transaction } from "@tiptap/pm/state";
 // isImeKeyEvent is mocked above — no direct import needed
 import { linkPopupError } from "@/utils/debug";
-import { openExternalLink } from "@/services/navigation/linkOpen";
+import { openExternalLink as openExternal } from "@/services/navigation/linkOpen";
+const openExternalLink = vi.fn(openExternal);
+import { bindHostLinks } from "@/plugins/shared/hostLinks";
+bindHostLinks({ openExternal: openExternalLink, openFilepath: mockOpenFilepathLink });
 
 // ---------------------------------------------------------------------------
 // Document fixture: <p><a href=HREF>link</a> tail</p> — the link spans 1..5,

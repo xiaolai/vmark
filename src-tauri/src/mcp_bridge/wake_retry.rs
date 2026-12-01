@@ -20,64 +20,38 @@
 use super::delivery::fail_pending;
 use super::live_emit::{emit_while_live, LiveEmit};
 use super::managed::bridge;
-use super::routing::wake_webview;
+use super::routing::{wake_webview, RoutedCall};
 use super::state::{REQUEST_TIMEOUT, REQUEST_TIMEOUT_TOTAL};
 use super::types::{McpRequestEvent, McpResponse};
 use tauri::AppHandle;
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::oneshot;
 
 /// The App Nap wake-and-retry tail of `handle_message`: wake the webview,
 /// re-emit the SAME request id while it is still live, and wait once more
 /// on `response_rx`. Returns the response, or None when the failure has
 /// already been answered to the client.
-#[allow(clippy::too_many_arguments)]
 pub(super) async fn wake_retry_after_timeout<R: tauri::Runtime>(
     app: &AppHandle<R>,
-    target_label: &str,
-    event: &McpRequestEvent,
-    request_id: &str,
-    client_id: u64,
-    client_tx: &mpsc::Sender<String>,
-    msg_id: &str,
-    request_type_for_log: &str,
+    call: RoutedCall<'_>,
     response_rx: &mut oneshot::Receiver<McpResponse>,
 ) -> Option<McpResponse> {
-    retry_after_wake(
-        app,
-        target_label,
-        event,
-        request_id,
-        client_id,
-        client_tx,
-        msg_id,
-        request_type_for_log,
-        response_rx,
-        wake_webview(app, target_label),
-    )
-    .await
+    retry_after_wake(app, call, response_rx, wake_webview(app, call.target_label)).await
 }
 
 /// The retry with its wake step injected, so a test can stop the bridge at
 /// exactly that point.
-#[allow(clippy::too_many_arguments)]
 async fn retry_after_wake<R: tauri::Runtime>(
     app: &AppHandle<R>,
-    target_label: &str,
-    event: &McpRequestEvent,
-    request_id: &str,
-    client_id: u64,
-    client_tx: &mpsc::Sender<String>,
-    msg_id: &str,
-    request_type_for_log: &str,
+    call: RoutedCall<'_>,
     response_rx: &mut oneshot::Receiver<McpResponse>,
     wake: impl std::future::Future<Output = ()>,
 ) -> Option<McpResponse> {
     match retry_window(
         app,
-        target_label,
-        event,
-        client_id,
-        request_type_for_log,
+        call.target_label,
+        call.event,
+        call.client_id,
+        &call.event.request_type,
         response_rx,
         wake,
     )
@@ -87,10 +61,10 @@ async fn retry_after_wake<R: tauri::Runtime>(
         Err(error) => {
             fail_pending(
                 bridge(app),
-                request_id,
-                client_id,
-                client_tx,
-                msg_id,
+                call.request_id,
+                call.client_id,
+                call.client_tx,
+                call.msg_id,
                 &error,
             )
             .await;

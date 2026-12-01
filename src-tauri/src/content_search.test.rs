@@ -44,7 +44,12 @@ fn test_basic_search() {
     let dir = setup_test_workspace();
     let root = dir.path().to_str().unwrap();
 
-    let results = search_sync(root, "World", false, false, false, false, vec![], vec![]).unwrap();
+    let results = search_sync(SearchParams {
+        root_path: root,
+        query: "World",
+        ..Default::default()
+    })
+    .unwrap();
 
     // hello.md (2 matches), sub/nested.md (1 match), readme.txt has no "World"
     assert_eq!(results.len(), 2);
@@ -57,7 +62,13 @@ fn test_case_sensitive_search() {
     let dir = setup_test_workspace();
     let root = dir.path().to_str().unwrap();
 
-    let results = search_sync(root, "world", true, false, false, false, vec![], vec![]).unwrap();
+    let results = search_sync(SearchParams {
+        root_path: root,
+        query: "world",
+        case_sensitive: true,
+        ..Default::default()
+    })
+    .unwrap();
 
     // "World" with capital W should not match case-sensitive "world"
     let all_matches: usize = results.iter().map(|r| r.matches.len()).sum();
@@ -69,7 +80,12 @@ fn test_case_insensitive_search() {
     let dir = setup_test_workspace();
     let root = dir.path().to_str().unwrap();
 
-    let results = search_sync(root, "world", false, false, false, false, vec![], vec![]).unwrap();
+    let results = search_sync(SearchParams {
+        root_path: root,
+        query: "world",
+        ..Default::default()
+    })
+    .unwrap();
 
     let all_matches: usize = results.iter().map(|r| r.matches.len()).sum();
     assert_eq!(all_matches, 3);
@@ -80,7 +96,13 @@ fn test_whole_word_search() {
     let dir = setup_test_workspace();
     let root = dir.path().to_str().unwrap();
 
-    let results = search_sync(root, "note", false, true, false, false, vec![], vec![]).unwrap();
+    let results = search_sync(SearchParams {
+        root_path: root,
+        query: "note",
+        whole_word: true,
+        ..Default::default()
+    })
+    .unwrap();
 
     // "notes" should NOT match whole-word "note"
     let all_matches: usize = results.iter().map(|r| r.matches.len()).sum();
@@ -92,16 +114,12 @@ fn test_regex_search() {
     let dir = setup_test_workspace();
     let root = dir.path().to_str().unwrap();
 
-    let results = search_sync(
-        root,
-        r"Hello|Goodbye",
-        false,
-        false,
-        true,
-        false,
-        vec![],
-        vec![],
-    )
+    let results = search_sync(SearchParams {
+        root_path: root,
+        query: r"Hello|Goodbye",
+        use_regex: true,
+        ..Default::default()
+    })
     .unwrap();
 
     let all_matches: usize = results.iter().map(|r| r.matches.len()).sum();
@@ -113,7 +131,12 @@ fn test_invalid_regex() {
     let dir = setup_test_workspace();
     let root = dir.path().to_str().unwrap();
 
-    let result = search_sync(root, "[invalid", false, false, true, false, vec![], vec![]);
+    let result = search_sync(SearchParams {
+        root_path: root,
+        query: "[invalid",
+        use_regex: true,
+        ..Default::default()
+    });
 
     assert!(result.is_err());
     assert!(result.unwrap_err().contains("Invalid regex"));
@@ -129,8 +152,14 @@ fn test_markdown_only_filter() {
         ".txt".to_string(),
     ];
 
-    let results =
-        search_sync(root, "Hello", false, false, false, true, extensions, vec![]).unwrap();
+    let results = search_sync(SearchParams {
+        root_path: root,
+        query: "Hello",
+        markdown_only: true,
+        extensions,
+        ..Default::default()
+    })
+    .unwrap();
 
     // Should find in hello.md but not in code.rs
     for result in &results {
@@ -147,16 +176,12 @@ fn test_exclude_folders() {
     let dir = setup_test_workspace();
     let root = dir.path().to_str().unwrap();
 
-    let results = search_sync(
-        root,
-        "World",
-        false,
-        false,
-        false,
-        false,
-        vec![],
-        vec!["sub".to_string()],
-    )
+    let results = search_sync(SearchParams {
+        root_path: root,
+        query: "World",
+        exclude_folders: vec!["sub".to_string()],
+        ..Default::default()
+    })
     .unwrap();
 
     // Should NOT find sub/nested.md
@@ -174,7 +199,12 @@ fn test_hidden_files_skipped() {
     let dir = setup_test_workspace();
     let root = dir.path().to_str().unwrap();
 
-    let results = search_sync(root, "Hidden", false, false, false, false, vec![], vec![]).unwrap();
+    let results = search_sync(SearchParams {
+        root_path: root,
+        query: "Hidden",
+        ..Default::default()
+    })
+    .unwrap();
 
     // .hidden.md should be skipped
     for result in &results {
@@ -191,16 +221,11 @@ fn test_node_modules_always_skipped() {
     let dir = setup_test_workspace();
     let root = dir.path().to_str().unwrap();
 
-    let results = search_sync(
-        root,
-        "Should not",
-        false,
-        false,
-        false,
-        false,
-        vec![],
-        vec![],
-    )
+    let results = search_sync(SearchParams {
+        root_path: root,
+        query: "Should not",
+        ..Default::default()
+    })
     .unwrap();
 
     for result in &results {
@@ -217,7 +242,12 @@ fn test_relative_path() {
     let dir = setup_test_workspace();
     let root = dir.path().to_str().unwrap();
 
-    let results = search_sync(root, "Nested", false, false, false, false, vec![], vec![]).unwrap();
+    let results = search_sync(SearchParams {
+        root_path: root,
+        query: "Nested",
+        ..Default::default()
+    })
+    .unwrap();
 
     assert!(!results.is_empty());
     let nested = results
@@ -232,7 +262,12 @@ fn test_match_ranges() {
     let dir = setup_test_workspace();
     let root = dir.path().to_str().unwrap();
 
-    let results = search_sync(root, "World", false, false, false, false, vec![], vec![]).unwrap();
+    let results = search_sync(SearchParams {
+        root_path: root,
+        query: "World",
+        ..Default::default()
+    })
+    .unwrap();
 
     // Check that match ranges are populated
     for result in &results {
@@ -260,16 +295,11 @@ fn test_multiple_matches_per_line() {
     let dir = TempDir::new().unwrap();
     fs::write(dir.path().join("multi.md"), "cat and cat and cat\n").unwrap();
 
-    let results = search_sync(
-        dir.path().to_str().unwrap(),
-        "cat",
-        false,
-        false,
-        false,
-        false,
-        vec![],
-        vec![],
-    )
+    let results = search_sync(SearchParams {
+        root_path: dir.path().to_str().unwrap(),
+        query: "cat",
+        ..Default::default()
+    })
     .unwrap();
 
     assert_eq!(results.len(), 1);
@@ -286,16 +316,11 @@ fn test_line_numbers_are_1_indexed() {
     )
     .unwrap();
 
-    let results = search_sync(
-        dir.path().to_str().unwrap(),
-        "two",
-        false,
-        false,
-        false,
-        false,
-        vec![],
-        vec![],
-    )
+    let results = search_sync(SearchParams {
+        root_path: dir.path().to_str().unwrap(),
+        query: "two",
+        ..Default::default()
+    })
     .unwrap();
 
     assert_eq!(results.len(), 1);
@@ -307,8 +332,12 @@ fn test_empty_workspace() {
     let dir = TempDir::new().unwrap();
     let root = dir.path().to_str().unwrap();
 
-    let results =
-        search_sync(root, "anything", false, false, false, false, vec![], vec![]).unwrap();
+    let results = search_sync(SearchParams {
+        root_path: root,
+        query: "anything",
+        ..Default::default()
+    })
+    .unwrap();
     assert_eq!(results.len(), 0);
 }
 
@@ -318,16 +347,11 @@ fn test_cjk_char_indices() {
     // Each CJK char is 3 bytes in UTF-8 but 1 char index for JS
     fs::write(dir.path().join("cjk.md"), "你好世界test你好\n").unwrap();
 
-    let results = search_sync(
-        dir.path().to_str().unwrap(),
-        "test",
-        false,
-        false,
-        false,
-        false,
-        vec![],
-        vec![],
-    )
+    let results = search_sync(SearchParams {
+        root_path: dir.path().to_str().unwrap(),
+        query: "test",
+        ..Default::default()
+    })
     .unwrap();
 
     assert_eq!(results.len(), 1);
@@ -346,16 +370,11 @@ fn test_cjk_char_indices() {
 
 #[test]
 fn test_nonexistent_root_returns_error() {
-    let result = search_sync(
-        "/nonexistent/path",
-        "test",
-        false,
-        false,
-        false,
-        false,
-        vec![],
-        vec![],
-    );
+    let result = search_sync(SearchParams {
+        root_path: "/nonexistent/path",
+        query: "test",
+        ..Default::default()
+    });
     assert!(result.is_err());
     assert!(result.unwrap_err().contains("not a directory"));
 }
@@ -369,16 +388,11 @@ fn test_large_file_skipped() {
     // Also create a small file with the same term
     fs::write(dir.path().join("small.md"), "searchterm\n").unwrap();
 
-    let results = search_sync(
-        dir.path().to_str().unwrap(),
-        "searchterm",
-        false,
-        false,
-        false,
-        false,
-        vec![],
-        vec![],
-    )
+    let results = search_sync(SearchParams {
+        root_path: dir.path().to_str().unwrap(),
+        query: "searchterm",
+        ..Default::default()
+    })
     .unwrap();
 
     // Only small.md should match; large.md skipped
@@ -410,16 +424,11 @@ fn test_min_query_length_enforced() {
     let dir = TempDir::new().unwrap();
     fs::write(dir.path().join("ab.md"), "ab\n").unwrap();
 
-    let results = search_sync(
-        dir.path().to_str().unwrap(),
-        "ab",
-        false,
-        false,
-        false,
-        false,
-        vec![],
-        vec![],
-    )
+    let results = search_sync(SearchParams {
+        root_path: dir.path().to_str().unwrap(),
+        query: "ab",
+        ..Default::default()
+    })
     .unwrap();
 
     // sync function itself doesn't enforce length — that's the command's job
@@ -436,14 +445,11 @@ fn test_deadline_already_elapsed_returns_partial_results() {
     let past_deadline = Instant::now() - Duration::from_secs(1);
 
     let result = search_sync_with_deadline(
-        root,
-        "World",
-        false,
-        false,
-        false,
-        false,
-        vec![],
-        vec![],
+        SearchParams {
+            root_path: root,
+            query: "World",
+            ..Default::default()
+        },
         past_deadline,
     );
 
@@ -454,7 +460,12 @@ fn test_deadline_already_elapsed_returns_partial_results() {
         result
     );
     // Walker is allowed to return fewer matches than the non-timeout case.
-    let full = search_sync(root, "World", false, false, false, false, vec![], vec![]).unwrap();
+    let full = search_sync(SearchParams {
+        root_path: root,
+        query: "World",
+        ..Default::default()
+    })
+    .unwrap();
     let full_matches: usize = full.iter().map(|r| r.matches.len()).sum();
     let outcome = result.unwrap();
     assert!(
@@ -481,14 +492,11 @@ fn test_deadline_mid_walk_stops_early() {
     let tight = now + Duration::from_millis(0);
 
     let result = search_sync_with_deadline(
-        root,
-        "World",
-        false,
-        false,
-        false,
-        false,
-        vec![],
-        vec![],
+        SearchParams {
+            root_path: root,
+            query: "World",
+            ..Default::default()
+        },
         tight,
     )
     .unwrap();
@@ -496,7 +504,12 @@ fn test_deadline_mid_walk_stops_early() {
     // With effectively no budget, result count must be bounded and must
     // not trigger any panic/error. Zero is valid; anything else is also
     // valid as long as <= full.
-    let full = search_sync(root, "World", false, false, false, false, vec![], vec![]).unwrap();
+    let full = search_sync(SearchParams {
+        root_path: root,
+        query: "World",
+        ..Default::default()
+    })
+    .unwrap();
     let full_files = full.len();
     assert!(
         result.results.len() <= full_files,
@@ -511,14 +524,11 @@ fn test_deadline_mid_walk_stops_early() {
 
 fn checked(root: &str, query: &str) -> SearchOutcome {
     search_sync_with_deadline(
-        root,
-        query,
-        false,
-        false,
-        false,
-        false,
-        vec![],
-        vec![],
+        SearchParams {
+            root_path: root,
+            query,
+            ..Default::default()
+        },
         Instant::now() + Duration::from_secs(5),
     )
     .unwrap()
@@ -676,16 +686,11 @@ fn test_total_matches_never_exceeds_cap() {
     let line = "foo foo foo\n";
     fs::write(root.join("many.md"), line.repeat(350)).unwrap();
 
-    let results = search_sync(
-        root.to_str().unwrap(),
-        "foo",
-        false,
-        false,
-        false,
-        false,
-        vec![],
-        vec![],
-    )
+    let results = search_sync(SearchParams {
+        root_path: root.to_str().unwrap(),
+        query: "foo",
+        ..Default::default()
+    })
     .unwrap();
 
     let total: usize = results
