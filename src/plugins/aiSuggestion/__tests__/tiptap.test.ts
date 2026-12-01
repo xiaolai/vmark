@@ -15,6 +15,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Schema } from "@tiptap/pm/model";
 import { EditorState, type Plugin } from "@tiptap/pm/state";
+import { DecorationSet } from "@tiptap/pm/view";
 
 // Mock CSS
 vi.mock("../ai-suggestion.css", () => ({}));
@@ -79,6 +80,12 @@ function createState(text: string) {
     schema.node("paragraph", null, text ? [schema.text(text)] : []),
   ]);
   return EditorState.create({ doc, schema, plugins: pluginUnderTest ? [pluginUnderTest] : [] });
+}
+
+function getDecorations(plugin: Plugin, state: EditorState): DecorationSet {
+  const decos = plugin.props.decorations?.call(plugin, state);
+  if (!(decos instanceof DecorationSet)) throw new Error("Expected DecorationSet");
+  return decos;
 }
 
 function makeSuggestion(overrides: Partial<AiSuggestion> = {}): AiSuggestion {
@@ -263,7 +270,6 @@ describe("aiSuggestionExtension", () => {
         type: "insert",
         from: 1,
         to: 1,
-        newContent: undefined,
       });
       // When newContent is null/undefined, no insert happens
       expect(suggestion.newContent).toBeUndefined();
@@ -274,7 +280,6 @@ describe("aiSuggestionExtension", () => {
         type: "replace",
         from: 1,
         to: 5,
-        newContent: undefined,
       });
       expect(suggestion.newContent).toBeUndefined();
     });
@@ -751,7 +756,7 @@ describe("aiSuggestion plugin integration", () => {
   describe("plugin decorations", () => {
     it("returns empty DecorationSet when no suggestions", () => {
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       expect(decorations).toBeDefined();
       // Should be empty
       const found = decorations!.find();
@@ -769,7 +774,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.suggestions.set("s1", suggestion);
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       expect(found.length).toBeGreaterThan(0);
     });
@@ -785,7 +790,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.suggestions.set("s1", suggestion);
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       // Should have inline decoration + widget decoration
       expect(found.length).toBe(2);
@@ -801,7 +806,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.suggestions.set("s1", suggestion);
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       // Should have inline decoration only (no buttons — not focused)
       expect(found.length).toBe(1);
@@ -818,7 +823,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.focusedSuggestionId = "s1";
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       // inline decoration + buttons widget
       expect(found.length).toBe(2);
@@ -834,7 +839,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.suggestions.set("s1", suggestion);
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       expect(found.length).toBe(0);
     });
@@ -849,7 +854,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.suggestions.set("s1", suggestion);
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       expect(found.length).toBe(0);
     });
@@ -865,7 +870,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.suggestions.set("s1", suggestion);
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       expect(found.length).toBe(0);
     });
@@ -879,7 +884,7 @@ describe("aiSuggestion plugin integration", () => {
       }));
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       // insert widget + delete inline = 2
       expect(found.length).toBe(2);
@@ -896,7 +901,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.suggestions.set("s1", suggestion);
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
 
       // Get the widget spec and call toDOM
@@ -924,7 +929,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.focusedSuggestionId = "s1";
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
 
       const widgetType = (found[0] as { type?: { toDOM?: () => HTMLElement } }).type;
@@ -947,7 +952,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.suggestions.set("s1", suggestion);
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       const widgetType = (found[0] as { type?: { toDOM?: () => HTMLElement } }).type;
       if (widgetType?.toDOM) {
@@ -967,11 +972,7 @@ describe("aiSuggestion plugin integration", () => {
       const event = new MouseEvent("click");
       Object.defineProperty(event, "target", { value: el });
 
-      const result = plugin.props.handleClick?.(
-        { state } as never,
-        0,
-        event,
-      );
+      const result = plugin.props.handleClick?.call(plugin, { state } as never, 0, event);
       expect(result).toBe(true);
       expect(mockAiState.focusSuggestion).toHaveBeenCalledWith("test-id");
 
@@ -986,11 +987,7 @@ describe("aiSuggestion plugin integration", () => {
       const event = new MouseEvent("click");
       Object.defineProperty(event, "target", { value: div });
 
-      const result = plugin.props.handleClick?.(
-        { state } as never,
-        0,
-        event,
-      );
+      const result = plugin.props.handleClick?.call(plugin, { state } as never, 0, event);
       expect(result).toBe(false);
 
       document.body.removeChild(div);
@@ -1233,7 +1230,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.suggestions.set("s1", suggestion);
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       // inline decoration + widget decoration
       expect(found.length).toBe(2);
@@ -1264,7 +1261,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.focusedSuggestionId = "s1";
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       expect(found.length).toBe(2);
 
@@ -1289,7 +1286,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.suggestions.set("s1", suggestion);
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       expect(found.length).toBe(2);
 
@@ -1314,7 +1311,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.focusedSuggestionId = "s1";
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       // inline + buttons widget
       expect(found.length).toBe(2);
@@ -1349,7 +1346,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.focusedSuggestionId = "s1";
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
 
       // Get the widget with buttons (for focused delete, it's the second decoration)
@@ -1391,7 +1388,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.suggestions.set("s1", suggestion);
       mockAiState.focusedSuggestionId = "s1";
 
-      const found = plugin.props.decorations?.(createState("hello world"))!.find();
+      const found = getDecorations(plugin, createState("hello world")).find();
       const widgetType = (found![1] as {
         type?: { toDOM?: (view: unknown) => HTMLElement };
       }).type;
@@ -1419,7 +1416,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.focusedSuggestionId = "s1";
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
 
       const widget = found[0];
@@ -1661,7 +1658,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.focusedSuggestionId = "s1";
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       const widget = found[0];
       const widgetType = (widget as { type?: { toDOM?: () => HTMLElement } }).type;
@@ -1689,7 +1686,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.focusedSuggestionId = "s1";
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       const widget = found[0];
       const widgetType = (widget as { type?: { toDOM?: () => HTMLElement } }).type;
@@ -1716,7 +1713,7 @@ describe("aiSuggestion plugin integration", () => {
       // NOT focused
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       const widget = found[0];
       const widgetType = (widget as { type?: { toDOM?: () => HTMLElement } }).type;
@@ -1740,7 +1737,7 @@ describe("aiSuggestion plugin integration", () => {
       mockAiState.focusedSuggestionId = "s1";
 
       const state = createState("hello world");
-      const decorations = plugin.props.decorations?.(state);
+      const decorations = getDecorations(plugin, state);
       const found = decorations!.find();
       const widget = found[0];
       const widgetType = (widget as { type?: { toDOM?: () => HTMLElement } }).type;

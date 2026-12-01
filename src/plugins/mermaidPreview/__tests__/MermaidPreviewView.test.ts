@@ -99,7 +99,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("becomes visible after show() and renders the diagram", async () => {
-      const anchor = { top: 50, left: 100, width: 10, height: 20 };
+      const anchor = { top: 50, left: 100, bottom: 70, right: 110 };
 
       view.show("graph TD; A-->B", anchor);
 
@@ -112,7 +112,7 @@ describe("MermaidPreviewView", () => {
 
     it("becomes hidden after hide()", () => {
       const editorDom = document.createElement("div");
-      view.show("graph TD; A-->B", { top: 50, left: 100, width: 10, height: 20 }, editorDom);
+      view.show("graph TD; A-->B", { top: 50, left: 100, bottom: 70, right: 110 }, editorDom);
 
       view.hide();
 
@@ -122,7 +122,7 @@ describe("MermaidPreviewView", () => {
 
     it("clears debounce timer on hide", async () => {
       const editorDom = document.createElement("div");
-      view.show("graph TD; A-->B", { top: 50, left: 100, width: 10, height: 20 }, editorDom);
+      view.show("graph TD; A-->B", { top: 50, left: 100, bottom: 70, right: 110 }, editorDom);
 
       view.updateContent("new content");
       view.hide();
@@ -134,7 +134,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("show with language parameter", () => {
-      view.show("test", { top: 0, left: 0, width: 10, height: 10 }, undefined, "svg");
+      view.show("test", { top: 0, left: 0, bottom: 10, right: 10 }, undefined, "svg");
       expect(view.isVisible()).toBe(true);
     });
   });
@@ -142,7 +142,7 @@ describe("MermaidPreviewView", () => {
   describe("updateContent", () => {
     it("debounces mermaid rendering", async () => {
       const editorDom = document.createElement("div");
-      view.show("initial", { top: 0, left: 0, width: 10, height: 10 }, editorDom);
+      view.show("initial", { top: 0, left: 0, bottom: 10, right: 10 }, editorDom);
       await flushRender();
       mockMermaidRender.mockClear();
 
@@ -160,7 +160,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("renders SVG immediately without debounce", () => {
-      view.show("initial", { top: 0, left: 0, width: 10, height: 10 }, undefined, "svg");
+      view.show("initial", { top: 0, left: 0, bottom: 10, right: 10 }, undefined, "svg");
 
       view.updateContent('<svg xmlns="http://www.w3.org/2000/svg"><circle r="7"/></svg>', "svg");
 
@@ -170,7 +170,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("clears pending debounce timer for SVG", async () => {
-      view.show("initial", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("initial", { top: 0, left: 0, bottom: 10, right: 10 });
       await flushRender();
       mockMermaidRender.mockClear();
 
@@ -188,7 +188,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("updates language when provided", async () => {
-      view.show("initial", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("initial", { top: 0, left: 0, bottom: 10, right: 10 });
       await flushRender();
       mockMermaidRender.mockClear();
 
@@ -203,7 +203,7 @@ describe("MermaidPreviewView", () => {
 
   describe("zoom", () => {
     it("zoom in button increases zoom", () => {
-      view.show("graph TD; A-->B", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD; A-->B", { top: 0, left: 0, bottom: 10, right: 10 });
 
       // Find zoom in button and click it
       const container = document.querySelector(".mermaid-preview-popup");
@@ -217,7 +217,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("zoom out button decreases zoom", () => {
-      view.show("graph TD; A-->B", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD; A-->B", { top: 0, left: 0, bottom: 10, right: 10 });
 
       const container = document.querySelector(".mermaid-preview-popup");
       const zoomOutBtn = container?.querySelector('[data-action="out"]') as HTMLElement;
@@ -230,7 +230,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("zoom does not exceed max (300%)", () => {
-      view.show("graph TD; A-->B", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD; A-->B", { top: 0, left: 0, bottom: 10, right: 10 });
 
       const container = document.querySelector(".mermaid-preview-popup");
       const zoomInBtn = container?.querySelector('[data-action="in"]') as HTMLElement;
@@ -245,7 +245,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("zoom does not go below min (10%)", () => {
-      view.show("graph TD; A-->B", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD; A-->B", { top: 0, left: 0, bottom: 10, right: 10 });
 
       const container = document.querySelector(".mermaid-preview-popup");
       const zoomOutBtn = container?.querySelector('[data-action="out"]') as HTMLElement;
@@ -260,7 +260,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("ignores click on non-button zoom area", () => {
-      view.show("graph TD; A-->B", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD; A-->B", { top: 0, left: 0, bottom: 10, right: 10 });
 
       const container = document.querySelector(".mermaid-preview-popup");
       const zoomArea = container?.querySelector(".mermaid-preview-zoom") as HTMLElement;
@@ -278,7 +278,7 @@ describe("MermaidPreviewView", () => {
 
   describe("updatePosition", () => {
     it("does not update position if user has dragged", () => {
-      view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
 
       const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
       const header = container?.querySelector(".mermaid-preview-header") as HTMLElement;
@@ -297,7 +297,7 @@ describe("MermaidPreviewView", () => {
       const currentTop = container.style.top;
       const currentLeft = container.style.left;
 
-      view.updatePosition({ top: 999, left: 999, width: 10, height: 10 });
+      view.updatePosition({ top: 999, left: 999, bottom: 1009, right: 1009 });
 
       expect(container.style.top).toBe(currentTop);
       expect(container.style.left).toBe(currentLeft);
@@ -306,7 +306,7 @@ describe("MermaidPreviewView", () => {
 
   describe("destroy", () => {
     it("removes container from DOM", () => {
-      view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
       const container = document.querySelector(".mermaid-preview-popup");
       expect(container).not.toBeNull();
 
@@ -318,7 +318,7 @@ describe("MermaidPreviewView", () => {
     it("cleans up event listeners", () => {
       const removeSpy = vi.spyOn(document, "removeEventListener");
 
-      view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
       view.destroy();
 
       // Should remove mousemove and mouseup for both drag and resize
@@ -330,7 +330,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("clears debounce timer on destroy", async () => {
-      view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
       view.updateContent("pending");
 
       view.destroy();
@@ -340,7 +340,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("calls cleanupDescendants on destroy", () => {
-      view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
       vi.mocked(cleanupDescendants).mockClear();
 
       view.destroy();
@@ -351,7 +351,7 @@ describe("MermaidPreviewView", () => {
 
   describe("resize", () => {
     it("resizes from SE corner", () => {
-      view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
 
       const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
       const seHandle = container.querySelector('.mermaid-preview-resize-se') as HTMLElement;
@@ -377,7 +377,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("enforces minimum width and height during resize", () => {
-      view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
 
       const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
       container.style.width = "300px";
@@ -406,7 +406,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("resizes from NW corner adjusting position", () => {
-      view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
 
       const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
       const nwHandle = container.querySelector('.mermaid-preview-resize-nw') as HTMLElement;
@@ -426,7 +426,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("does nothing on resize move when not resizing", () => {
-      view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
       const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
       const initialWidth = container.style.width;
 
@@ -441,7 +441,7 @@ describe("MermaidPreviewView", () => {
 
   describe("wheel zoom", () => {
     it("zooms in on Cmd+scroll up", () => {
-      view.show("graph TD; A-->B", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD; A-->B", { top: 0, left: 0, bottom: 10, right: 10 });
 
       const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
       const content = container.querySelector(".mermaid-preview-content") as HTMLElement;
@@ -459,7 +459,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("zooms out on Cmd+scroll down", () => {
-      view.show("graph TD; A-->B", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD; A-->B", { top: 0, left: 0, bottom: 10, right: 10 });
 
       const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
       const content = container.querySelector(".mermaid-preview-content") as HTMLElement;
@@ -477,7 +477,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("does not zoom without modifier key", () => {
-      view.show("graph TD; A-->B", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD; A-->B", { top: 0, left: 0, bottom: 10, right: 10 });
 
       const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
       const content = container.querySelector(".mermaid-preview-content") as HTMLElement;
@@ -494,7 +494,7 @@ describe("MermaidPreviewView", () => {
     });
 
     it("Ctrl+scroll also zooms", () => {
-      view.show("graph TD; A-->B", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD; A-->B", { top: 0, left: 0, bottom: 10, right: 10 });
 
       const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
       const content = container.querySelector(".mermaid-preview-content") as HTMLElement;
@@ -514,7 +514,7 @@ describe("MermaidPreviewView", () => {
 
   describe("drag on controls area", () => {
     it("does not start drag when clicking on zoom controls", () => {
-      view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
 
       const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
       const zoomArea = container.querySelector(".mermaid-preview-zoom") as HTMLElement;
@@ -533,18 +533,18 @@ describe("MermaidPreviewView", () => {
   describe("show edge cases", () => {
     it("appends to host when parent changes", () => {
       const editorDom1 = document.createElement("div");
-      view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 }, editorDom1);
+      view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 }, editorDom1);
       expect(view.isVisible()).toBe(true);
 
       view.hide();
 
       const editorDom2 = document.createElement("div");
-      view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 }, editorDom2);
+      view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 }, editorDom2);
       expect(view.isVisible()).toBe(true);
     });
 
     it("resets zoom and hasDragged on new show", () => {
-      view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
 
       // Zoom in
       const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
@@ -554,14 +554,14 @@ describe("MermaidPreviewView", () => {
       view.hide();
 
       // Show again - zoom should stay as it persists
-      view.show("graph LR", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph LR", { top: 0, left: 0, bottom: 10, right: 10 });
       expect(view.isVisible()).toBe(true);
     });
   });
 
   describe("applyZoom — no SVG element (line 126)", () => {
     it("returns early when preview has no SVG", () => {
-      view.show("graph TD; A-->B", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD; A-->B", { top: 0, left: 0, bottom: 10, right: 10 });
 
       // Zoom in triggers setZoom which calls applyZoom
       // The mermaid render has not settled, so the preview holds no SVG yet
@@ -577,7 +577,7 @@ describe("MermaidPreviewView", () => {
 
   describe("destroy — bound handlers already null (lines 345-346)", () => {
     it("handles double destroy gracefully", () => {
-      view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+      view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
 
       // First destroy clears all bound handlers
       view.destroy();
@@ -612,7 +612,7 @@ describe("applyZoom — SVG with viewBox but no width/height (lines 235-250)", (
   freshViewPerTest((v) => (view = v));
 
   function injectSvg(attrs: Record<string, string> = {}) {
-    view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+    view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
     const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
     const content = container.querySelector(".mermaid-preview-content") as HTMLElement;
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -708,7 +708,7 @@ describe("wheel zoom — boundary conditions", () => {
   freshViewPerTest((v) => (view = v));
 
   it("does not zoom when already at max and scrolling up", () => {
-    view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+    view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
     const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
     const content = container.querySelector(".mermaid-preview-content") as HTMLElement;
     const zoomInBtn = container.querySelector('[data-action="in"]') as HTMLElement;
@@ -728,7 +728,7 @@ describe("wheel zoom — boundary conditions", () => {
   });
 
   it("does not zoom when already at min and scrolling down", () => {
-    view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+    view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
     const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
     const content = container.querySelector(".mermaid-preview-content") as HTMLElement;
     const zoomOutBtn = container.querySelector('[data-action="out"]') as HTMLElement;
@@ -764,11 +764,11 @@ describe("updatePosition — with editor container (line 277-279)", () => {
     editorContainer.appendChild(editorDom);
     document.body.appendChild(editorContainer);
 
-    view.show("graph TD", { top: 50, left: 100, width: 10, height: 20 }, editorDom);
+    view.show("graph TD", { top: 50, left: 100, bottom: 70, right: 110 }, editorDom);
     expect(view.isVisible()).toBe(true);
 
     // updatePosition uses getBoundaryRects path (containerEl is truthy)
-    view.updatePosition({ top: 60, left: 110, width: 10, height: 20 });
+    view.updatePosition({ top: 60, left: 110, bottom: 80, right: 120 });
 
     document.body.removeChild(editorContainer);
   });
@@ -777,11 +777,11 @@ describe("updatePosition — with editor container (line 277-279)", () => {
     const editorDom = document.createElement("div");
     document.body.appendChild(editorDom);
 
-    view.show("graph TD", { top: 50, left: 100, width: 10, height: 20 }, editorDom);
+    view.show("graph TD", { top: 50, left: 100, bottom: 70, right: 110 }, editorDom);
     expect(view.isVisible()).toBe(true);
 
     // updatePosition falls through to getViewportBounds (no .editor-container)
-    view.updatePosition({ top: 60, left: 110, width: 10, height: 20 });
+    view.updatePosition({ top: 60, left: 110, bottom: 80, right: 120 });
 
     document.body.removeChild(editorDom);
   });
@@ -797,7 +797,7 @@ describe("drag — small delta does not set hasDragged (line 106)", () => {
   freshViewPerTest((v) => (view = v));
 
   it("small mouse move (< 5px) does not mark as dragged", () => {
-    view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+    view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
 
     const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
     const header = container.querySelector(".mermaid-preview-header") as HTMLElement;
@@ -809,7 +809,7 @@ describe("drag — small delta does not set hasDragged (line 106)", () => {
     document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
 
     // hasDragged should still be false — updatePosition should still work
-    view.updatePosition({ top: 200, left: 200, width: 10, height: 10 });
+    view.updatePosition({ top: 200, left: 200, bottom: 210, right: 210 });
     // If hasDragged were true, position would not update — so we verify it does update
     expect(container.style.top).not.toBe("");
   });
@@ -825,7 +825,7 @@ describe("resize — missing data-corner attribute (line 129)", () => {
   freshViewPerTest((v) => (view = v));
 
   it("defaults to 'se' when resize handle has no data-corner", () => {
-    view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+    view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
 
     const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
     const seHandle = container.querySelector(".mermaid-preview-resize-se") as HTMLElement;
@@ -854,7 +854,7 @@ describe("drag move — when not dragging (line 101)", () => {
   freshViewPerTest((v) => (view = v));
 
   it("ignores mousemove when not in drag state", () => {
-    view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+    view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
 
     const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
     const initialLeft = container.style.left;
@@ -878,7 +878,7 @@ describe("mouseup — when not dragging (line 112)", () => {
   freshViewPerTest((v) => (view = v));
 
   it("does nothing on mouseup when not in drag state", () => {
-    view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+    view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
 
     const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
     expect(container.classList.contains("dragging")).toBe(false);
@@ -900,7 +900,7 @@ describe("show — container parent check (line 262)", () => {
   freshViewPerTest((v) => (view = v));
 
   it("does not re-append when container is already in the correct host", () => {
-    const anchor = { top: 0, left: 0, width: 10, height: 10 };
+    const anchor = { top: 0, left: 0, bottom: 10, right: 10 };
     // First show — appends to host
     view.show("graph TD", anchor);
 
@@ -923,7 +923,7 @@ describe("doRender — stale results and zoom on landing", () => {
   freshViewPerTest((v) => (view = v));
 
   it("discards a mermaid result that lands after a newer render (live token)", async () => {
-    view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+    view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
     // A newer, synchronous SVG render supersedes the in-flight mermaid one.
     view.updateContent('<svg xmlns="http://www.w3.org/2000/svg"><circle r="7"/></svg>', "svg");
 
@@ -935,7 +935,7 @@ describe("doRender — stale results and zoom on landing", () => {
   });
 
   it("applies the current zoom to the SVG once the render lands", async () => {
-    view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+    view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
     const zoomIn = document.querySelector('.mermaid-preview-popup [data-action="in"]') as HTMLElement;
     zoomIn.click();
 
@@ -954,7 +954,7 @@ describe("updateContent — language override (line 301)", () => {
   freshViewPerTest((v) => (view = v));
 
   it("does not update currentLanguage when language param is undefined", async () => {
-    view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+    view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
     await flushRender();
     mockMermaidRender.mockClear();
 
@@ -977,7 +977,7 @@ describe("resize — mousedown on non-handle element (line 126)", () => {
   freshViewPerTest((v) => (view = v));
 
   it("does not start resize when mousedown target is not a resize handle", () => {
-    view.show("graph TD", { top: 0, left: 0, width: 10, height: 10 });
+    view.show("graph TD", { top: 0, left: 0, bottom: 10, right: 10 });
 
     const container = document.querySelector(".mermaid-preview-popup") as HTMLElement;
 
