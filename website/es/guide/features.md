@@ -459,21 +459,21 @@ VMark guarda automáticamente instantáneas de tus documentos para que puedas re
 
 ## Recuperación de Sesión (Hot Exit)
 
-Cuando VMark se reinicia para instalar una actualización, o se cierra inesperadamente, tu trabajo se preserva y se restaura en el siguiente inicio.
+Cuando cierras VMark, cuando se reinicia para instalar una actualización o cuando se cierra inesperadamente, tu trabajo se preserva y se restaura en el siguiente inicio.
 
-**Qué guarda un reinicio por actualización:**
-- Todas las pestañas abiertas y su contenido (incluyendo cambios no guardados)
+**Qué guarda un cierre o un reinicio por actualización:**
+- Todas las pestañas abiertas y su contenido (un reinicio por actualización conserva también los cambios no guardados)
 - Posiciones del cursor e historial de deshacer/rehacer
 - Disposición de la interfaz: estado de la barra lateral, visibilidad del esquema, modo fuente/enfoque/máquina de escribir, estado del terminal
 - Posición y tamaño de la ventana
 - Espacio de trabajo activo y configuración del explorador de archivos
 
 **Cómo funciona:**
+- Al salir, VMark pregunta primero por los documentos no guardados de cada ventana (consulta [Cerrar pestañas y ventanas](/es/guide/tab-navigation#cerrar-pestanas-y-ventanas)) y luego captura la sesión de todas las ventanas antes de que se cierre ninguna. Un documento que guardaste vuelve guardado, uno que descartaste vuelve con su texto guardado, y un documento sin título descartado no se restaura. Cancelar una pregunta cancela la salida y no se guarda ninguna sesión
 - Cuando eliges reiniciar e instalar una actualización, VMark captura primero el estado completo de la sesión de todas las ventanas
 - Al reiniciar, las pestañas se restauran exactamente como las dejaste, con documentos modificados (no guardados) marcados correspondientemente
 - Los cambios no guardados también se escriben en instantáneas de recuperación cada 10 segundos. Tras un cierre inesperado, VMark los restaura en el siguiente inicio como pestañas no guardadas
 - Las instantáneas de recuperación con más de 7 días se limpian automáticamente
-- Un cierre normal no captura la sesión: VMark te pide primero que guardes los documentos no guardados (consulta [Cerrar pestañas y ventanas](/es/guide/tab-navigation#cerrar-pestanas-y-ventanas)). Aun así, las pestañas abiertas de un espacio de trabajo vuelven la próxima vez que lo abras (consulta [Restauración de Sesión](/es/guide/workspace-management#restauracion-de-sesion))
 
 No se necesita configuración. La recuperación de sesión está siempre activa.
 

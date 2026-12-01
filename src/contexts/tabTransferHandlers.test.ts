@@ -17,36 +17,6 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
   getCurrentWebviewWindow: () => ({ label: "doc-2", emit: mockEmit }),
 }));
 
-const mockGetTabsByWindow = vi.fn();
-const mockDetachTab = vi.fn();
-const mockGetDocument = vi.fn();
-const mockCreateTransferredTab = vi.fn(() => "tab-created");
-const mockUpdateTabTitle = vi.fn();
-const mockInitDocument = vi.fn();
-const mockAddFile = vi.fn();
-
-vi.mock("@/stores/tabStore", () => ({
-  useTabStore: {
-    getState: () => ({
-      getTabsByWindow: mockGetTabsByWindow,
-      detachTab: mockDetachTab,
-      createTransferredTab: mockCreateTransferredTab,
-      updateTabTitle: mockUpdateTabTitle,
-    }),
-  },
-}));
-
-vi.mock("@/stores/documentStore", () => ({
-  useDocumentStore: {
-    getState: () => ({ getDocument: mockGetDocument, initDocument: mockInitDocument }),
-  },
-}));
-
-vi.mock("@/stores/workspaceStore", () => ({
-  useWorkspaceStore: { getState: () => ({ rootPath: "/ws" }) },
-  useRecentFilesStore: { getState: () => ({ addFile: mockAddFile }) },
-}));
-
 vi.mock("@/utils/debug", () => ({
   windowCloseWarn: vi.fn(),
   windowContextError: vi.fn(),
@@ -58,7 +28,29 @@ vi.mock("@/utils/openPolicy", () => ({
   resolveWorkspaceRootForExternalFile: vi.fn(() => null),
 }));
 
+import { useTabStore } from "@/stores/tabStore";
+import { useDocumentStore } from "@/stores/documentStore";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+
 const mockInvoke = vi.mocked(invoke);
+/** Wraps the REAL detachTab: the call is recorded and the tab really leaves. */
+const mockDetachTab = vi.fn(useTabStore.getInitialState().detachTab);
+
+/** Put exactly these tabs in this (the destination) window of the real store. */
+function seedWindowTabs(ids: readonly string[]): void {
+  const titles: Record<string, [string, string]> = {
+    "tab-1": ["Doc 1", "/f.md"],
+    "tab-2": ["Doc 2", "/g.md"],
+  };
+  useTabStore.setState({
+    tabs: {
+      "doc-2": ids.map((id) => {
+        const [title, filePath] = titles[id] ?? [id, null];
+        return { kind: "document" as const, id, title, filePath, isPinned: false, formatId: "markdown" };
+      }),
+    },
+  });
+}
 
 /** Every Tauri command invoked, in order — `close_window` takes no arguments, so only its name shows a close. */
 const invokedCommands = () => mockInvoke.mock.calls.map(([command]) => command);
@@ -72,16 +64,15 @@ function emittedAck(): TabRemovalAck {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockGetTabsByWindow.mockReturnValue([
-    { kind: "document", id: "tab-1", title: "Doc 1", filePath: "/f.md", isPinned: false },
-    { kind: "document", id: "tab-2", title: "Doc 2", filePath: "/g.md", isPinned: false },
-  ]);
+  useTabStore.setState(useTabStore.getInitialState(), true);
+  useDocumentStore.setState(useDocumentStore.getInitialState(), true);
+  useWorkspaceStore.setState(useWorkspaceStore.getInitialState(), true);
+  useTabStore.setState({ detachTab: mockDetachTab });
+  useWorkspaceStore.setState({ rootPath: "/ws" });
+  seedWindowTabs(["tab-1", "tab-2"]);
   // The destination has edited the document since the transfer landed.
-  mockGetDocument.mockReturnValue({
-    content: "# Edited in destination",
-    savedContent: "# Original",
-    isDirty: true,
-  });
+  useDocumentStore.getState().initDocument("tab-1", "# Original", "/f.md");
+  useDocumentStore.getState().setEditorContent("tab-1", "# Edited in destination");
   mockInvoke.mockResolvedValue(undefined);
 });
 
@@ -121,7 +112,7 @@ describe("handleTabRemovalRequest — prepare", () => {
   });
 
   it("refuses when the tab is no longer in this window", async () => {
-    mockGetTabsByWindow.mockReturnValue([]);
+    seedWindowTabs([]);
     const { handleTabRemovalRequest } = await import("./tabTransferHandlers");
     await handleTabRemovalRequest("doc-2", {
       requestId: "req-1",
@@ -137,7 +128,7 @@ describe("handleTabRemovalRequest — prepare", () => {
   });
 
   it("refuses when the document behind the tab is gone", async () => {
-    mockGetDocument.mockReturnValue(null);
+    useDocumentStore.getState().removeDocument("tab-1");
     const { handleTabRemovalRequest } = await import("./tabTransferHandlers");
     await handleTabRemovalRequest("doc-2", {
       requestId: "req-1",
@@ -162,6 +153,7 @@ describe("handleTabRemovalRequest — commit", () => {
     });
 
     expect(mockDetachTab).toHaveBeenCalledWith("doc-2", "tab-1");
+    expect(useTabStore.getState().getTabsByWindow("doc-2").map((t) => t.id)).toEqual(["tab-2"]);
     const ack = emittedAck();
     expect(ack.accepted).toBe(true);
     expect(ack.phase).toBe("commit");
@@ -170,7 +162,7 @@ describe("handleTabRemovalRequest — commit", () => {
   it("acknowledges before the window closes itself", async () => {
     // The auto-close of an emptied doc window must not race the ack — the source
     // is blocked on it.
-    mockGetTabsByWindow.mockReturnValue([]); // no tabs left after the removal
+    seedWindowTabs(["tab-1"]); // no tabs left after the removal
 
     const order: string[] = [];
     mockEmit.mockImplementation((event: string) => {
@@ -209,7 +201,7 @@ describe("handleTabRemovalRequest — commit", () => {
   });
 
   it("is idempotent — committing an already-removed tab still acks", async () => {
-    mockGetTabsByWindow.mockReturnValue([]);
+    seedWindowTabs([]);
     const { handleTabRemovalRequest } = await import("./tabTransferHandlers");
     await handleTabRemovalRequest("doc-2", {
       requestId: "req-2",

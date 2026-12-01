@@ -31,11 +31,11 @@ pub(super) fn tab_id_at_window_point(
             }
             let local = view.convertPoint_fromView(point, None);
             let bounds = view.bounds();
-            if local.x >= bounds.origin.x
-                && local.x <= bounds.origin.x + bounds.size.width
-                && local.y >= bounds.origin.y
-                && local.y <= bounds.origin.y + bounds.size.height
-            {
+            if crate::browser::geometry::rect_contains(
+                (bounds.origin.x, bounds.origin.y),
+                (bounds.size.width, bounds.size.height),
+                (local.x, local.y),
+            ) {
                 return Some(tab_id.clone());
             }
         }

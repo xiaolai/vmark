@@ -27,50 +27,45 @@ vi.mock("@/i18n", () => ({
   },
 }));
 
-// Mock debug logger
-vi.mock("@/utils/debug", () => ({
+// Mock the two debug loggers the tests assert on; the real stores keep the rest.
+vi.mock("@/utils/debug", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/utils/debug")>()),
   windowCloseWarn: vi.fn(),
   tabContextError: vi.fn(),
 }));
 
-// Mock stores
-const mockCreateTransferredTab = vi.fn(() => "restored-tab-id");
-const mockInitDocument = vi.fn();
-const mockGetTabsByWindow = vi.fn();
-const mockDetachTab = vi.fn();
-const mockGetDocument = vi.fn();
+// Real stores. The actions the assertions observe are wrapped, not replaced:
+// each call is recorded AND really changes the store.
+import { useTabStore } from "@/stores/tabStore";
+import { useDocumentStore } from "@/stores/documentStore";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
 
-vi.mock("@/stores/tabStore", () => ({
-  useTabStore: {
-    getState: () => ({
-      createTransferredTab: mockCreateTransferredTab,
-      getTabsByWindow: mockGetTabsByWindow,
-      detachTab: mockDetachTab,
-    }),
-  },
-}));
+const realCreateTransferredTab = useTabStore.getInitialState().createTransferredTab;
+const mockCreateTransferredTab = vi.fn(realCreateTransferredTab);
+const mockDetachTab = vi.fn(useTabStore.getInitialState().detachTab);
+const mockInitDocument = vi.fn(useDocumentStore.getInitialState().initDocument);
 
-vi.mock("@/stores/documentStore", () => ({
-  useDocumentStore: {
-    getState: () => ({
-      initDocument: mockInitDocument,
-      getDocument: mockGetDocument,
-    }),
-  },
-  useUnifiedHistoryStore: { getState: () => ({ documents: {}, clearDocument: vi.fn() }), subscribe: () => () => {} },
-  useRevisionStore: { getState: () => ({ registerEdit: vi.fn(), clearRevision: vi.fn(), updateRevision: vi.fn(), setRevision: vi.fn(), getRevision: vi.fn(() => "rev-mock") }) },
-  useLintStore: { getState: () => ({ clearDiagnostics: vi.fn() }), subscribe: () => () => {} },
-  useLargeFileSessionStore: { getState: () => ({ clearForcedSource: vi.fn() }), subscribe: () => () => {} },
-  useFileLoadStore: { getState: () => ({ active: false }) },
-}));
+/** Put exactly these document tabs in `windowLabel` of the real tab store. */
+function seedTabs(
+  windowLabel: string,
+  tabs: ReadonlyArray<{ id: string; title: string; filePath: string | null }>,
+): void {
+  useTabStore.setState({
+    tabs: {
+      [windowLabel]: tabs.map((t) => ({
+        kind: "document" as const,
+        ...t,
+        isPinned: false,
+        formatId: "markdown",
+      })),
+    },
+  });
+}
 
-const mockGetWorkspaceState = vi.fn(() => ({ rootPath: "/workspace" as string | null }));
-
-vi.mock("@/stores/workspaceStore", () => ({
-  useWorkspaceStore: {
-    getState: (...args: unknown[]) => mockGetWorkspaceState(...args),
-  },
-}));
+/** A clean (saved) document behind `tabId` in the real document store. */
+function seedDoc(tabId: string, content: string, filePath: string | null): void {
+  useDocumentStore.getState().initDocument(tabId, content, filePath);
+}
 
 const mockInvoke = vi.mocked(invoke);
 
@@ -86,8 +81,12 @@ const baseTransferData: TabTransferPayload = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Restore default workspace mock after clearAllMocks resets it
-  mockGetWorkspaceState.mockReturnValue({ rootPath: "/workspace" });
+  useTabStore.setState(useTabStore.getInitialState(), true);
+  useDocumentStore.setState(useDocumentStore.getInitialState(), true);
+  useWorkspaceStore.setState(useWorkspaceStore.getInitialState(), true);
+  useTabStore.setState({ createTransferredTab: mockCreateTransferredTab, detachTab: mockDetachTab });
+  useDocumentStore.setState({ initDocument: mockInitDocument });
+  useWorkspaceStore.setState({ rootPath: "/workspace" });
 });
 
 /** The state the destination window reports back on `prepare` — by definition
@@ -147,7 +146,7 @@ describe("restoreTransferredTab", () => {
     await restoreTransferredTab("main", "window-2", baseTransferData);
 
     expect(mockInitDocument).toHaveBeenCalledWith(
-      "restored-tab-id",
+      "tab-1",
       "# Hello\n\nEdited in the destination window",
       "/path/to/file.md",
       expect.objectContaining({ savedContent: "# Hello" }),
@@ -165,9 +164,9 @@ describe("restoreTransferredTab", () => {
     // Ordering is the safety property: if the commit leg fails we want a
     // duplicate tab (recoverable), never a hole (unrecoverable).
     const order: string[] = [];
-    mockCreateTransferredTab.mockImplementationOnce(() => {
+    mockCreateTransferredTab.mockImplementationOnce((windowLabel, tab) => {
       order.push("restore");
-      return "restored-tab-id";
+      return realCreateTransferredTab(windowLabel, tab);
     });
     mockInvoke.mockImplementation((cmd: string, args?: Record<string, unknown>) => {
       if (cmd === "remove_tab_from_window") order.push(String(args?.phase));
@@ -232,7 +231,7 @@ describe("restoreTransferredTab", () => {
     ).resolves.toBeUndefined();
 
     expect(mockInitDocument).toHaveBeenCalledWith(
-      "restored-tab-id",
+      "tab-1",
       "# Hello\n\nEdited in the destination window",
       "/path/to/file.md",
       expect.objectContaining({ savedContent: "# Hello" }),
@@ -277,7 +276,7 @@ describe("restoreTransferredTab", () => {
       isPinned: false,
     });
     expect(mockInitDocument).toHaveBeenCalledWith(
-      "restored-tab-id",
+      "tab-1",
       "# Hello\n\nEdited in the destination window",
       null,
       expect.objectContaining({ savedContent: "# Hello" }),
@@ -305,29 +304,30 @@ describe("transferTabFromDragOut", () => {
     announce: vi.fn(),
   };
 
-  function setupTabsAndDoc() {
-    mockGetTabsByWindow.mockReturnValue([
-      { kind: "document", id: "tab-1", title: "Doc 1", filePath: "/file1.md", isPinned: false },
-      { kind: "document", id: "tab-2", title: "Doc 2", filePath: "/file2.md", isPinned: false },
+  /** Two tabs in `windowLabel`; only the dragged one (tab-1) is checked for a document. */
+  function setupTabsAndDoc(windowLabel = "main") {
+    seedTabs(windowLabel, [
+      { id: "tab-1", title: "Doc 1", filePath: "/file1.md" },
+      { id: "tab-2", title: "Doc 2", filePath: "/file2.md" },
     ]);
-    mockGetDocument.mockReturnValue({
-      content: "# Content",
-      savedContent: "# Content",
-      isDirty: false,
-    });
+    seedDoc("tab-1", "# Content", "/file1.md");
+  }
+
+  /** The dragged tab is the window's only tab, so detaching it empties the window. */
+  function setupSoleTabAndDoc(windowLabel: string) {
+    seedTabs(windowLabel, [{ id: "tab-1", title: "Doc 1", filePath: "/f1.md" }]);
+    seedDoc("tab-1", "# Content", "/f1.md");
   }
 
   it("does nothing if tab not found", async () => {
-    mockGetTabsByWindow.mockReturnValue([]);
+    seedTabs("main", []);
     await transferTabFromDragOut(defaultOptions);
     expect(mockInvoke).not.toHaveBeenCalled();
     expect(defaultOptions.triggerSnapback).not.toHaveBeenCalled();
   });
 
   it("blocks last tab in main window", async () => {
-    mockGetTabsByWindow.mockReturnValue([
-      { kind: "document", id: "tab-1", title: "Only Tab", filePath: null, isPinned: false },
-    ]);
+    seedTabs("main", [{ id: "tab-1", title: "Only Tab", filePath: null }]);
     await transferTabFromDragOut(defaultOptions);
     expect(defaultOptions.triggerSnapback).toHaveBeenCalledWith("tab-1");
     expect(defaultOptions.announce).toHaveBeenCalledWith(
@@ -337,14 +337,8 @@ describe("transferTabFromDragOut", () => {
   });
 
   it("allows last tab from non-main window", async () => {
-    mockGetTabsByWindow.mockReturnValue([
-      { kind: "document", id: "tab-1", title: "Only Tab", filePath: null, isPinned: false },
-    ]);
-    mockGetDocument.mockReturnValue({
-      content: "content",
-      savedContent: "content",
-      isDirty: false,
-    });
+    seedTabs("secondary", [{ id: "tab-1", title: "Only Tab", filePath: null }]);
+    seedDoc("tab-1", "content", null);
     mockInvoke.mockResolvedValueOnce("window-2"); // find_drop_target_window
     mockInvoke.mockResolvedValueOnce(undefined); // transfer_tab_to_existing_window
 
@@ -355,11 +349,10 @@ describe("transferTabFromDragOut", () => {
   });
 
   it("snaps back and announces when the document is missing", async () => {
-    mockGetTabsByWindow.mockReturnValue([
-      { kind: "document", id: "tab-1", title: "Doc 1", filePath: null, isPinned: false },
-      { kind: "document", id: "tab-2", title: "Doc 2", filePath: null, isPinned: false },
-    ]);
-    mockGetDocument.mockReturnValue(null);
+    seedTabs("main", [
+      { id: "tab-1", title: "Doc 1", filePath: null },
+      { id: "tab-2", title: "Doc 2", filePath: null },
+    ]); // no document seeded behind tab-1
     await transferTabFromDragOut(defaultOptions);
     expect(mockInvoke).not.toHaveBeenCalled();
     // A dropped tab that silently returns to nowhere reads as a broken drag.
@@ -430,17 +423,10 @@ describe("transferTabFromDragOut", () => {
   });
 
   it("auto-closes non-main window when no remaining tabs", async () => {
-    setupTabsAndDoc();
+    // The dragged tab is the window's only tab: after the real detach, none remain.
+    setupSoleTabAndDoc("secondary");
     mockInvoke.mockResolvedValueOnce(null); // find_drop_target_window
     mockInvoke.mockResolvedValueOnce("new-win"); // detach_tab_to_new_window
-
-    // After detach, no remaining tabs
-    mockGetTabsByWindow
-      .mockReturnValueOnce([
-        { kind: "document", id: "tab-1", title: "Doc 1", filePath: "/f1.md", isPinned: false },
-        { kind: "document", id: "tab-2", title: "Doc 2", filePath: "/f2.md", isPinned: false },
-      ])
-      .mockReturnValueOnce([]); // remaining = 0
 
     const opts = { ...defaultOptions, windowLabel: "secondary" };
     await transferTabFromDragOut(opts);
@@ -453,14 +439,8 @@ describe("transferTabFromDragOut", () => {
     setupTabsAndDoc();
     mockInvoke.mockResolvedValueOnce("window-2"); // find_drop_target_window
     mockInvoke.mockResolvedValueOnce(undefined); // transfer_tab_to_existing_window
-
-    // After detach, no remaining tabs but window is main
-    mockGetTabsByWindow
-      .mockReturnValueOnce([
-        { kind: "document", id: "tab-1", title: "Doc 1", filePath: "/f1.md", isPinned: false },
-        { kind: "document", id: "tab-2", title: "Doc 2", filePath: "/f2.md", isPinned: false },
-      ])
-      .mockReturnValueOnce([]); // remaining = 0
+    // Main can never be emptied by a drag-out (its last tab is refused above), so
+    // the real store leaves tab-2 behind; the guard is that main never closes.
 
     await transferTabFromDragOut(defaultOptions); // windowLabel = "main"
 
@@ -491,7 +471,7 @@ describe("transferTabFromDragOut", () => {
     await vi.waitFor(() => {
       expect(mockInvoke).toHaveBeenCalledWith("remove_tab_from_window", expect.objectContaining({ targetWindowLabel: "window-2", phase: "prepare" }));
       expect(mockInitDocument).toHaveBeenCalledWith(
-        "restored-tab-id",
+        "tab-1",
         "# Hello\n\nEdited in the destination window",
         "/path/to/file.md",
         expect.objectContaining({ savedContent: "# Hello" }),
@@ -567,15 +547,8 @@ describe("transferTabFromDragOut", () => {
   });
 
   it("close_window catch logs error via windowCloseWarn", async () => {
-    setupTabsAndDoc();
-
-    // After detach, no remaining tabs in non-main window
-    mockGetTabsByWindow
-      .mockReturnValueOnce([
-        { kind: "document", id: "tab-1", title: "Doc 1", filePath: "/f1.md", isPinned: false },
-        { kind: "document", id: "tab-2", title: "Doc 2", filePath: "/f2.md", isPinned: false },
-      ])
-      .mockReturnValueOnce([]);
+    // After the real detach, no tabs remain in the non-main window.
+    setupSoleTabAndDoc("secondary");
 
     mockInvoke
       .mockResolvedValueOnce(null)  // find_drop_target_window
@@ -597,7 +570,7 @@ describe("transferTabFromDragOut", () => {
   });
 
   it("uses null workspaceRoot when rootPath is null (line 93 ?? null branch)", async () => {
-    mockGetWorkspaceState.mockReturnValueOnce({ rootPath: null });
+    useWorkspaceStore.setState({ rootPath: null });
     setupTabsAndDoc();
     mockInvoke.mockResolvedValueOnce(null);
     mockInvoke.mockResolvedValueOnce("new-win");
@@ -610,14 +583,7 @@ describe("transferTabFromDragOut", () => {
   });
 
   it("close_window non-Error rejection uses String() in windowCloseWarn", async () => {
-    setupTabsAndDoc();
-
-    mockGetTabsByWindow
-      .mockReturnValueOnce([
-        { kind: "document", id: "tab-1", title: "Doc 1", filePath: "/f1.md", isPinned: false },
-        { kind: "document", id: "tab-2", title: "Doc 2", filePath: "/f2.md", isPinned: false },
-      ])
-      .mockReturnValueOnce([]);
+    setupSoleTabAndDoc("secondary");
 
     mockInvoke
       .mockResolvedValueOnce(null)          // find_drop_target_window
@@ -638,15 +604,11 @@ describe("transferTabFromDragOut", () => {
   });
 
   it("handles tab with null filePath", async () => {
-    mockGetTabsByWindow.mockReturnValue([
-      { kind: "document", id: "tab-1", title: "Untitled", filePath: undefined, isPinned: false },
-      { kind: "document", id: "tab-2", title: "Doc 2", filePath: "/f.md", isPinned: false },
+    seedTabs("main", [
+      { id: "tab-1", title: "Untitled", filePath: null },
+      { id: "tab-2", title: "Doc 2", filePath: "/f.md" },
     ]);
-    mockGetDocument.mockReturnValue({
-      content: "hello",
-      savedContent: "hello",
-      isDirty: false,
-    });
+    seedDoc("tab-1", "hello", null);
     mockInvoke.mockResolvedValueOnce(null);
     mockInvoke.mockResolvedValueOnce("new-win");
 

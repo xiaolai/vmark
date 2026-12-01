@@ -33,12 +33,20 @@
 //!   change than this work item; until then, a bad chord reaching `rebuild_menu`
 //!   is misreported, and that is a known gap rather than a claim of correctness.
 //!
+//! - **Testable seam.** The recent-list commands delegate to runtime-generic
+//!   helpers (`recent_files`, `recent_workspaces`) so `commands.test.rs` drives
+//!   them on Tauri's mock runtime (the no-menu path only: on macOS muda refuses
+//!   to build menu items off the main thread). `rebuild_menu` and
+//!   `update_menu_accelerators` go through Wry-only builders
+//!   (`create_localized_menu`, `apply_accelerator_diff`), so they have no
+//!   mock-runtime test here.
+//!
 //! @coordinates-with `lib.rs` (registers these commands in `generate_handler!`)
 //! @coordinates-with `accelerators.rs` (owns the invalid-chord classification)
 
 use std::collections::HashMap;
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Runtime};
 
 use crate::command_error::CommandError;
 
@@ -46,10 +54,29 @@ use super::accelerators::apply_accelerator_diff;
 use super::dynamic::{update_recent_files_menu, update_recent_workspaces_menu};
 use super::localized::create_localized_menu;
 
+/// A failure building, attaching or walking the menu tree: always `internal`,
+/// because the caller neither caused it nor can act on it.
+fn menu_tree_error(error: impl std::fmt::Display) -> CommandError {
+    CommandError::internal(error.to_string())
+}
+
+/// `update_recent_files` on any runtime.
+fn recent_files<R: Runtime>(app: &AppHandle<R>, files: Vec<String>) -> Result<(), CommandError> {
+    update_recent_files_menu(app, files).map_err(menu_tree_error)
+}
+
+/// `update_recent_workspaces` on any runtime.
+fn recent_workspaces<R: Runtime>(
+    app: &AppHandle<R>,
+    workspaces: Vec<String>,
+) -> Result<(), CommandError> {
+    update_recent_workspaces_menu(app, workspaces).map_err(menu_tree_error)
+}
+
 /// Update the Open Recent submenu with the given file paths.
 #[tauri::command]
 pub fn update_recent_files(app: AppHandle, files: Vec<String>) -> Result<(), CommandError> {
-    update_recent_files_menu(&app, files).map_err(|e| CommandError::internal(e.to_string()))
+    recent_files(&app, files)
 }
 
 /// Update the Open Recent Workspace submenu with the given workspace paths.
@@ -58,8 +85,7 @@ pub fn update_recent_workspaces(
     app: AppHandle,
     workspaces: Vec<String>,
 ) -> Result<(), CommandError> {
-    update_recent_workspaces_menu(&app, workspaces)
-        .map_err(|e| CommandError::internal(e.to_string()))
+    recent_workspaces(&app, workspaces)
 }
 
 /// Rebuild the application menu with custom keyboard shortcuts.
@@ -75,10 +101,8 @@ pub fn rebuild_menu(
 ) -> Result<(), CommandError> {
     // create_localized_menu commits the full accelerator snapshot to the
     // cache once the menu tree is built, so we don't seed anything here.
-    let menu = create_localized_menu(&app, Some(&shortcuts))
-        .map_err(|e| CommandError::internal(e.to_string()))?;
-    app.set_menu(menu)
-        .map_err(|e| CommandError::internal(e.to_string()))?;
+    let menu = create_localized_menu(&app, Some(&shortcuts)).map_err(menu_tree_error)?;
+    app.set_menu(menu).map_err(menu_tree_error)?;
 
     #[cfg(target_os = "macos")]
     crate::macos_menu::apply_menu_fixes(&app);
@@ -114,3 +138,7 @@ pub fn update_menu_accelerators(
 ) -> Result<(), CommandError> {
     apply_accelerator_diff(&app, &shortcuts).map(|_| ())
 }
+
+#[cfg(all(test, not(target_os = "windows")))]
+#[path = "commands.test.rs"]
+mod tests;

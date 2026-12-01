@@ -11,7 +11,7 @@ use std::collections::HashMap;
 
 use rust_i18n::t;
 use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
-use tauri::AppHandle;
+use tauri::{AppHandle, Runtime};
 
 #[path = "dynamic_layout.rs"]
 mod layout;
@@ -26,15 +26,21 @@ use super::{
 };
 
 /// Update the Open Recent submenu with the given list of file paths.
-pub fn update_recent_files_menu(app: &AppHandle, files: Vec<String>) -> tauri::Result<()> {
+///
+/// The recent-menu functions are generic over the runtime so `commands.test.rs`
+/// can drive them on Tauri's mock runtime; production passes the Wry handle.
+pub fn update_recent_files_menu<R: Runtime>(
+    app: &AppHandle<R>,
+    files: Vec<String>,
+) -> tauri::Result<()> {
     // Store snapshot of files for lookup when menu items are clicked
     replace_snapshot(&RECENT_FILES_SNAPSHOT, files.clone());
     fill_recent_submenu(app, RECENT_FILES_SUBMENU_ID, &RECENT_FILES_MENU, &files)
 }
 
 /// Update the Open Recent Workspace submenu with the given list of workspace paths.
-pub fn update_recent_workspaces_menu(
-    app: &AppHandle,
+pub fn update_recent_workspaces_menu<R: Runtime>(
+    app: &AppHandle<R>,
     workspaces: Vec<String>,
 ) -> tauri::Result<()> {
     replace_snapshot(&RECENT_WORKSPACES_SNAPSHOT, workspaces.clone());
@@ -49,8 +55,8 @@ pub fn update_recent_workspaces_menu(
 /// Replace the items of recent submenu `submenu_id` with the rows
 /// `recent_submenu` lays out. No menu yet, or no such submenu, is not an error:
 /// the snapshot is already stored and the next build reads it.
-fn fill_recent_submenu(
-    app: &AppHandle,
+fn fill_recent_submenu<R: Runtime>(
+    app: &AppHandle<R>,
     submenu_id: &str,
     kind: &RecentMenu,
     paths: &[String],
@@ -76,10 +82,7 @@ fn fill_recent_submenu(
 }
 
 /// The submenu `id` nested one level under any top-level menu, if present.
-fn find_nested_submenu(
-    menu: &Menu<tauri::Wry>,
-    id: &str,
-) -> tauri::Result<Option<Submenu<tauri::Wry>>> {
+fn find_nested_submenu<R: Runtime>(menu: &Menu<R>, id: &str) -> tauri::Result<Option<Submenu<R>>> {
     for item in menu.items()? {
         if let MenuItemKind::Submenu(sub) = item {
             if let Some(MenuItemKind::Submenu(found)) = sub.get(id) {

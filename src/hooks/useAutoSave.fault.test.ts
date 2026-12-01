@@ -14,22 +14,6 @@ vi.mock("@/contexts/WindowContext", () => ({
   useWindowLabel: vi.fn(() => "main"),
 }));
 
-vi.mock("@/stores/documentStore", () => ({
-  useDocumentStore: {
-    getState: vi.fn(),
-  },
-}));
-
-vi.mock("@/stores/tabStore", () => ({
-  useTabStore: {
-    getState: vi.fn(),
-  },
-}));
-
-vi.mock("@/stores/settingsStore", () => ({
-  useSettingsStore: vi.fn(),
-}));
-
 vi.mock("@/services/persistence/saveToPath", () => ({
   saveToPath: vi.fn(),
 }));
@@ -50,35 +34,43 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { saveToPath } from "@/services/persistence/saveToPath";
 import { saveError } from "@/utils/debug";
 
+/**
+ * Seed the REAL tab and document stores: one tab per entry in window "main",
+ * each document edited away from its saved text so it is dirty.
+ */
+function seedDirtyTabs(docs: ReadonlyArray<{ id: string; filePath: string; content: string }>): void {
+  useTabStore.setState(useTabStore.getInitialState(), true);
+  useDocumentStore.setState(useDocumentStore.getInitialState(), true);
+  useTabStore.setState({
+    tabs: {
+      main: docs.map(({ id, filePath }) => ({
+        kind: "document" as const,
+        id,
+        title: id,
+        isPinned: false,
+        filePath,
+        formatId: "markdown",
+      })),
+    },
+  });
+  for (const { id, filePath, content } of docs) {
+    useDocumentStore.getState().initDocument(id, "", filePath);
+    useDocumentStore.getState().setEditorContent(id, content);
+  }
+}
+
 describe("useAutoSave — fault injection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers();
 
     // Default: auto-save enabled with 1 second interval
-    vi.mocked(useSettingsStore).mockImplementation((selector) => {
-      const state = {
-        general: {
-          autoSaveEnabled: true,
-          autoSaveInterval: 1,
-        },
-      };
-      return selector(state as Parameters<typeof selector>[0]);
-    });
+    useSettingsStore.getState().resetSettings();
+    useSettingsStore.setState((state) => ({
+      general: { ...state.general, autoSaveEnabled: true, autoSaveInterval: 1 },
+    }));
 
-    vi.mocked(useTabStore.getState).mockReturnValue({
-      tabs: { main: [{ id: "tab-1" }] },
-    } as unknown as ReturnType<typeof useTabStore.getState>);
-
-    vi.mocked(useDocumentStore.getState).mockReturnValue({
-      getDocument: vi.fn().mockReturnValue({
-        isDirty: true,
-        filePath: "/tmp/doc.md",
-        content: "Hello World",
-        isMissing: false,
-        isDivergent: false,
-      }),
-    } as unknown as ReturnType<typeof useDocumentStore.getState>);
+    seedDirtyTabs([{ id: "tab-1", filePath: "/tmp/doc.md", content: "Hello World" }]);
   });
 
   afterEach(() => {
@@ -135,31 +127,16 @@ describe("useAutoSave — fault injection", () => {
   it("document remains dirty after save failure (not marked as saved)", async () => {
     vi.mocked(saveToPath).mockRejectedValue(new Error("ENOSPC: no space left on device"));
 
-    // Track whether markAutoSaved is called by checking the mock's return value
-    const getDocMock = vi.fn().mockReturnValue({
-      isDirty: true,
-      filePath: "/tmp/doc.md",
-      content: "Hello World",
-      isMissing: false,
-      isDivergent: false,
-    });
-    const markAutoSavedMock = vi.fn();
-
-    vi.mocked(useDocumentStore.getState).mockReturnValue({
-      getDocument: getDocMock,
-      markAutoSaved: markAutoSavedMock,
-    } as unknown as ReturnType<typeof useDocumentStore.getState>);
-
     renderHook(() => useAutoSave());
 
     await act(async () => {
       vi.advanceTimersByTime(1000);
     });
 
-    // saveToPath handles markAutoSaved internally — but since it rejected,
-    // the document store should NOT have markAutoSaved called from useAutoSave.
-    // The isDirty flag remains true because saveToPath threw before reaching success path.
-    // On the next cycle, getDocument still returns isDirty: true, so retry is attempted.
+    // saveToPath marks the document saved itself — but since it rejected,
+    // useAutoSave must not mark it either: the real document stays dirty, so
+    // the next cycle retries.
+    expect(useDocumentStore.getState().getDocument("tab-1")?.isDirty).toBe(true);
     await act(async () => {
       vi.advanceTimersByTime(1000);
     });
@@ -204,21 +181,13 @@ describe("useAutoSave — fault injection", () => {
   });
 
   it("saves remaining tabs when first tab hits disk full", async () => {
-    vi.mocked(useTabStore.getState).mockReturnValue({
-      tabs: { main: [{ id: "tab-1" }, { id: "tab-2" }, { id: "tab-3" }] },
-    } as unknown as ReturnType<typeof useTabStore.getState>);
-
-    const getDocMock = vi.fn((tabId: string) => ({
-      isDirty: true,
-      filePath: `/tmp/${tabId}.md`,
-      content: `Content ${tabId}`,
-      isMissing: false,
-      isDivergent: false,
-    }));
-
-    vi.mocked(useDocumentStore.getState).mockReturnValue({
-      getDocument: getDocMock,
-    } as unknown as ReturnType<typeof useDocumentStore.getState>);
+    seedDirtyTabs(
+      ["tab-1", "tab-2", "tab-3"].map((tabId) => ({
+        id: tabId,
+        filePath: `/tmp/${tabId}.md`,
+        content: `Content ${tabId}`,
+      })),
+    );
 
     // Tab 1 fails, tab 2 and 3 succeed
     vi.mocked(saveToPath)
@@ -243,21 +212,10 @@ describe("useAutoSave — fault injection", () => {
     // All saves fail
     vi.mocked(saveToPath).mockRejectedValue(new Error("ENOSPC"));
 
-    vi.mocked(useTabStore.getState).mockReturnValue({
-      tabs: { main: [{ id: "tab-1" }, { id: "tab-2" }] },
-    } as unknown as ReturnType<typeof useTabStore.getState>);
-
-    const getDocMock = vi.fn(() => ({
-      isDirty: true,
-      filePath: "/tmp/doc.md",
-      content: "Content",
-      isMissing: false,
-      isDivergent: false,
-    }));
-
-    vi.mocked(useDocumentStore.getState).mockReturnValue({
-      getDocument: getDocMock,
-    } as unknown as ReturnType<typeof useDocumentStore.getState>);
+    seedDirtyTabs([
+      { id: "tab-1", filePath: "/tmp/doc.md", content: "Content" },
+      { id: "tab-2", filePath: "/tmp/doc.md", content: "Content" },
+    ]);
 
     renderHook(() => useAutoSave());
 

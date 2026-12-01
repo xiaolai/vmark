@@ -27,49 +27,6 @@ vi.mock("@/services/navigation/fileOpen", () => ({
   handleOpen: (...args: unknown[]) => mockHandleOpen(...args),
 }));
 
-const mockWorkspaceState = {
-  rootPath: null as string | null,
-  isWorkspaceMode: false,
-  config: null as
-    | { excludeFolders?: string[]; showHiddenFiles?: boolean; showAllFiles?: boolean }
-    | null,
-};
-
-const mockRecentFilesState = { files: [] as { path: string; timestamp: number }[], removeFile: vi.fn() };
-const mockRecentFilesGetState = vi.fn(() => mockRecentFilesState);
-const mockRecentWorkspacesState = { workspaces: [] };
-
-vi.mock("@/stores/workspaceStore", () => ({
-  useWorkspaceStore: Object.assign(
-    vi.fn((selector: (s: typeof mockWorkspaceState) => unknown) => {
-      return selector ? selector(mockWorkspaceState) : mockWorkspaceState;
-    }),
-    { getState: () => mockWorkspaceState },
-  ),
-  useRecentFilesStore: Object.assign(
-    vi.fn((selector?: (s: typeof mockRecentFilesState) => unknown) =>
-      selector ? selector(mockRecentFilesState) : mockRecentFilesState,
-    ),
-    { getState: (...args: unknown[]) => mockRecentFilesGetState(...args) },
-  ),
-  useRecentWorkspacesStore: Object.assign(
-    vi.fn((selector?: (s: typeof mockRecentWorkspacesState) => unknown) =>
-      selector ? selector(mockRecentWorkspacesState) : mockRecentWorkspacesState,
-    ),
-    { getState: () => mockRecentWorkspacesState },
-  ),
-}));
-
-const mockTabsState = { tabs: {} as Record<string, unknown[]>, activeTabId: {} as Record<string, string | null> };
-vi.mock("@/stores/tabStore", () => ({
-  useTabStore: Object.assign(
-    vi.fn((selector?: (s: typeof mockTabsState) => unknown) =>
-      selector ? selector(mockTabsState) : mockTabsState,
-    ),
-    { getState: vi.fn(() => ({ getTabsByWindow: () => [], ...mockTabsState })) },
-  ),
-}));
-
 vi.mock("@/utils/imeGuard", () => ({
   isImeKeyEvent: vi.fn(() => false),
 }));
@@ -86,18 +43,39 @@ vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
 
-vi.mock("@/stores/geniePickerStore", () => ({
-  useGeniePickerStore: {
-    getState: vi.fn(() => ({ isOpen: false, closePicker: vi.fn() })),
-  },
-}));
-
 // --- Imports (after mocks) ---
 
 import { useFileTree } from "@/components/Sidebar/FileExplorer/useFileTree";
 import { useQuickOpenStore } from "@/stores/quickOpenStore";
 import { useGeniePickerStore } from "@/stores/geniePickerStore";
+import { useRecentFilesStore, useWorkspaceStore } from "@/stores/workspaceStore";
+import { useTabStore } from "@/stores/tabStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+import { normalizeWorkspaceConfig } from "@/stores/workspaceConfigDefaults";
 import { QuickOpen } from "./QuickOpen";
+
+/** Open a workspace at `rootPath` in the real store (null = no workspace). */
+function setWorkspace(
+  rootPath: string | null,
+  config: { showHiddenFiles: boolean; showAllFiles: boolean } | null = null,
+): void {
+  useWorkspaceStore.setState({
+    rootPath,
+    isWorkspaceMode: rootPath !== null,
+    config: config && { ...normalizeWorkspaceConfig(null), ...config },
+  });
+}
+
+/** Seed the real recent-files store, most recent first. */
+function setRecentFiles(paths: readonly string[]): void {
+  useRecentFilesStore.setState({
+    files: paths.map((path, i) => ({
+      path,
+      name: path.slice(path.lastIndexOf("/") + 1),
+      timestamp: Date.now() - i * 1000,
+    })),
+  });
+}
 
 // --- Setup ---
 
@@ -111,10 +89,11 @@ afterAll(() => {
 
 beforeEach(() => {
   useQuickOpenStore.setState({ isOpen: false });
-  mockWorkspaceState.rootPath = null;
-  mockWorkspaceState.isWorkspaceMode = false;
-  mockWorkspaceState.config = null;
-  mockRecentFilesGetState.mockReturnValue({ files: [], removeFile: vi.fn() });
+  useSettingsStore.getState().resetSettings();
+  useWorkspaceStore.setState(useWorkspaceStore.getInitialState(), true);
+  useTabStore.setState(useTabStore.getInitialState(), true);
+  useGeniePickerStore.setState(useGeniePickerStore.getInitialState(), true);
+  setRecentFiles([]);
   vi.clearAllMocks();
 });
 
@@ -134,9 +113,11 @@ describe("QuickOpen", () => {
   });
 
   it("closes GeniePicker when opening", () => {
+    useGeniePickerStore.getState().openPicker();
+    expect(useGeniePickerStore.getState().isOpen).toBe(true);
     useQuickOpenStore.setState({ isOpen: true });
     render(<QuickOpen windowLabel="main" />);
-    expect(useGeniePickerStore.getState).toHaveBeenCalled();
+    expect(useGeniePickerStore.getState().isOpen).toBe(false);
   });
 
   it("Escape key closes the overlay", () => {
@@ -196,16 +177,11 @@ describe("QuickOpen", () => {
   });
 
   it("shows workspace placeholder when in workspace mode", () => {
-    mockWorkspaceState.rootPath = "/workspace";
-    mockWorkspaceState.isWorkspaceMode = true;
+    setWorkspace("/workspace");
 
     useQuickOpenStore.setState({ isOpen: true });
     render(<QuickOpen windowLabel="main" />);
     expect(screen.getByPlaceholderText("Open file…")).toBeInTheDocument();
-
-    // Restore
-    mockWorkspaceState.rootPath = null;
-    mockWorkspaceState.isWorkspaceMode = false;
   });
 
   it("shows 'No files found' when filtering with no matches", async () => {
@@ -312,13 +288,7 @@ describe("QuickOpen", () => {
 
 describe("QuickOpen with file items", () => {
   beforeEach(() => {
-    mockRecentFilesGetState.mockReturnValue({
-      files: [
-        { path: "/docs/readme.md", timestamp: Date.now() },
-        { path: "/docs/notes.md", timestamp: Date.now() - 1000 },
-      ],
-      removeFile: vi.fn(),
-    });
+    setRecentFiles(["/docs/readme.md", "/docs/notes.md"]);
   });
 
   it("renders file items from recent files", () => {
@@ -482,9 +452,7 @@ describe("shared overlay shell (WI-UI3.1)", () => {
  */
 describe("workspace tier visibility follows the workspace config (#1428)", () => {
   it("passes the config's showHiddenFiles / showAllFiles through to the file tree", () => {
-    mockWorkspaceState.rootPath = "/ws";
-    mockWorkspaceState.isWorkspaceMode = true;
-    mockWorkspaceState.config = { showHiddenFiles: true, showAllFiles: true };
+    setWorkspace("/ws", { showHiddenFiles: true, showAllFiles: true });
     useQuickOpenStore.setState({ isOpen: true });
 
     render(<QuickOpen windowLabel="main" />);
@@ -496,9 +464,7 @@ describe("workspace tier visibility follows the workspace config (#1428)", () =>
   });
 
   it("keeps both off when the config leaves them off", () => {
-    mockWorkspaceState.rootPath = "/ws";
-    mockWorkspaceState.isWorkspaceMode = true;
-    mockWorkspaceState.config = { showHiddenFiles: false, showAllFiles: false };
+    setWorkspace("/ws", { showHiddenFiles: false, showAllFiles: false });
     useQuickOpenStore.setState({ isOpen: true });
 
     render(<QuickOpen windowLabel="main" />);
@@ -510,9 +476,7 @@ describe("workspace tier visibility follows the workspace config (#1428)", () =>
   });
 
   it("defaults to hiding both when the workspace has no config yet", () => {
-    mockWorkspaceState.rootPath = "/ws";
-    mockWorkspaceState.isWorkspaceMode = true;
-    mockWorkspaceState.config = null;
+    setWorkspace("/ws");
     useQuickOpenStore.setState({ isOpen: true });
 
     render(<QuickOpen windowLabel="main" />);
@@ -533,8 +497,7 @@ describe("workspace tier visibility follows the workspace config (#1428)", () =>
  */
 describe("workspace tier follows the window's watcher", () => {
   it.each(["main", "doc-3"])("subscribes under the window label %s", (label) => {
-    mockWorkspaceState.rootPath = "/ws";
-    mockWorkspaceState.isWorkspaceMode = true;
+    setWorkspace("/ws");
     useQuickOpenStore.setState({ isOpen: true });
 
     render(<QuickOpen windowLabel={label} />);
@@ -554,13 +517,7 @@ describe("workspace tier follows the window's watcher", () => {
  */
 describe("selection routes by file type (#1428)", () => {
   beforeEach(() => {
-    mockRecentFilesGetState.mockReturnValue({
-      files: [
-        { path: "/ws/notes.md", timestamp: Date.now() },
-        { path: "/ws/archive.zip", timestamp: Date.now() - 1000 },
-      ],
-      removeFile: vi.fn(),
-    });
+    setRecentFiles(["/ws/notes.md", "/ws/archive.zip"]);
   });
 
   it("opens a registered format in a VMark tab", () => {

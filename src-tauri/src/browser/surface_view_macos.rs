@@ -4,7 +4,9 @@
 //! refers to that module (which is `imp` under surface.rs). Pure objc2/Tauri glue — no
 //! thread-local state.
 
-use crate::browser::eval_outcome::{script_error_message, EvalFailure, MAX_EVAL_RESULT_UTF16};
+use crate::browser::eval_outcome::{
+    classify_completion, script_error_message, CompletionValue, EvalFailure,
+};
 use crate::browser::native_failure::NativeSurfaceError;
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
@@ -30,17 +32,10 @@ pub(super) fn frame_for_dom_rect(
 ) -> CGRect {
     // SAFETY: read-only view-hierarchy access on the main thread (callers are
     // inside on_main); the webview is retained by the caller's map.
-    let origin_y = match unsafe { webview.superview() } {
-        Some(parent) => crate::browser::geometry::appkit_origin_y(
-            parent.bounds().size.height,
-            parent.isFlipped(),
-            y,
-            height,
-        ),
-        // Detached mid-teardown: nothing will be seen either way — keep the DOM
-        // value rather than invent a frame.
-        None => y,
-    };
+    let parent = unsafe { webview.superview() }
+        .map(|parent| (parent.bounds().size.height, parent.isFlipped()));
+    // A detached webview (mid-teardown) keeps the DOM value; geometry.rs decides.
+    let origin_y = crate::browser::geometry::appkit_frame_origin_y(parent, y, height);
     CGRect {
         origin: CGPoint { x, y: origin_y },
         size: CGSize { width, height },
@@ -109,19 +104,26 @@ fn script_error(error: &NSError) -> String {
 ///   - a non-string object → `ScriptError` naming the rule (VMark's scripts
 ///     return JSON strings); its class is logged, never its `-description`, which
 ///     is page-derived;
-///   - a string past [`MAX_EVAL_RESULT_UTF16`] → `TooLarge`, measured on the
+///   - a string past `MAX_EVAL_RESULT_UTF16` → `TooLarge`, measured on the
 ///     `NSString` BEFORE it is copied into Rust, so the bound caps the allocation.
 pub(super) fn js_result_to_outcome(
     value: *mut AnyObject,
     error: *mut NSError,
 ) -> Result<String, EvalFailure> {
-    if !error.is_null() {
-        // SAFETY: WebKit hands the completion handler a valid (autoreleased) error.
-        let error: &NSError = unsafe { &*error };
-        return Err(EvalFailure::ScriptError(script_error(error)));
-    }
+    // SAFETY: WebKit hands the completion handler a valid (autoreleased) error
+    // when the pointer is non-null.
+    let error = (!error.is_null()).then(|| script_error(unsafe { &*error }));
+    // `classify_completion` (eval_outcome.rs) owns the precedence and the bound;
+    // the value is read only for an error-free completion.
+    let ns = classify_completion(error, || completion_value(value))?;
+    Ok(ns.to_string())
+}
+
+/// Read the completion's value class (and, for a string, its UTF-16 length)
+/// without converting it.
+fn completion_value<'a>(value: *mut AnyObject) -> CompletionValue<&'a NSString> {
     if value.is_null() {
-        return Err(EvalFailure::NoValue);
+        return CompletionValue::Absent;
     }
     // SAFETY: WebKit hands the completion handler a valid (autoreleased) object.
     let obj: &AnyObject = unsafe { &*value };
@@ -133,16 +135,16 @@ pub(super) fn js_result_to_outcome(
             "[browser] eval returned a non-string {}",
             obj.class().name().to_string_lossy()
         );
-        return Err(EvalFailure::non_string());
+        return CompletionValue::NonString;
     }
     // SAFETY: `value` is non-null and was just class-checked as an `NSString`;
-    // WebKit keeps it alive for the completion handler, and `ns` is not kept
-    // past this call.
+    // WebKit keeps it alive for the completion handler, and the reference is not
+    // kept past `js_result_to_outcome`, which converts it before returning.
     let ns: &NSString = unsafe { &*value.cast::<NSString>() };
-    if ns.length() > MAX_EVAL_RESULT_UTF16 {
-        return Err(EvalFailure::TooLarge);
+    CompletionValue::String {
+        utf16_len: ns.length(),
+        value: ns,
     }
-    Ok(ns.to_string())
 }
 
 /// The content view of the SPECIFIC Tauri window `window_label` names — the parent

@@ -113,6 +113,35 @@ describe("resolveMediaPath — a path that is not a resolvable media file", () =
   });
 });
 
+describe.each(VERDICTS)("resolveMediaPath — the resolved local file is gated (%s)", (unresolvablePath) => {
+  // The document is /docs/notes/report.md: `..` climbs from /docs/notes.
+  it.each([
+    ["a `..` climb into a credential dir", "../../.ssh/id_rsa.png"],
+    ["a deep `..` climb to a system file", "../../../../../etc/passwd"],
+    ["a relative non-media file", "../secrets.txt"],
+    ["a relative file with no extension", "img/photo"],
+    ["an encoded `..` climb", "%2E%2E/%2E%2E/.aws/x.png"],
+  ])("refuses %s, after joining, without converting it", async (_label, src) => {
+    const ctx = context({ unresolvablePath });
+    expect(await resolveMediaPath(src, ctx)).toBe("");
+    expect(ctx.onRefused).toHaveBeenCalledTimes(1);
+    expect(ctx.onError).not.toHaveBeenCalled();
+  });
+
+  it("refuses an absolute path before asking for the document", async () => {
+    const ctx = context({ unresolvablePath });
+    expect(await resolveMediaPath("/Users/you/.ssh/id_rsa", ctx)).toBe("");
+    expect(ctx.onRefused).toHaveBeenCalledWith("/Users/you/.ssh/id_rsa");
+    expect(ctx.documentPath).not.toHaveBeenCalled();
+  });
+
+  it("still resolves a `..` climb that lands on an ordinary media file", async () => {
+    const ctx = context({ unresolvablePath });
+    expect(await resolveMediaPath("../../pics/a.png", ctx)).toBe("asset:///pics/a.png");
+    expect(ctx.onRefused).not.toHaveBeenCalled();
+  });
+});
+
 describe("snapshotActiveFilePath", () => {
   it("keeps the path read when taken, though the active document changes after", () => {
     let active = "/A/doc.md";

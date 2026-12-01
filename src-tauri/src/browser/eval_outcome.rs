@@ -10,9 +10,9 @@
 //!
 //! This module is the platform-independent half of the fix: the closed set of
 //! ways an evaluation can fail, how the command boundary reports each one, and
-//! the pure helpers the objc2 layer feeds. `surface_view_macos.rs` classifies
-//! the native completion; nothing here touches WebKit, so every mapping is a unit
-//! test.
+//! the pure helpers the objc2 layer feeds. `surface_view_macos.rs` reads the
+//! native completion and [`classify_completion`] decides it; nothing here touches
+//! WebKit, so every mapping is a unit test.
 //!
 //! A refusal raised INSIDE the main-thread turn — `submit_if_fresh`
 //! finding the generation superseded — is carried as the typed `CommandError` it is
@@ -24,7 +24,7 @@
 //! string a classifier has to re-read.
 //!
 //! @coordinates-with browser/eval_macos.rs — produces these outcomes
-//! @coordinates-with browser/surface_view_macos.rs — classifies the native completion
+//! @coordinates-with browser/surface_view_macos.rs — reads the native completion for classify_completion
 //! @coordinates-with browser/commands_auth.rs — `browser_eval` reports them
 //! @coordinates-with browser/ai_guards.rs — `with_mcp_code`, the MCP token shim
 //! @coordinates-with src/services/commands/commandError.ts — reads `detail.indeterminate`
@@ -142,6 +142,52 @@ pub fn script_error_message(
     }
 }
 
+/// A completion's value, reduced to what the classification reads. `S` is the
+/// accepted string itself (`&NSString` in the adapter), so an accepted outcome
+/// hands back the very value that was measured — never a second, unchecked cast.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CompletionValue<S> {
+    /// `nil`: the script completed with `null`/`undefined`.
+    Absent,
+    /// An object that is not a string (a number, array, bool, …).
+    NonString,
+    /// A string `utf16_len` code units long.
+    String { utf16_len: usize, value: S },
+}
+
+/// Classify a `callAsyncJavaScript` completion.
+///
+/// `error` is the composed message when WebKit reported an error, and it wins:
+/// the value is then never inspected, so `value` is a closure the adapter only
+/// runs on an error-free completion. Otherwise `nil` is `NoValue`, a non-string
+/// is the non-string `ScriptError` (VMark's scripts return JSON strings), a string
+/// past [`MAX_EVAL_RESULT_UTF16`] is `TooLarge`, and any other string is accepted.
+pub fn classify_completion<S>(
+    error: Option<String>,
+    value: impl FnOnce() -> CompletionValue<S>,
+) -> Result<S, EvalFailure> {
+    if let Some(message) = error {
+        return Err(EvalFailure::ScriptError(message));
+    }
+    match value() {
+        CompletionValue::Absent => Err(EvalFailure::NoValue),
+        CompletionValue::NonString => Err(EvalFailure::non_string()),
+        CompletionValue::String { utf16_len, .. } if utf16_len > MAX_EVAL_RESULT_UTF16 => {
+            Err(EvalFailure::TooLarge)
+        }
+        CompletionValue::String { value, .. } => Ok(value),
+    }
+}
+
+/// Settle what the completion handler left in its sink once the wait is over. An
+/// empty sink means the handler never fired: [`EvalFailure::Timeout`], which is
+/// indeterminate — nothing cancels the enqueued script.
+pub fn settle_eval_sink(
+    settled: Option<Result<String, EvalFailure>>,
+) -> Result<String, EvalFailure> {
+    settled.unwrap_or(Err(EvalFailure::Timeout))
+}
+
 /// Report an evaluation failure at the command boundary.
 ///
 /// The `code` is VMark's class; `detail.mcpCode` is the token the MCP client
@@ -200,3 +246,7 @@ pub(crate) fn eval_error(error: EvalError) -> CommandError {
 #[cfg(test)]
 #[path = "eval_outcome.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "eval_outcome_completion.test.rs"]
+mod completion_tests;

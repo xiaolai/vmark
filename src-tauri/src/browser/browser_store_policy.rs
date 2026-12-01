@@ -33,19 +33,33 @@
 //! `vmark-human-browsing` would derive the SAME UUID and alias the human store,
 //! reading the human's cookies from inside the sandbox. [`StorePolicy::HumanPersistent`]
 //! is therefore a distinct arm; the adapter derives its UUID from a namespace no
-//! AI-profile input can produce (`browser_store_macos.rs::uuid_for_human`). The
+//! AI-profile input can produce ([`human_uuid_string`]). The
 //! mechanism the plan named (a deterministic identified store) is unchanged; only
 //! the derivation input is separated so the sandbox boundary holds.
+//!
+//! ## Store identity and the cap are decided here too
+//!
+//! The UUID a store is identified by ([`profile_uuid_string`], [`human_uuid_string`])
+//! and the 32-store cap ([`named_store_slot`]) are plain values, so they live
+//! beside the decision rather than in the objc2 adapter. The identity is
+//! persistent on-disk state: `browser_store_policy.test.rs` pins golden strings,
+//! so a change to the derivation that would orphan every saved login fails a test
+//! instead of shipping.
 
 use crate::browser::registry::AutomationMode;
+use sha2::{Digest, Sha256};
 
 /// The macOS major version at or above which `dataStoreForIdentifier:` exists.
 pub const MIN_IDENTIFIED_STORE_MACOS: i64 = 14;
 
+/// Cap on distinct named stores held at once — bounds an AI that opens `p1`, `p2`, …
+/// to grow persistent stores without limit. Enforced by [`named_store_slot`].
+pub const MAX_NAMED_STORES: usize = 32;
+
 /// The store a tab should be given, as a pure decision. The adapter in
-/// `browser_store_macos.rs` maps each arm to a `WKWebsiteDataStore`; the 32-store
-/// cap and its `PROFILE_STORE_LIMIT` fail-closed live in the adapter because they
-/// are per-name runtime state, not part of this decision.
+/// `browser_store_macos.rs` maps each arm to a `WKWebsiteDataStore`; the cache of
+/// live named stores is per-name runtime state held there, and [`named_store_slot`]
+/// decides what it may do with it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StorePolicy {
     /// Leave the `WKWebViewConfiguration` default (the OS default persistent
@@ -75,14 +89,14 @@ pub fn store_policy(mode: AutomationMode, profile: Option<&str>, macos_major: i6
     let named = profile.filter(|name| !name.is_empty());
     match mode {
         AutomationMode::AiSandbox => match named {
-            Some(name) if macos_major >= MIN_IDENTIFIED_STORE_MACOS => {
+            Some(name) if has_identified_stores(macos_major) => {
                 StorePolicy::NamedPersistent(name.to_string())
             }
             Some(name) => StorePolicy::NamedEphemeral(name.to_string()),
             None => StorePolicy::SharedSandbox,
         },
         AutomationMode::Human | AutomationMode::AiShared => {
-            if macos_major >= MIN_IDENTIFIED_STORE_MACOS {
+            if has_identified_stores(macos_major) {
                 StorePolicy::HumanPersistent
             } else {
                 StorePolicy::Default
@@ -91,112 +105,83 @@ pub fn store_policy(mode: AutomationMode, profile: Option<&str>, macos_major: i6
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Does this macOS have identified (`dataStoreForIdentifier:`) stores? Also decides
+/// what forgetting a profile means: below the floor a named store is
+/// non-persistent, so dropping the cached handle is the whole revocation; at or
+/// above it the on-disk store must be removed too.
+pub fn has_identified_stores(macos_major: i64) -> bool {
+    macos_major >= MIN_IDENTIFIED_STORE_MACOS
+}
 
-    // The three macOS versions the plan pins: 13 (no identified stores), 14 (the
-    // floor where they appear), 26 (a modern release — same behaviour as 14).
-    const V13: i64 = 13;
-    const V14: i64 = 14;
-    const V26: i64 = 26;
+/// What the named-store cache may do for a requested profile name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NamedStoreSlot {
+    /// The name already has a store: hand that one back.
+    Reuse,
+    /// A new name with room under the cap: build and cache its store.
+    Insert,
+    /// A new name at the cap: refuse (`PROFILE_STORE_LIMIT`), never fall back to
+    /// the shared sandbox store — that would collapse cross-profile isolation.
+    Refuse,
+}
 
-    #[test]
-    fn human_gets_identified_store_on_14_plus_only() {
-        assert_eq!(
-            store_policy(AutomationMode::Human, None, V13),
-            StorePolicy::Default
-        );
-        assert_eq!(
-            store_policy(AutomationMode::Human, None, V14),
-            StorePolicy::HumanPersistent
-        );
-        assert_eq!(
-            store_policy(AutomationMode::Human, None, V26),
-            StorePolicy::HumanPersistent
-        );
-    }
-
-    #[test]
-    fn ai_shared_tracks_human_exactly() {
-        // AiShared operates in the human's context, so it must land on the SAME
-        // store as Human at every version — that is what "shared" means.
-        for v in [V13, V14, V26] {
-            assert_eq!(
-                store_policy(AutomationMode::AiShared, None, v),
-                store_policy(AutomationMode::Human, None, v),
-                "AiShared and Human diverged at macOS {v}"
-            );
-        }
-    }
-
-    #[test]
-    fn ai_shared_ignores_a_stray_profile() {
-        // AiShared never carries a named profile in practice; if one leaks in it
-        // must not turn AiShared into a named-profile store.
-        assert_eq!(
-            store_policy(AutomationMode::AiShared, Some("p1"), V14),
-            StorePolicy::HumanPersistent
-        );
-    }
-
-    #[test]
-    fn unnamed_sandbox_is_always_the_shared_ephemeral_store() {
-        for v in [V13, V14, V26] {
-            assert_eq!(
-                store_policy(AutomationMode::AiSandbox, None, v),
-                StorePolicy::SharedSandbox
-            );
-            // An empty name is not a name.
-            assert_eq!(
-                store_policy(AutomationMode::AiSandbox, Some(""), v),
-                StorePolicy::SharedSandbox
-            );
-        }
-    }
-
-    #[test]
-    fn named_sandbox_is_persistent_on_14_plus_ephemeral_below() {
-        assert_eq!(
-            store_policy(AutomationMode::AiSandbox, Some("work"), V13),
-            StorePolicy::NamedEphemeral("work".into())
-        );
-        assert_eq!(
-            store_policy(AutomationMode::AiSandbox, Some("work"), V14),
-            StorePolicy::NamedPersistent("work".into())
-        );
-        assert_eq!(
-            store_policy(AutomationMode::AiSandbox, Some("work"), V26),
-            StorePolicy::NamedPersistent("work".into())
-        );
-    }
-
-    #[test]
-    fn a_sandbox_profile_named_like_the_human_key_is_still_a_named_profile() {
-        // The collision-safety property at the decision layer: a profile called
-        // "vmark-human-browsing" resolves to a NAMED profile arm, never the
-        // HumanPersistent arm. The adapter's separate namespace then guarantees
-        // the two never share a UUID.
-        assert_eq!(
-            store_policy(AutomationMode::AiSandbox, Some("vmark-human-browsing"), V14),
-            StorePolicy::NamedPersistent("vmark-human-browsing".into())
-        );
-        assert_ne!(
-            store_policy(AutomationMode::AiSandbox, Some("vmark-human-browsing"), V14),
-            StorePolicy::HumanPersistent
-        );
-    }
-
-    #[test]
-    fn the_14_boundary_is_exact() {
-        // Off-by-one guard: 13 is below, 14 is at, the floor.
-        assert_eq!(
-            store_policy(AutomationMode::Human, None, MIN_IDENTIFIED_STORE_MACOS - 1),
-            StorePolicy::Default
-        );
-        assert_eq!(
-            store_policy(AutomationMode::Human, None, MIN_IDENTIFIED_STORE_MACOS),
-            StorePolicy::HumanPersistent
-        );
+/// Decide the named-store cache move. `cached` is whether the name already has a
+/// store; `held` is how many stores the cache holds. An existing name is reused
+/// even at the cap: refusing it would strand a profile that already has a store.
+pub fn named_store_slot(cached: bool, held: usize, cap: usize) -> NamedStoreSlot {
+    if cached {
+        NamedStoreSlot::Reuse
+    } else if held >= cap {
+        NamedStoreSlot::Refuse
+    } else {
+        NamedStoreSlot::Insert
     }
 }
+
+/// Namespace for a named AI profile's store identity. Never change it: the
+/// identity names an on-disk store, and a new namespace orphans every saved login.
+const PROFILE_NAMESPACE: &[u8] = b"vmark.browser.profile:";
+/// Namespace for the human-browsing store. It has no name component, and every
+/// profile input hashes after [`PROFILE_NAMESPACE`], so no profile can collide.
+const HUMAN_NAMESPACE: &[u8] = b"vmark.browser.human";
+
+/// The canonical (uppercase, hyphenated) RFC-4122 version-4 UUID string formed
+/// from the first 16 bytes of `digest`, with the version and variant bits forced.
+pub fn uuid_string_from_digest(digest: &[u8; 32]) -> String {
+    let mut b = [0u8; 16];
+    b.copy_from_slice(&digest[..16]);
+    b[6] = (b[6] & 0x0F) | 0x40; // version 4
+    b[8] = (b[8] & 0x3F) | 0x80; // RFC 4122 variant
+    let hex: Vec<String> = b.iter().map(|byte| format!("{byte:02X}")).collect();
+    format!(
+        "{}-{}-{}-{}-{}",
+        hex[0..4].concat(),
+        hex[4..6].concat(),
+        hex[6..8].concat(),
+        hex[8..10].concat(),
+        hex[10..16].concat()
+    )
+}
+
+fn sha256_of(parts: &[&[u8]]) -> [u8; 32] {
+    let mut hasher = Sha256::new();
+    for part in parts {
+        hasher.update(part);
+    }
+    hasher.finalize().into()
+}
+
+/// The deterministic store identity for AI profile `name`: the same name always
+/// resolves to the same persistent store.
+pub fn profile_uuid_string(name: &str) -> String {
+    uuid_string_from_digest(&sha256_of(&[PROFILE_NAMESPACE, name.as_bytes()]))
+}
+
+/// The store identity of VMark's human-browsing store.
+pub fn human_uuid_string() -> String {
+    uuid_string_from_digest(&sha256_of(&[HUMAN_NAMESPACE]))
+}
+
+#[cfg(test)]
+#[path = "browser_store_policy.test.rs"]
+mod tests;

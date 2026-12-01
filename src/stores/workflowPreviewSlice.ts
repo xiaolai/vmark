@@ -30,10 +30,21 @@ export interface DocPreview {
   parseError: string | null;
 }
 
-/** Who started a run: the tab whose panel did, and the YAML it ran. */
+/** What started an owned run: the tab's own workflow panel, or a workflow genie. */
+type RunKind = "panel" | "genie";
+
+/**
+ * Who started a run: the tab it belongs to, and the YAML it ran. A workflow
+ * genie's run is owned by the tab that was active when it was invoked; its
+ * YAML is the genie's template, not the tab's text, and `title` names it.
+ */
 export interface RunOwner {
   tabId: string;
   source: string;
+  /** Defaults to "panel". */
+  kind?: RunKind;
+  /** The genie's name, shown in place of the tab's own workflow. */
+  title?: string;
 }
 
 export interface PreviewSlice {
@@ -46,9 +57,9 @@ export interface PreviewSlice {
   /** Which run just ended — the key its pre-run snapshot is found by. */
   lastExecutionId: string | null;
   /**
-   * The tab whose panel started the current (or last) run, or null for an
-   * unowned run — a workflow genie's. Registered WITH the run, in the same
-   * write. Only that tab's panel paints the run's statuses,
+   * The tab that owns the current (or last) run — whose panel started it,
+   * or that was active when a workflow genie started it — or null for an
+   * unowned run. Registered WITH the run, in the same write. Only that tab's panel paints the run's statuses,
    * offers Cancel, and offers the restore (WI-LX2.1).
    */
   runTabId: string | null;
@@ -58,6 +69,10 @@ export interface PreviewSlice {
    * sharing an old id is not the step that succeeded or failed.
    */
   runSource: string | null;
+  /** Whether the owned run came from the tab's panel or a genie; null if unowned. */
+  runKind: RunKind | null;
+  /** A genie run's name; null for a panel run or an unowned one. */
+  runTitle: string | null;
   /** The last run whose snapshot was FULLY restored — never offered again. */
   restoredExecutionId: string | null;
   /**
@@ -70,7 +85,13 @@ export interface PreviewSlice {
 /** What a finished run leaves for its panel: results, outcome, owner, text. */
 type FinishedRun = Pick<
   PreviewSlice,
-  "stepStatuses" | "lastRunOutcome" | "lastExecutionId" | "runTabId" | "runSource"
+  | "stepStatuses"
+  | "lastRunOutcome"
+  | "lastExecutionId"
+  | "runTabId"
+  | "runSource"
+  | "runKind"
+  | "runTitle"
 >;
 
 const NO_RUN: FinishedRun = {
@@ -79,6 +100,8 @@ const NO_RUN: FinishedRun = {
   lastExecutionId: null,
   runTabId: null,
   runSource: null,
+  runKind: null,
+  runTitle: null,
 };
 
 export const initialPreview: PreviewSlice = {
@@ -94,6 +117,14 @@ const NO_DOC_PREVIEW: DocPreview = Object.freeze({ panelOpen: false, graph: null
 /** `tabId`'s preview, or the shared empty one — a stable reference for selectors. */
 export function docPreview(slice: PreviewSlice, tabId: string | null): DocPreview {
   return (tabId !== null && slice.docs[tabId]) || NO_DOC_PREVIEW;
+}
+
+/** Whether the side panel for `tabId` has a preview, a live run, or a finished genie run to show. */
+export function isSidePanelVisible(slice: PreviewSlice, tabId: string | null): boolean {
+  if (docPreview(slice, tabId).panelOpen) return true;
+  if (tabId === null || slice.runTabId !== tabId) return false;
+  if (slice.executionId !== null) return true;
+  return slice.runKind === "genie" && slice.lastExecutionId !== null;
 }
 
 /**
@@ -145,13 +176,14 @@ export function setGraph(
 }
 
 function finishedRunOf(slice: PreviewSlice): FinishedRun {
-  const { stepStatuses, lastRunOutcome, lastExecutionId, runTabId, runSource } = slice;
-  return { stepStatuses, lastRunOutcome, lastExecutionId, runTabId, runSource };
+  const { stepStatuses, lastRunOutcome, lastExecutionId, runTabId, runSource, runKind, runTitle } =
+    slice;
+  return { stepStatuses, lastRunOutcome, lastExecutionId, runTabId, runSource, runKind, runTitle };
 }
 
 /**
- * Register a new run — with its `owner` when a panel started it, in the SAME
- * write — or roll one back.
+ * Register a new run — with its `owner` (a panel's tab, or a genie's) in the
+ * SAME write — or roll one back.
  *
  * Registration happens BEFORE the backend admits the run, so the finished run
  * it replaces is set aside rather than discarded: a start the backend refuses
@@ -168,7 +200,14 @@ export function setExecution(
     return { ...slice, executionId: null, ...(slice.displacedRun ?? NO_RUN), displacedRun: null };
   }
   const displacedRun = slice.executionId === null ? finishedRunOf(slice) : null;
-  const owned = owner ? { runTabId: owner.tabId, runSource: owner.source } : {};
+  const owned = owner
+    ? {
+        runTabId: owner.tabId,
+        runSource: owner.source,
+        runKind: owner.kind ?? "panel",
+        runTitle: owner.title ?? null,
+      }
+    : {};
   return { ...slice, executionId, ...NO_RUN, ...owned, displacedRun };
 }
 
@@ -195,6 +234,16 @@ export function finishExecution(
     lastExecutionId: executionId,
     displacedRun: null,
   };
+}
+
+/**
+ * Forget the FINISHED run `executionId` — its results, outcome and owner — so a
+ * genie run's panel can be closed once read. A live run, or any other run,
+ * returns the slice unchanged: dismissing never ends a run.
+ */
+export function dismissRun(slice: PreviewSlice, executionId: string): PreviewSlice {
+  if (slice.executionId !== null || slice.lastExecutionId !== executionId) return slice;
+  return { ...slice, ...NO_RUN };
 }
 
 /** Record that `executionId`'s snapshot was restored in full, so no panel —

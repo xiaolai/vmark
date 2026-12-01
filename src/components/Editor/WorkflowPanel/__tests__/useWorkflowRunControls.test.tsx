@@ -388,3 +388,60 @@ describe("useWorkflowRunControls — ownership from registration (#113/#114)", (
     });
   });
 });
+
+describe("useWorkflowRunControls — a workflow genie's run, owned by this tab", () => {
+  const GENIE = { tabId: "tab-a", source: YAML_B, kind: "genie" as const, title: "Copy genie" };
+
+  it("owns it: Cancel reaches it, and its graph and statuses come from the genie's YAML", async () => {
+    useDocumentStore.setState({ documents: { "tab-a": { content: "# notes" } } } as never);
+    useWorkflowStore.getState().setExecution("g1", GENIE);
+    useWorkflowStore.getState().setStepStatus("copy", { status: "running" });
+    const { result } = renderHook(() => useWorkflowRunControls("tab-a"));
+    expect(result.current.owned).toBe(true);
+    expect(result.current.cancellable).toBe(true);
+    expect(result.current.genie?.title).toBe("Copy genie");
+    expect(result.current.genie?.graph?.name).toBe("b");
+    expect(result.current.genie?.parseError).toBeNull();
+    // The tab's own text is not what ran — the genie's statuses still paint.
+    expect(result.current.stepStatuses?.copy).toEqual({ status: "running" });
+    await act(async () => {
+      result.current.cancel();
+    });
+    expect(invoke).toHaveBeenCalledWith("cancel_workflow", { executionId: "g1" });
+  });
+
+  it("a genie template that does not parse reports the error, not a graph", () => {
+    useWorkflowStore.getState().setExecution("g1", { ...GENIE, source: "jobs: [" });
+    const { result } = renderHook(() => useWorkflowRunControls("tab-a"));
+    expect(result.current.genie?.graph).toBeNull();
+    expect(result.current.genie?.parseError).toEqual(expect.any(String));
+  });
+
+  it("once it ends, reports the outcome; dismiss forgets it and the tab is plain again", () => {
+    useWorkflowStore.getState().setExecution("g1", GENIE);
+    useWorkflowStore.getState().finishExecution("g1", "failed");
+    const { result } = renderHook(() => useWorkflowRunControls("tab-a"));
+    expect(result.current.outcome).toBe("failed");
+    expect(result.current.genie).not.toBeNull();
+    act(() => result.current.dismiss());
+    expect(result.current.owned).toBe(false);
+    expect(result.current.genie).toBeNull();
+    expect(result.current.outcome).toBeNull();
+  });
+
+  it("dismiss never ends a live genie run", () => {
+    useWorkflowStore.getState().setExecution("g1", GENIE);
+    const { result } = renderHook(() => useWorkflowRunControls("tab-a"));
+    act(() => result.current.dismiss());
+    expect(useWorkflowStore.getState().preview.executionId).toBe("g1");
+    expect(result.current.genie).not.toBeNull();
+  });
+
+  it("is not another tab's: busy there, no genie", () => {
+    useWorkflowStore.getState().setExecution("g1", GENIE);
+    const { result } = renderHook(() => useWorkflowRunControls("tab-b"));
+    expect(result.current.owned).toBe(false);
+    expect(result.current.genie).toBeNull();
+    expect(result.current.blockedReason).toBe("busy");
+  });
+});

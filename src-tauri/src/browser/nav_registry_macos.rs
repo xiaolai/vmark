@@ -86,11 +86,13 @@ impl NavDelegate {
     pub(super) fn commit_navigation(&self, url: &str, navigation_id: &str) -> Option<u64> {
         let ivars = self.ivars();
         let state = ivars.app.try_state::<BrowserSurface>()?;
-        if locks::registry(&state).and_then(|reg| {
-            reg.navigation_ticket(&ivars.tab_id)
-                .map(|ticket| ticket.id == navigation_id)
-        }) != Some(true)
-        {
+        let is_live_ticket = locks::registry(&state).is_some_and(|reg| {
+            crate::browser::nav_decision::ticket_matches(
+                reg.navigation_ticket(&ivars.tab_id).map(|t| t.id.as_str()),
+                navigation_id,
+            )
+        });
+        if !is_live_ticket {
             return None;
         }
         let mode = locks::registry(&state).and_then(|reg| reg.automation_mode(&ivars.tab_id));

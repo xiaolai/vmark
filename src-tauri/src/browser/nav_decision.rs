@@ -9,11 +9,19 @@
 //! facts under the registry guard and performs what the decision names. The
 //! commit-time re-check (`commit_allowed`) is the same shape one step later.
 //!
+//! The delegate's smaller lifecycle rules live here too: which states a failed
+//! load settles ([`settles_failed_load`]), whether a callback's navigation is the
+//! live ticket ([`ticket_matches`]), and the id an untracked load reports
+//! ([`fallback_navigation_id`]). Their tests are `nav_decision_lifecycle.test.rs`.
+//!
 //! Platform-independent on purpose: the delegate is macOS-only, and a decision
 //! that compiles only there is one CI's other legs never run.
 //!
 //! @coordinates-with browser/nav_registry_policy_macos.rs — gathers the facts, acts on the decision
 //! @coordinates-with browser/ai_policy.rs — `validate_ai_navigation_url`, the destination check
+//! @coordinates-with browser/nav_failure_macos.rs — settles a failed load per settles_failed_load
+//! @coordinates-with browser/nav_registry_identity_macos.rs — ticket_matches, fallback_navigation_id
+//! @coordinates-with browser/nav_registry_macos.rs — commit_navigation's ticket check
 
 use crate::browser::registry::{AutomationMode, Lifecycle};
 
@@ -124,6 +132,34 @@ pub fn commit_allowed(facts: CommitFacts) -> bool {
     }
 }
 
+/// Does a failed load move the tab back to `Live`? Only a tab that was mid-load —
+/// `Creating` (its first load) or `Navigating` — is settled: its webview is still
+/// up and idle. A `Live` tab has nothing to settle, a `Crashed` one waits for the
+/// user's reload, a `Destroyed` one is terminal, and an unknown tab is no one's.
+pub fn settles_failed_load(lifecycle: Option<Lifecycle>) -> bool {
+    matches!(lifecycle, Some(Lifecycle::Creating | Lifecycle::Navigating))
+}
+
+/// Is `navigation_id` the tab's live ticket? No ticket matches nothing, so a
+/// callback for a navigation the registry no longer tracks can neither commit nor
+/// mark the live one.
+pub fn ticket_matches(live_ticket: Option<&str>, navigation_id: &str) -> bool {
+    live_ticket == Some(navigation_id)
+}
+
+/// The navigation id a load reports when the registry holds no ticket for the tab
+/// (a load begun before tickets, or a registry that could not be read). It is
+/// prefixed `legacy-` while minted tickets are `nav-…` (`registry_navigation.rs`),
+/// so it can never equal a live ticket and [`ticket_matches`] never treats it as
+/// current.
+pub fn fallback_navigation_id(tab_id: &str) -> String {
+    format!("legacy-{tab_id}")
+}
+
 #[cfg(test)]
 #[path = "nav_decision.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "nav_decision_lifecycle.test.rs"]
+mod lifecycle_tests;

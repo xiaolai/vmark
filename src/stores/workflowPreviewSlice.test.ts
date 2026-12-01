@@ -38,6 +38,8 @@ describe("initialPreview", () => {
       lastExecutionId: null,
       runTabId: null,
       runSource: null,
+      runKind: null,
+      runTitle: null,
       restoredExecutionId: null,
       displacedRun: null,
     });

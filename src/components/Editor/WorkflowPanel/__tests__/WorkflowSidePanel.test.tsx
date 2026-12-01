@@ -215,6 +215,35 @@ describe("WorkflowSidePanel", () => {
     });
   });
 
+  // A workflow genie's run is owned by the tab that was active when it was
+  // invoked — a markdown document with no workflow preview of its own.
+  describe("a genie run owned by this tab", () => {
+    const genie = { tabId: "tab-1", source: "name: g\n", kind: "genie" as const, title: "Tidy" };
+
+    it("opens the panel with Cancel while the run is live", async () => {
+      useWorkflowStore.getState().setExecution("g1", genie);
+      render(<WorkflowSidePanel tabId="tab-1" />);
+      expect(screen.getByText("Tidy")).toBeInTheDocument();
+      fireEvent.click(cancelButton()!);
+      await waitFor(() => expect(mockCancel).toHaveBeenCalledWith("g1"));
+    });
+
+    it("stays after the run ends, until the user closes it", () => {
+      useWorkflowStore.getState().setExecution("g1", genie);
+      useWorkflowStore.getState().finishExecution("g1", "completed");
+      render(<WorkflowSidePanel tabId="tab-1" />);
+      expect(document.querySelector(".workflow-side-panel")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      expect(document.querySelector(".workflow-side-panel")).not.toBeInTheDocument();
+    });
+
+    it("another tab's genie run opens nothing here", () => {
+      useWorkflowStore.getState().setExecution("g1", { ...genie, tabId: "tab-other" });
+      render(<WorkflowSidePanel tabId="tab-1" />);
+      expect(document.querySelector(".workflow-side-panel")).not.toBeInTheDocument();
+    });
+  });
+
   describe("parse error", () => {
     it("surfaces the parse error and hides the preview canvas", () => {
       useWorkflowStore.getState().previewOpenPanel("tab-1");

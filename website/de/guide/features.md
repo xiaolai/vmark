@@ -459,21 +459,21 @@ VMark speichert automatisch Schnappschüsse Ihrer Dokumente, damit Sie frühere 
 
 ## Sitzungswiederherstellung (Hot Exit)
 
-Wenn VMark neu startet, um ein Update zu installieren, oder unerwartet beendet wird, bleibt Ihre Arbeit erhalten und wird beim nächsten Start wiederhergestellt.
+Wenn Sie VMark beenden, wenn es neu startet, um ein Update zu installieren, oder wenn es unerwartet beendet wird, bleibt Ihre Arbeit erhalten und wird beim nächsten Start wiederhergestellt.
 
-**Was ein Update-Neustart speichert:**
-- Alle offenen Tabs und ihr Inhalt (einschließlich ungespeicherter Änderungen)
+**Was ein Beenden oder ein Update-Neustart speichert:**
+- Alle offenen Tabs und ihr Inhalt (ein Update-Neustart behält auch ungespeicherte Änderungen)
 - Cursorpositionen und Rückgängig-/Wiederholen-Verlauf
 - UI-Layout: Seitenleistenstatus, Gliederungssichtbarkeit, Quell-/Fokus-/Schreibmaschinenmodus, Terminalstatus
 - Fensterposition und -größe
 - Aktiver Arbeitsbereich und Dateiexplorer-Einstellungen
 
 **Funktionsweise:**
+- Wenn Sie beenden, fragt VMark zuerst in jedem Fenster nach ungespeicherten Dokumenten (siehe [Tabs und Fenster schließen](/de/guide/tab-navigation#tabs-und-fenster-schließen)) und erfasst dann die Sitzung aller Fenster, bevor sich eines davon schließt. Ein gespeichertes Dokument kehrt als gespeichert zurück, ein verworfenes mit seinem gespeicherten Text, und ein verworfenes unbenanntes Dokument wird nicht wiederhergestellt. Wenn Sie eine Abfrage abbrechen, wird das Beenden abgebrochen und keine Sitzung gespeichert
 - Wenn Sie wählen, neu zu starten und ein Update zu installieren, erfasst VMark zuvor den vollständigen Sitzungsstatus aller Fenster
 - Beim Neustart werden Tabs genau so wiederhergestellt, wie Sie sie verlassen haben, wobei geänderte (ungespeicherte) Dokumente entsprechend markiert sind
 - Ungespeicherte Änderungen werden außerdem alle 10 Sekunden in Wiederherstellungsschnappschüsse geschrieben. Nach einem unerwarteten Beenden stellt VMark sie beim nächsten Start als ungespeicherte Tabs wieder her
 - Wiederherstellungsschnappschüsse älter als 7 Tage werden automatisch bereinigt
-- Ein gewöhnliches Beenden erfasst die Sitzung nicht: VMark fordert Sie zuvor auf, ungespeicherte Dokumente zu speichern (siehe [Tabs und Fenster schließen](/de/guide/tab-navigation#tabs-und-fenster-schließen)). Die offenen Tabs eines Arbeitsbereichs kehren dennoch zurück, wenn Sie ihn das nächste Mal öffnen (siehe [Sitzungswiederherstellung](/de/guide/workspace-management#sitzungswiederherstellung))
 
 Keine Konfiguration erforderlich. Sitzungswiederherstellung ist immer aktiv.
 
