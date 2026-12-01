@@ -10,6 +10,7 @@ use tauri::Manager;
 
 use super::NavDelegate;
 use crate::browser::locks;
+use crate::browser::nav_decision::{fallback_navigation_id, ticket_matches};
 use crate::browser::nav_ring;
 use crate::browser::surface::BrowserSurface;
 
@@ -29,7 +30,7 @@ impl NavDelegate {
                 locks::registry(&state)
                     .and_then(|reg| reg.navigation_ticket(&ivars.tab_id).map(|t| t.id.clone()))
             })
-            .unwrap_or_else(|| format!("legacy-{}", ivars.tab_id))
+            .unwrap_or_else(|| fallback_navigation_id(&ivars.tab_id))
     }
 
     /// The ticket the ring remembers `navigation` under — `None` for a navigation
@@ -92,9 +93,11 @@ impl NavDelegate {
             .try_state::<BrowserSurface>()
             .and_then(|state| {
                 locks::registry(&state).map(|reg| {
-                    reg.navigation_ticket(&self.ivars().tab_id)
-                        .map(|ticket| ticket.id == navigation_id)
-                        .unwrap_or(false)
+                    ticket_matches(
+                        reg.navigation_ticket(&self.ivars().tab_id)
+                            .map(|t| t.id.as_str()),
+                        navigation_id,
+                    )
                 })
             })
             .unwrap_or(false)

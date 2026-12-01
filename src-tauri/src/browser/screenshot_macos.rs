@@ -9,9 +9,12 @@
 //! model) → base64. The authoritative auth gate
 //! (`commands_auth::browser_screenshot`) runs BEFORE this is ever called;
 //! nothing here re-decides authorization.
+//!
+//! The decisions — the width cap, the failure tokens, and how a settled capture
+//! becomes the result — are pure and tested in `screenshot_policy.rs`.
 
 use crate::browser::native_failure::NativeSurfaceError;
-use base64::Engine as _;
+use crate::browser::screenshot_policy::{finish_capture, snapshot_precheck, snapshot_width_cap};
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
@@ -28,13 +31,6 @@ use tauri::AppHandle;
 
 /// JPEG quality for captures — kept below 1.0 as one of the two payload bounds.
 const JPEG_QUALITY: f64 = 0.7;
-
-/// Hard cap on the captured width (points). Bounding pixels at the *source* — via
-/// `WKSnapshotConfiguration.snapshotWidth`, before encoding — is what actually
-/// keeps a large or high-DPI page from ballooning the base64 payload handed to
-/// the model; JPEG quality alone does not. A wide page is scaled down (aspect
-/// preserved) rather than captured at full resolution.
-const MAX_SNAPSHOT_WIDTH: f64 = 1600.0;
 
 /// Encoded JPEG bytes, or a stable reason token. Shared between the async
 /// completion handler and the pumping caller.
@@ -57,16 +53,14 @@ pub fn screenshot(app: &AppHandle, tab_id: String) -> Result<String, NativeSurfa
         });
         // Cap the captured width so the payload is bounded before it is ever
         // allocated/base64-expanded (WebKit scales the whole view to this width,
-        // aspect preserved). Downscale ONLY: never upscale a narrow view (that
-        // would just inflate the payload); leave the natural width when the view
-        // is within the cap or not yet laid out (width 0).
+        // aspect preserved). Downscale only — `snapshot_width_cap` decides.
         // SAFETY: `new` on a main-thread-only class; `mtm` proves the main thread.
         let config = unsafe { WKSnapshotConfiguration::new(mtm) };
-        let view_width = webview.frame().size.width;
-        if view_width > MAX_SNAPSHOT_WIDTH {
-            let width = NSNumber::numberWithDouble(MAX_SNAPSHOT_WIDTH);
+        if let Some(cap) = snapshot_width_cap(webview.frame().size.width) {
+            let width = NSNumber::numberWithDouble(cap);
             // SAFETY: a property write on the configuration just created, with a
-            // live, positive `NSNumber` (it is the cap, a constant above zero).
+            // live, positive `NSNumber` (the cap, a constant above zero — pinned
+            // by `screenshot_policy.test.rs`).
             unsafe { config.setSnapshotWidth(Some(&width)) };
         }
         // SAFETY: `webview` and `config` are live. WebKit copies the block and
@@ -79,12 +73,8 @@ pub fn screenshot(app: &AppHandle, tab_id: String) -> Result<String, NativeSurfa
             out.borrow().is_some()
         });
 
-        let bytes = out
-            .borrow_mut()
-            .take()
-            .unwrap_or(Err("SCREENSHOT_TIMEOUT"))
-            .map_err(|reason| NativeSurfaceError::Unclassified(reason.to_string()))?;
-        Ok(base64::engine::general_purpose::STANDARD.encode(bytes))
+        let settled = out.borrow_mut().take();
+        finish_capture(settled)
     })
 }
 
@@ -92,12 +82,7 @@ pub fn screenshot(app: &AppHandle, tab_id: String) -> Result<String, NativeSurfa
 /// reason token. Runs inside the completion handler on the main thread. The
 /// block does not own the image, so it is borrowed, never released here.
 fn encode_snapshot(image: *mut NSImage, error: *mut NSError) -> CaptureResult {
-    if !error.is_null() {
-        return Err("SNAPSHOT_FAILED");
-    }
-    if image.is_null() {
-        return Err("SNAPSHOT_EMPTY");
-    }
+    snapshot_precheck(!error.is_null(), !image.is_null())?;
     // SAFETY: non-null (checked above), and WebKit keeps the image alive for the
     // duration of the completion handler; `image` is not kept past this call.
     let image: &NSImage = unsafe { &*image };

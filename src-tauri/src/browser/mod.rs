@@ -67,6 +67,7 @@ pub mod recovery;
 pub mod redact;
 pub mod refusals;
 pub mod registry;
+pub mod screenshot_policy;
 pub mod script_limit;
 pub mod session_commands;
 pub mod session_state;

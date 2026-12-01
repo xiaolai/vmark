@@ -35,10 +35,7 @@ impl NavDelegate {
         let Some(mut reg) = locks::registry(&state) else {
             return;
         };
-        if matches!(
-            reg.state(&ivars.tab_id),
-            Some(Lifecycle::Creating | Lifecycle::Navigating)
-        ) {
+        if crate::browser::nav_decision::settles_failed_load(reg.state(&ivars.tab_id)) {
             if let Err(e) = reg.transition(&ivars.tab_id, Lifecycle::Live) {
                 log::warn!(
                     "[browser] failed-load settle refused for {:?}: {e:?}",
