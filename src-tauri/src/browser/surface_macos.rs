@@ -14,7 +14,7 @@ use objc2_web_kit::WKWebView;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::time::Duration;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Runtime};
 
 #[path = "nav_delegate_macos.rs"]
 mod nav_delegate;
@@ -83,7 +83,7 @@ use user_input_resolve::{tab_id_at_window_point, tab_id_for_responder};
 /// nothing may mutate native state after that), and a closure that HAS started is
 /// awaited to its real result, because a body already touching AppKit cannot be
 /// stopped and a "timed out" for work that lands would misstate the state.
-fn on_main<T, F>(app: &AppHandle, f: F) -> Result<T, NativeSurfaceError>
+fn on_main<R: Runtime, T, F>(app: &AppHandle<R>, f: F) -> Result<T, NativeSurfaceError>
 where
     T: Send + 'static,
     F: FnOnce(MainThreadMarker) -> Result<T, NativeSurfaceError> + Send + 'static,

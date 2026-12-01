@@ -17,6 +17,10 @@
 //! go the same way: they were mirrored from THAT window's store,
 //! which no longer exists to revoke them.
 //!
+//! A destroyed window is removed from the app BEFORE its `Destroyed` event is
+//! dispatched, so a live window found under the label is a REBUILD: its tabs
+//! belong to the new window and must survive this teardown.
+//!
 //! Every tab's state goes under ONE registry guard, the
 //! same way `BrowserSurface::forget_tab` does it for one tab. Removing the entries and
 //! then clearing each tab's one-shots, attachment and crash tracker with the guard
@@ -60,14 +64,34 @@ pub fn forget_window(state: &BrowserSurface, window_label: &str) -> Result<Vec<S
 }
 
 /// Clear the closed-window tombstone in `BrowserRegistry` when a window
-/// (specifically `"main"`) is rebuilt under the same label. Safe to call when
-/// the browser feature has not been initialized in this process.
+/// (specifically `"main"`) is rebuilt under the same label. Called BEFORE the
+/// replacement window is built: the label has no window while it is built, so
+/// no concurrent command can observe a live replacement still tombstoned and
+/// no tab can arrive from the destroyed window's already-dead webview. Safe to
+/// call when the browser feature has not been initialized in this process.
 pub fn reopen_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>, window_label: &str) {
     let Some(state) = app.try_state::<BrowserSurface>() else {
         return;
     };
     if let Some(mut reg) = lock_or_refuse(&state.registry, "the browser registry (window reopen)") {
         reg.reopen_window_label(window_label);
+    };
+}
+
+/// Restore the closed-window tombstone after a rebuild under the same label
+/// FAILED. The rebuild clears it before building (see `reopen_window`), so a
+/// failure has to put the closed state back — otherwise a later
+/// `browser open` is admitted for a window that does not exist. Safe to call
+/// when the browser feature has not been initialized in this process.
+pub fn mark_window_closed<R: tauri::Runtime>(app: &tauri::AppHandle<R>, window_label: &str) {
+    let Some(state) = app.try_state::<BrowserSurface>() else {
+        return;
+    };
+    if let Some(mut reg) = lock_or_refuse(
+        &state.registry,
+        "the browser registry (window rebuild failed)",
+    ) {
+        reg.mark_window_closed(window_label);
     };
 }
 
@@ -83,7 +107,19 @@ pub fn forget_window_grants(
 /// Tear down every browser tab owned by `window_label`, and the window's grants. Safe
 /// to call for a window that never had either (the overwhelmingly common case) — it
 /// does nothing.
-pub fn destroy_window(app: &AppHandle, window_label: &str) {
+pub fn destroy_window<R: tauri::Runtime>(app: &AppHandle<R>, window_label: &str) {
+    // FIRST: a live window under the label means this teardown is the OLD
+    // window's, landing after its replacement was built. Tauri removes a
+    // destroyed window from the app BEFORE dispatching its `Destroyed` event,
+    // so `main` (a fixed, rebuilt label) can be live here with the old
+    // window's event still queued. Re-tombstoning the label or killing the
+    // tabs under it would take the new window's browser from it. The journal
+    // handles the same reversed ordering in
+    // `agent_journal::service::release_window_label`.
+    if app.get_webview_window(window_label).is_some() {
+        return;
+    }
+
     let Some(state) = app.try_state::<BrowserSurface>() else {
         return; // the browser feature was never initialised in this process
     };
