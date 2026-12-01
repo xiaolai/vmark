@@ -1,10 +1,10 @@
 /**
  * Link Open Helpers
  *
- * Purpose: Classify link hrefs and resolve relative file links against the
- *   currently focused document so cross-file links (e.g. `../foo.md#bar`)
- *   can open the target file in a tab via the existing `open-file` window
- *   event.
+ * Purpose: Open link hrefs by kind (classified in `utils/classifyHref.ts`)
+ *   and resolve relative file links against the currently focused document
+ *   so cross-file links (e.g. `../foo.md#bar`) can open the target file in a
+ *   tab via the existing `open-file` window event.
  *
  * Three link kinds:
  *   - "fragment"  — `#anchor` (intra-document navigation)
@@ -28,24 +28,8 @@
 
 import { resolveMarkdownUrl } from "@/lib/markdownLinkCheck/check";
 import { linkPopupError } from "@/utils/debug";
+import { classifyHref } from "@/utils/classifyHref";
 import { emitOpenFileInCurrentWindow } from "./openFileEvent";
-
-export type LinkKind = "fragment" | "external" | "filepath";
-
-// Match a URI scheme: at least 2 alphanumeric chars before `:` so Windows
-// drive letters (`C:`) are NOT classified as schemes.
-const URI_SCHEME_RE = /^[a-z][a-z0-9+.-]+:/i;
-
-/**
- * Classify an href into one of three buckets so the caller can route it to
- * the right open path.
- */
-export function classifyHref(href: string): LinkKind {
-  if (!href) return "filepath";
-  if (href.startsWith("#")) return "fragment";
-  if (URI_SCHEME_RE.test(href)) return "external";
-  return "filepath";
-}
 
 /** Percent-decode a fragment; a malformed `%` sequence stays raw, as the
  *  path half does, rather than throwing out of an open. */

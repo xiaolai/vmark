@@ -6,12 +6,16 @@ vi.mock("@/plugins/shared/sourcePopupUtils", () => ({
   getAnchorRectFromRange: vi.fn(() => ({ top: 0, bottom: 20, left: 0, right: 100 })),
 }));
 
-vi.mock("@/services/media/clipboardImagePath", () => ({
-  readClipboardImagePath: vi.fn(() => Promise.resolve(null)),
+vi.mock("@/plugins/shared/hostClipboard", () => ({
+  hostClipboard: {
+    readImagePath: vi.fn(() => Promise.resolve(null)),
+  },
 }));
 
-vi.mock("@/services/media/imageOperations", () => ({
-  copyImageToAssets: vi.fn(() => Promise.resolve("assets/image.png")),
+vi.mock("@/plugins/shared/hostMedia", () => ({
+  hostMedia: {
+    copyImageToAssets: vi.fn(() => Promise.resolve("assets/image.png")),
+  },
 }));
 
 vi.mock("@/utils/markdownUrl", () => ({
@@ -19,7 +23,7 @@ vi.mock("@/utils/markdownUrl", () => ({
 }));
 
 vi.mock("@/plugins/shared/hostDocument", () => ({
-  hostDocument: { activeFilePath: () => "/path/to/doc.md" },
+  hostDocument: { currentWindowLabel: () => mockWindowLabel(), activeFilePath: () => "/path/to/doc.md" },
   // Mirrors the real helper: guards the LABEL lookup, and answers null for a
   // window with no active document. Tests below drive `getWindowLabel` to
   // reach both branches, so this must actually consult it rather than always
@@ -52,9 +56,6 @@ vi.mock("@/utils/debug", () => ({
 }));
 
 const mockWindowLabel = vi.fn(() => "main");
-vi.mock("@/services/navigation/windowFocus", () => ({
-  getWindowLabel: () => mockWindowLabel(),
-}));
 
 vi.mock("@/utils/markdownLinkPatterns", () => ({
   findMarkdownLinkAtPosition: vi.fn(() => null),
@@ -64,8 +65,10 @@ vi.mock("@/utils/markdownLinkPatterns", () => ({
 import { sourceActionError } from "@/utils/debug";
 import { unlinkAtCursor, insertImage, insertVideoTag, insertAudioTag } from "./sourceImageActions";
 import { findMarkdownLinkAtPosition, findWikiLinkAtPosition } from "@/utils/markdownLinkPatterns";
-import { readClipboardImagePath } from "@/services/media/clipboardImagePath";
-import { copyImageToAssets } from "@/services/media/imageOperations";
+import { hostClipboard } from "@/plugins/shared/hostClipboard";
+const { readImagePath: readClipboardImagePath } = hostClipboard;
+import { hostMedia } from "@/plugins/shared/hostMedia";
+const { copyImageToAssets } = hostMedia;
 import { getAnchorRectFromRange } from "@/plugins/shared/sourcePopupUtils";
 import { hasVideoExtension, hasAudioExtension } from "@/utils/mediaPathDetection";
 

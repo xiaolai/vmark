@@ -22,7 +22,7 @@
 import i18n from "@/i18n";
 import type { EditorView } from "@tiptap/pm/view";
 import { hostDocument } from "@/plugins/shared/hostDocument";
-import { captureAiEdit } from "@/services/coherence/captureFunnel";
+import { hostCoherence } from "@/plugins/shared/hostCoherence";
 import { runOrQueueProseMirrorAction } from "@/utils/imeGuard";
 import { suggestionDisplayText } from "./displayText";
 import { applySuggestionToTr } from "./applySuggestion";
@@ -69,9 +69,9 @@ export function createGhostText(text: string, isFocused: boolean): HTMLSpanEleme
  */
 export function captureAcceptedSuggestion(tabId: string, bufferWasDirty: boolean): void {
   // Called synchronously after dispatch: tiptap's onUpdate has already
-  // synced the store, and captureAiEdit snapshots at entry —
+  // synced the store, and the host's capture snapshots at entry —
   // a rapid second apply cannot change what this capture records.
-  void captureAiEdit({
+  void hostCoherence.captureAiEdit({
     tabId,
     intentKind: "ai-suggestion",
     summary: "suggestion accepted",

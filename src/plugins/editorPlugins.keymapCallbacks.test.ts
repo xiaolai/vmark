@@ -9,6 +9,7 @@
 
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { useShortcutsStore } from "@/stores/settingsStore";
+import { bindPluginHostServices } from "@/services/assembly/bindHostServices";
 import { bindPluginHostSettings } from "@/services/assembly/bindHostSettings";
 
 // Formatting/editing shortcuts route through the shared editor executor; spy on
@@ -29,7 +30,10 @@ function resetShortcuts() {
   useShortcutsStore.setState({ customBindings: {} });
 }
 
-beforeEach(bindPluginHostSettings);
+beforeEach(() => {
+  bindPluginHostSettings();
+  bindPluginHostServices();
+});
 afterEach(resetShortcuts);
 
 describe("buildEditorKeymapBindings — inner callback coverage", () => {

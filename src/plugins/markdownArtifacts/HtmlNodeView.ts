@@ -27,8 +27,7 @@ import { hostDocument } from "@/plugins/shared/hostDocument";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { NodeView } from "@tiptap/pm/view";
 import type { HtmlAllowlistLevel } from "@/utils/htmlAllowlists";
-import { getCurrentWindowLabel } from "@/services/persistence/workspaceStorage";
-import { toggleSourceModeWithCheckpoint } from "@/services/history/unifiedHistory";
+import { hostEditorActions } from "@/plugins/shared/hostEditorActions";
 import { sanitizeHtmlPreview } from "@/utils/sanitize";
 import { parseCustomTags } from "@/utils/htmlAllowlists";
 import { resolveImageSrc, snapshotActiveFilePath } from "@/plugins/shared/resolveMediaPath";
@@ -110,12 +109,13 @@ class BaseHtmlNodeView implements NodeView {
       // Per ADR-009: cursorInfo lives per-document; setCursorInfo takes tabId.
       // Resolve the actual window label so cursor sync also works in
       // doc-* windows, not only the main one.
-      hostDocument.reportCursorInfo(getCurrentWindowLabel(), cursorInfo);
+      const windowLabel = hostDocument.currentWindowLabel();
+      if (windowLabel !== null) hostDocument.reportCursorInfo(windowLabel, cursorInfo);
     }
 
     // Switch to source mode via the checkpoint-aware path so undo history
     // and the per-doc mode mirror stay consistent.
-    toggleSourceModeWithCheckpoint(getCurrentWindowLabel());
+    hostEditorActions.toggleSourceMode();
   };
 
   update(node: PMNode): boolean {

@@ -160,6 +160,7 @@ export function bindPluginHostSettings(): void {
   });
 
   bindHostNotify({
+    success: (message) => imeToast.success(message),
     info: (message) => imeToast.info(message),
     error: (message) => {
       imeToast.error(message);

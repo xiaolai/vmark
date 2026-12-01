@@ -19,10 +19,6 @@ vi.mock("@/stores/linkCreatePopupStore", () => ({
   useLinkCreatePopupStore: { getState: vi.fn(() => ({ isOpen: false, openPopup: vi.fn() })) },
 }));
 
-vi.mock("@/services/editor/clipboardUrl", () => ({
-  readClipboardUrl: vi.fn(() => Promise.resolve(null)),
-}));
-
 const views: EditorView[] = [];
 
 function createView(doc: string, ranges: Array<{ from: number; to: number }>): EditorView {

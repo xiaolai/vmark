@@ -190,3 +190,20 @@ describe("rebinding replaces, and the last write wins", () => {
     expect(hostDocument.currentWindowLabel()).toBeNull();
   });
 });
+
+describe("recording the active document's line ending", () => {
+  beforeEach(resetHostDocument);
+
+  it("records nothing and says so when unbound", () => {
+    expect(hostDocument.setActiveLineEnding("crlf")).toBe(false);
+  });
+
+  it("passes the convention through and returns the host's answer", () => {
+    const setActiveLineEnding = vi.fn((target: "lf" | "crlf") => target === "lf");
+    bindHostDocument({ setActiveLineEnding });
+
+    expect(hostDocument.setActiveLineEnding("lf")).toBe(true);
+    expect(hostDocument.setActiveLineEnding("crlf")).toBe(false);
+    expect(setActiveLineEnding.mock.calls).toEqual([["lf"], ["crlf"]]);
+  });
+});

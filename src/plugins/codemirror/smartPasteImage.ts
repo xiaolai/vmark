@@ -22,7 +22,7 @@
  */
 
 import { EditorView } from "@codemirror/view";
-import { copyImageToAssets } from "@/services/media/imageOperations";
+import { hostMedia } from "@/plugins/shared/hostMedia";
 import { hostSettings } from "@/plugins/shared/hostSettings";
 import {
   offerImagePaste,
@@ -45,7 +45,7 @@ function insertHost(): ImageInsertHost {
   return {
     documentPath: getActiveFilePath(),
     copyToAssets: hostSettings.copyImagesToAssets(),
-    copyImage: copyImageToAssets,
+    copyImage: hostMedia.copyImageToAssets,
     logError: smartPasteError,
   };
 }

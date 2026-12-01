@@ -1,4 +1,5 @@
 import { bindHostSettings } from "@/plugins/shared/hostSettings";
+import { bindHostEditorActions } from "@/plugins/shared/hostEditorActions";
 import { bindHostDocument } from "@/plugins/shared/hostDocument";
 /**
  * HtmlNodeView Tests
@@ -50,20 +51,8 @@ bindHostSettings({
     return mockUnsubscribe;
   },
 });
-bindHostDocument({ reportCursorInfo: (_label, info) => mockSetCursorInfo("tab-1", info) });
-
-
-
-vi.mock("@/services/persistence/workspaceStorage", () => ({
-  getCurrentWindowLabel: () => "main",
-}));
-
-// HtmlNodeView routes mode toggles through the checkpoint-aware helper
-// from useUnifiedHistory (per ADR-009 mirror invariants).
-vi.mock("@/services/history/unifiedHistory", () => ({
-  toggleSourceModeWithCheckpoint: (...args: unknown[]) =>
-    mockToggleSourceModeWithCheckpoint(...args),
-}));
+bindHostDocument({ currentWindowLabel: () => "main", reportCursorInfo: (_label, info) => mockSetCursorInfo("tab-1", info) });
+bindHostEditorActions({ toggleSourceMode: mockToggleSourceModeWithCheckpoint });
 
 vi.mock("@/utils/sanitize", () => ({
   sanitizeHtmlPreview: (...args: unknown[]) => mockSanitizeHtmlPreview(...args),
@@ -321,7 +310,7 @@ describe("HtmlNodeView (inline)", () => {
     it("toggles source mode on double-click", () => {
       createInlineView();
       nodeView.dom.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-      expect(mockToggleSourceModeWithCheckpoint).toHaveBeenCalledWith("main");
+      expect(mockToggleSourceModeWithCheckpoint).toHaveBeenCalledOnce();
     });
 
     it("sets cursor info when sourceLine is available", () => {

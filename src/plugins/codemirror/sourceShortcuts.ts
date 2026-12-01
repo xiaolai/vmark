@@ -37,9 +37,8 @@ import { addSmartSelectBindings, getSourceBlockBounds } from "./sourceSmartSelec
 
 // Re-exported: the block-bounds helper is part of this module's public surface.
 export { getSourceBlockBounds };
-import { runEditorAction } from "@/services/editor/runEditorAction";
+import { hostEditorActions } from "@/plugins/shared/hostEditorActions";
 import type { ActionId, HeadingLevel } from "@/plugins/actions/types";
-import { getCurrentWindowLabel } from "@/services/persistence/workspaceStorage";
 import {
   openFindBar,
   findNextMatch,
@@ -60,7 +59,7 @@ import {
  */
 function runCommand(actionId: ActionId): (view: EditorView) => boolean {
   return () => {
-    runEditorAction(actionId, { windowLabel: getCurrentWindowLabel() });
+    hostEditorActions.run(actionId);
     return true;
   };
 }
@@ -68,10 +67,7 @@ function runCommand(actionId: ActionId): (view: EditorView) => boolean {
 /** `setHeading` carries its level as a parameter, so it has its own helper. */
 function runHeading(level: HeadingLevel): (view: EditorView) => boolean {
   return () => {
-    runEditorAction("setHeading", {
-      windowLabel: getCurrentWindowLabel(),
-      params: { level },
-    });
+    hostEditorActions.run("setHeading", { level });
     return true;
   };
 }

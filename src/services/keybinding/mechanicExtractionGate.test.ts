@@ -91,7 +91,7 @@ const getShortcutIds = extractIds(
 );
 const runEditorActionIds = extractIds(
   KEYMAP_TEXT,
-  /runEditorAction\(\s*["']([^"']+)["']/g,
+  /(?:runEditorAction|runAction|hostEditorActions\.run|runCommand)\(\s*["'](?!editor\.)([^"']+)["']/g,
 );
 const runCommandEditorIds = extractIds(
   KEYMAP_TEXT,

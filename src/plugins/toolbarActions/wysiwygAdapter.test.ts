@@ -12,6 +12,9 @@
  * Table) and the debug loggers (production no-ops; see the parity suite for
  * the teardown race they cause).
  */
+import { bindHostNotify } from "@/plugins/shared/hostNotify";
+import { imeToast } from "@/services/ime/imeToast";
+bindHostNotify({ success: imeToast.success, info: imeToast.info });
 import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from "vitest";
 import { Editor, type Editor as TiptapEditor } from "@tiptap/core";
 import { SelectionRange } from "@tiptap/pm/state";

@@ -41,9 +41,12 @@ vi.mock("@/services/persistence/workspaceStorage", () => ({
 
 import { dispatchEditorAction, buildSourceContext, buildWysiwygContext } from "./dispatch";
 import { useEditorStore } from "@/stores/editorStore";
+import { bindPluginHostServices } from "@/services/assembly/bindHostServices";
 import { bindPluginHostSettings } from "@/services/assembly/bindHostSettings";
 
 beforeEach(() => {
+  bindPluginHostSettings();
+  bindPluginHostServices();
   vi.clearAllMocks();
 });
 
@@ -99,7 +102,6 @@ describe("dispatchEditorAction (guarded delegation)", () => {
 describe("context builders (snapshot providers)", () => {
   // The builders read through the `hostEditors` seam; bind the real store to
   // it so these exercise the wiring the app ships.
-  beforeEach(bindPluginHostSettings);
 
   it("buildSourceContext reads the live editor state through the seam", () => {
     const fakeView = { state: { selection: { ranges: [] } } };

@@ -322,9 +322,7 @@ pub async fn execute_genie(
         filled
     };
 
-    // 4. Call the AI provider with the resolved model (from step_config).
-    // step_config.timeout_secs and approval are honored at the runner layer,
-    // not here; this function is the provider-call atom only.
+    // 4. The provider-call atom; step_config's timeout and approval are the runner's job.
     let response = run_ai_prompt_collect(
         cancel,
         ProviderRequest {

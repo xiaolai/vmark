@@ -11,7 +11,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import i18n from "@/i18n";
 import { hostDocument } from "@/plugins/shared/hostDocument";
 import { wikiLinkPopupWarn, wikiLinkPopupError } from "@/utils/debug";
-import { emitOpenFileInCurrentWindow } from "@/services/navigation/openFileEvent";
+import { hostLinks } from "@/plugins/shared/hostLinks";
 import { IMAGE_EXTENSIONS } from "@/utils/mediaExtensions";
 import { isImeKeyEvent } from "@/utils/imeGuard";
 import { buildPopupIconButton, buildPopupInput } from "@/utils/popupComponents";
@@ -179,7 +179,7 @@ export class WikiLinkPopupView extends WysiwygPopupView<WikiLinkPopupState> {
     }
 
     try {
-      await emitOpenFileInCurrentWindow(filePath);
+      await hostLinks.openFileInCurrentWindow(filePath);
       this.closePopup();
     } catch (error) {
       wikiLinkPopupError("Failed to open file:", error);

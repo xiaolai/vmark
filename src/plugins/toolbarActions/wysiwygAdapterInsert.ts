@@ -24,10 +24,9 @@ import { open, message } from "@tauri-apps/plugin-dialog";
 import type { EditorView } from "@tiptap/pm/view";
 import i18n from "@/i18n";
 import { findWordAtCursor } from "@/plugins/syntaxReveal/marks";
-import { copyImageToAssets, insertBlockImageNode } from "@/services/media/imageOperations";
-import { copyMediaToAssets, insertBlockVideoNode, insertBlockAudioNode } from "@/services/media/mediaOperations";
-import { getWindowLabel } from "@/services/navigation/windowFocus";
-import { readClipboardImagePath } from "@/services/media/clipboardImagePath";
+import { hostMedia } from "@/plugins/shared/hostMedia";
+import { hostDocument } from "@/plugins/shared/hostDocument";
+import { hostClipboard } from "@/plugins/shared/hostClipboard";
 import { withReentryGuard } from "@/utils/reentryGuard";
 import { handleInlineMathShortcut } from "@/plugins/editorPlugins/inlineMathCommand";
 import { wysiwygAdapterWarn, wysiwygAdapterError } from "@/utils/debug";
@@ -67,7 +66,7 @@ function insertImageWithAlt(view: EditorView, src: string, alt: string, from: nu
  * replace a stale (now wrong) range.
  */
 async function trySmartImageInsertion(view: EditorView): Promise<boolean> {
-  const clipboardResult = await readClipboardImagePath();
+  const clipboardResult = await hostClipboard.readImagePath();
 
   // No valid clipboard image
   if (!clipboardResult?.isImage || !clipboardResult.validated) {
@@ -92,7 +91,7 @@ async function trySmartImageInsertion(view: EditorView): Promise<boolean> {
 
     try {
       const sourcePath = clipboardResult.resolvedPath ?? clipboardResult.path;
-      imagePath = await copyImageToAssets(sourcePath, docPath);
+      imagePath = await hostMedia.copyImageToAssets(sourcePath, docPath);
     } catch (error) {
       wysiwygAdapterError("Failed to copy image to assets:", error);
       // Copy failed, fall back to file picker
@@ -157,8 +156,8 @@ const IMAGE_PICKER: MediaPickerSpec = {
   filterName: "Images",
   extensions: IMAGE_EXTENSIONS,
   unsavedMessageKey: "dialog:unsavedDocument.messageInsertImages",
-  copyToAssets: copyImageToAssets,
-  insertNode: insertBlockImageNode,
+  copyToAssets: hostMedia.copyImageToAssets,
+  insertNode: hostMedia.insertBlockImageNode,
   logLabel: "Image",
 };
 
@@ -167,8 +166,8 @@ const VIDEO_PICKER: MediaPickerSpec = {
   filterName: "Videos",
   extensions: VIDEO_EXTENSIONS,
   unsavedMessageKey: "dialog:unsavedDocument.messageAddMedia",
-  copyToAssets: copyMediaToAssets,
-  insertNode: insertBlockVideoNode,
+  copyToAssets: hostMedia.copyMediaToAssets,
+  insertNode: hostMedia.insertBlockVideoNode,
   logLabel: "Video",
 };
 
@@ -177,8 +176,8 @@ const AUDIO_PICKER: MediaPickerSpec = {
   filterName: "Audio",
   extensions: AUDIO_EXTENSIONS,
   unsavedMessageKey: "dialog:unsavedDocument.messageAddMedia",
-  copyToAssets: copyMediaToAssets,
-  insertNode: insertBlockAudioNode,
+  copyToAssets: hostMedia.copyMediaToAssets,
+  insertNode: hostMedia.insertBlockAudioNode,
   logLabel: "Audio",
 };
 
@@ -208,7 +207,7 @@ async function insertMediaFromPicker(view: EditorView, spec: MediaPickerSpec): P
 
 /** Run an async insertion task behind the spec's reentry guard, logging failures. */
 function runGuardedInsertion(spec: MediaPickerSpec, task: () => Promise<void>): boolean {
-  const windowLabel = getWindowLabel();
+  const windowLabel = hostDocument.currentWindowLabel() ?? "";
   void withReentryGuard(windowLabel, spec.guardId, task).catch((error) => {
     wysiwygAdapterWarn(`${spec.logLabel} insertion failed:`, errorMessage(error));
   });

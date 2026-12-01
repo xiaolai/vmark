@@ -12,7 +12,6 @@
  */
 import type { EditorView } from "@tiptap/pm/view";
 import { TextSelection } from "@tiptap/pm/state";
-import { getWindowLabel } from "@/services/navigation/windowFocus";
 import { hostDocument, activeFilePathForCurrentWindow } from "@/plugins/shared/hostDocument";
 import { hostSettings } from "@/plugins/shared/hostSettings";
 import { resolveHardBreakStyle } from "@/utils/linebreaks";
@@ -51,7 +50,7 @@ export function getSerializeOptions(): {
   preserveBlankLines: boolean;
   hardBreakStyle: "twoSpaces" | "backslash";
 } {
-  const windowLabel = getWindowLabel();
+  const windowLabel = hostDocument.currentWindowLabel() ?? "";
   const hardBreakStyle = resolveHardBreakStyle(
     hostDocument.activeHardBreakStyle(windowLabel),
     hostSettings.hardBreakStyleOnSave()

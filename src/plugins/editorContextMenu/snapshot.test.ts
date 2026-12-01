@@ -28,6 +28,8 @@ vi.mock("@/lib/formats/registry", () => ({
 import { buildSourceSnapshot, buildWysiwygSnapshot, getActiveFormatMenuPolicy } from "./snapshot";
 import { useEditorStore } from "@/stores/editorStore";
 import { useTabStore } from "@/stores/tabStore";
+import { CONTEXT_MENU_DESCRIPTORS } from "@/components/Editor/EditorContextMenu/menuModel";
+import { bindPluginContextMenu } from "@/services/assembly/bindHostServices";
 import { bindPluginHostSettings } from "@/services/assembly/bindHostSettings";
 
 // ---------------------------------------------------------------------------
@@ -112,6 +114,7 @@ function sourceContext(overrides: Record<string, unknown> = {}) {
 beforeEach(() => {
   // These read/write the REAL stores through the seams, so bind them.
   bindPluginHostSettings();
+  bindPluginContextMenu(CONTEXT_MENU_DESCRIPTORS);
   vi.clearAllMocks();
   mocks.getCurrentWebviewWindow.mockReturnValue({ label: "main" });
   mocks.getFormatById.mockReturnValue(undefined);

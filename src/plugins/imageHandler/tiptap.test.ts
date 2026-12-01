@@ -28,10 +28,12 @@ const mockInsertBlockImageNode = vi.fn();
 const mockCopyImageToAssets = vi.fn((source: string, _documentPath: string) =>
   Promise.resolve(`.assets/${source.split("/").pop()}`),
 );
-vi.mock("@/services/media/imageOperations", () => ({
-  saveImageToAssets: (...args: unknown[]) => mockSaveImageToAssets(...args),
-  insertBlockImageNode: (...args: unknown[]) => mockInsertBlockImageNode(...args),
-  copyImageToAssets: (source: string, documentPath: string) => mockCopyImageToAssets(source, documentPath),
+vi.mock("@/plugins/shared/hostMedia", () => ({
+  hostMedia: {
+    saveImageToAssets: (...args: unknown[]) => mockSaveImageToAssets(...args),
+    insertBlockImageNode: (...args: unknown[]) => mockInsertBlockImageNode(...args),
+    copyImageToAssets: (source: string, documentPath: string) => mockCopyImageToAssets(source, documentPath),
+  },
 }));
 
 // The text-paste offer checks that a local path exists before it asks.
@@ -40,10 +42,8 @@ vi.mock("@tauri-apps/plugin-fs", () => ({
   exists: (path: string) => mockExists(path),
 }));
 
-const mockGetWindowLabel = vi.fn(() => "main");
-vi.mock("@/services/navigation/windowFocus", () => ({
-  getWindowLabel: () => mockGetWindowLabel(),
-}));
+import { bindHostDocument } from "@/plugins/shared/hostDocument";
+bindHostDocument({ currentWindowLabel: () => "main" });
 
 const mockSettingsGetState = vi.fn();
 vi.mock("@/plugins/shared/hostSettings", () => ({

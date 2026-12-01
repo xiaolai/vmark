@@ -4,22 +4,25 @@
 // class; this file drives the production one, because the thing under test is
 // exactly "which fences get the button", and a copy of the class could answer
 // that differently from the shipped one.
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Editor } from "@tiptap/core";
 
 const { mockRunInTerminal } = vi.hoisted(() => ({ mockRunInTerminal: vi.fn() }));
 
-vi.mock("@/services/terminal/runInTerminal", async (importOriginal) => {
-  const actual = await importOriginal<Record<string, unknown>>();
-  return { ...actual, runInTerminal: mockRunInTerminal };
-});
 
 vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
   writeText: vi.fn(() => Promise.resolve()),
 }));
 
 import { CodeBlockNodeView } from "../nodeView";
+import { bindHostTerminal, resetHostTerminal } from "@/plugins/shared/hostTerminal";
+// The app's own shell-language table, bound as the host binds it: which
+// fences get the button is the question under test.
+import { isShellLanguage } from "@/services/terminal/runInTerminal";
+
+beforeEach(() => bindHostTerminal({ runsLanguage: isShellLanguage, run: mockRunInTerminal }));
+afterEach(resetHostTerminal);
 
 /** Minimal ProseMirror code-block node stand-in. */
 const CODE_BLOCK_TYPE = { name: "codeBlock" };

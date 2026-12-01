@@ -12,11 +12,9 @@ import type { EditorView } from "@codemirror/view";
 import { hostDocument } from "@/plugins/shared/hostDocument";
 import { hostSettings } from "@/plugins/shared/hostSettings";
 import type { CJKFormattingSettings } from "@/lib/cjkFormatter/types";
-import { getWindowLabel } from "@/services/navigation/windowFocus";
 import { cleanBlankLines, cleanTrailingSpaces, formatMarkdownChecked } from "@/lib/cjkFormatter";
 import { notifyCjkFormatRefused } from "./cjkFormatFeedback";
 import { selectionBlockSpan } from "@/plugins/shared/blockSpan";
-import { setDocumentLineEnding } from "@/services/formats/lineEndingMetadata";
 import { resolveHardBreakStyle } from "@/utils/linebreaks";
 import { getSourceBlockRange } from "@/utils/sourceSelection";
 
@@ -24,7 +22,7 @@ import { getSourceBlockRange } from "@/utils/sourceSelection";
 
 function shouldPreserveTwoSpaceBreaks(): boolean {
   try {
-    const windowLabel = getWindowLabel();
+    const windowLabel = hostDocument.currentWindowLabel() ?? "";
     return (
       resolveHardBreakStyle(
         hostDocument.activeHardBreakStyle(windowLabel),
@@ -172,5 +170,5 @@ export function handleCollapseBlankLines(view: EditorView): boolean {
  * entry and collapsing the selection.
  */
 export function handleLineEndings(_view: EditorView, target: "lf" | "crlf"): boolean {
-  return setDocumentLineEnding(target);
+  return hostDocument.setActiveLineEnding(target);
 }

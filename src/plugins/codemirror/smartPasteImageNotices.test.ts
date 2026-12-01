@@ -20,10 +20,11 @@ vi.mock("@tauri-apps/api/path", () => ({
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   message: (text: string, options?: unknown) => dialogMessage(text, options),
 }));
-vi.mock("@/services/media/imageOperations", () => ({
-  copyImageToAssets: (source: string, documentPath: string) => copyImageToAssets(source, documentPath),
+vi.mock("@/plugins/shared/hostMedia", () => ({
+  hostMedia: {
+    copyImageToAssets: (source: string, documentPath: string) => copyImageToAssets(source, documentPath),
+  },
 }));
-vi.mock("@/services/navigation/windowFocus", () => ({ getWindowLabel: () => "main" }));
 
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -58,7 +59,7 @@ beforeEach(() => {
   copyImageToAssets.mockResolvedValue("assets/copied.png");
   bindHostNotify({ info, error });
   bindHostPopups({ showImagePasteToast: (request) => toasts.push(request) });
-  bindHostDocument({ activeFilePath: () => "/docs/note.md" });
+  bindHostDocument({ currentWindowLabel: () => "main", activeFilePath: () => "/docs/note.md" });
   bindHostSettings({ copyImagesToAssets: () => true });
 });
 
@@ -192,7 +193,7 @@ describe("Source image paste — the copy-to-assets setting", () => {
 
   it("links every image of a batch in place while the setting is off, even in an unsaved document", async () => {
     bindHostSettings({ copyImagesToAssets: () => false });
-    bindHostDocument({ activeFilePath: () => null });
+    bindHostDocument({ currentWindowLabel: () => "main", activeFilePath: () => null });
     const view = createView();
     tryImagePaste(view, "/a.png\n/b.png");
     await vi.waitFor(() => expect(toasts).toHaveLength(1));

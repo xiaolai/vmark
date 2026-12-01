@@ -10,8 +10,8 @@
 
 import type { EditorView } from "@codemirror/view";
 import { getAnchorRectFromRange } from "@/plugins/shared/sourcePopupUtils";
-import { readClipboardImagePath } from "@/services/media/clipboardImagePath";
-import { copyImageToAssets } from "@/services/media/imageOperations";
+import { hostClipboard } from "@/plugins/shared/hostClipboard";
+import { hostMedia } from "@/plugins/shared/hostMedia";
 import { encodeMarkdownUrl } from "@/utils/markdownUrl";
 import { activeFilePathForCurrentWindow } from "@/plugins/shared/hostDocument";
 import { hostPopups } from "@/plugins/shared/hostPopups";
@@ -213,7 +213,7 @@ async function insertImageAsync(view: EditorView): Promise<boolean> {
     return true;
   }
 
-  const clipboardResult = await readClipboardImagePath();
+  const clipboardResult = await hostClipboard.readImagePath();
 
   // Determine alt text from selection or word expansion
   let altText = "";
@@ -250,7 +250,7 @@ async function insertImageAsync(view: EditorView): Promise<boolean> {
         /* v8 ignore start -- @preserve reason: clipboard path without resolvedPath not tested */
         const sourcePath = clipboardResult.resolvedPath ?? clipboardResult.path;
         /* v8 ignore stop */
-        imagePath = await copyImageToAssets(sourcePath, docPath);
+        imagePath = await hostMedia.copyImageToAssets(sourcePath, docPath);
       } catch {
         // Copy failed, fall back to template
         insertImageTemplate(view, insertFrom, insertTo, altText);

@@ -1,3 +1,6 @@
+import { bindHostNotify } from "@/plugins/shared/hostNotify";
+import { imeToast } from "@/services/ime/imeToast";
+bindHostNotify({ success: imeToast.success, info: imeToast.info });
 import { vi, describe, it, expect, beforeEach } from "vitest";
 
 const mockInsertRowAbove = vi.fn();

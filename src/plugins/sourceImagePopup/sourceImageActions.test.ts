@@ -37,17 +37,16 @@ vi.mock("@tauri-apps/api/path", () => ({
   join: mocks.join,
 }));
 
-vi.mock("@/services/media/imageOperations", () => ({
-  copyImageToAssets: mocks.copyImageToAssets,
+vi.mock("@/plugins/shared/hostMedia", () => ({
+  hostMedia: {
+    copyImageToAssets: mocks.copyImageToAssets,
+  },
 }));
 
 vi.mock("@/utils/reentryGuard", () => ({
   withReentryGuard: mocks.withReentryGuard,
 }));
 
-vi.mock("@/services/navigation/windowFocus", () => ({
-  getWindowLabel: mocks.getWindowLabel,
-}));
 
 vi.mock("@/utils/imeGuard", () => ({
   runOrQueueCodeMirrorAction: mocks.runOrQueueCodeMirrorAction,
@@ -55,7 +54,7 @@ vi.mock("@/utils/imeGuard", () => ({
 
 let mockActiveFilePath: string | null = "/docs/test.md";
 vi.mock("@/plugins/shared/hostDocument", () => ({
-  hostDocument: { activeFilePath: () => mockActiveFilePath },
+  hostDocument: { currentWindowLabel: mocks.getWindowLabel, activeFilePath: () => mockActiveFilePath },
   // The guarded convenience over activeFilePath; same answer here.
   activeFilePathForCurrentWindow: () => mockActiveFilePath,
 }));

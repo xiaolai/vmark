@@ -15,7 +15,7 @@
 import { TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import i18n from "@/i18n";
-import { copyImageToAssets, insertBlockImageNode } from "@/services/media/imageOperations";
+import { hostMedia } from "@/plugins/shared/hostMedia";
 import { hostNotify } from "@/plugins/shared/hostNotify";
 import { hostSettings } from "@/plugins/shared/hostSettings";
 import {
@@ -32,7 +32,7 @@ function insertHost(): ImageInsertHost {
   return {
     documentPath: getActiveFilePathForCurrentWindow(),
     copyToAssets: hostSettings.copyImagesToAssets(),
-    copyImage: copyImageToAssets,
+    copyImage: hostMedia.copyImageToAssets,
     logError: imageHandlerError,
   };
 }
@@ -80,7 +80,7 @@ export async function insertImageFromPath(
   }
 
   // Insert the image node with captured alt text
-  insertBlockImageNode(view, imagePath, capturedAltText);
+  hostMedia.insertBlockImageNode(view, imagePath, capturedAltText);
 }
 
 /**

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, afterEach, vi, beforeEach } from "vitest";
 import { useShortcutsStore } from "@/stores/settingsStore";
+import { bindPluginHostServices } from "@/services/assembly/bindHostServices";
 import { bindPluginHostSettings } from "@/services/assembly/bindHostSettings";
 import { buildSourceShortcutKeymap, getSourceBlockBounds } from "./sourceShortcuts";
 import { bindHostSearch, resetHostSearch } from "@/plugins/shared/hostSearch";
@@ -43,6 +44,7 @@ vi.mock("@/utils/imeGuard", () => ({
 
 function resetShortcuts() {
   bindPluginHostSettings();
+  bindPluginHostServices();
   useShortcutsStore.setState({ customBindings: {} });
 }
 

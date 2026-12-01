@@ -9,6 +9,9 @@
  * - Click outside handling
  */
 
+import { bindHostLinks } from "@/plugins/shared/hostLinks";
+import { openExternalLink } from "@/services/navigation/linkOpen";
+bindHostLinks({ openExternal: openExternalLink });
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import type { AnchorRect } from "@/utils/popupPosition";
 

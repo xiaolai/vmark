@@ -16,7 +16,7 @@ import { resolveLinkPopupPayload } from "@/plugins/formatToolbar/linkPopupUtils"
 import { findMarkRange, findWordAtCursor } from "@/plugins/syntaxReveal/marks";
 import type { LinkInfo } from "@/plugins/shared/toolbarContextTypes";
 import { hostPopups } from "@/plugins/shared/hostPopups";
-import { readClipboardUrl } from "@/services/editor/clipboardUrl";
+import { hostClipboard } from "@/plugins/shared/hostClipboard";
 import { wysiwygAdapterWarn, wysiwygAdapterError } from "@/utils/debug";
 import { isViewConnected } from "./wysiwygAdapterUtils";
 import type { WysiwygToolbarContext } from "./types";
@@ -79,7 +79,7 @@ async function trySmartLinkInsertion(view: EditorView, inLink: boolean): Promise
   // If already in a link, don't use clipboard - let user edit existing link
   if (inLink) return false;
 
-  const clipboardUrl = await readClipboardUrl();
+  const clipboardUrl = await hostClipboard.readUrl();
   if (!clipboardUrl) return false;
 
   // Verify view is still connected after async clipboard read

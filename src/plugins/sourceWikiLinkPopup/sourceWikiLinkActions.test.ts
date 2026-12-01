@@ -5,6 +5,9 @@
  * and all exported action functions.
  */
 
+import { bindHostLinks } from "@/plugins/shared/hostLinks";
+import { emitOpenFileInCurrentWindow } from "@/services/navigation/openFileEvent";
+bindHostLinks({ openFileInCurrentWindow: emitOpenFileInCurrentWindow });
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";

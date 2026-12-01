@@ -20,10 +20,8 @@ import { open, message } from "@tauri-apps/plugin-dialog";
 import i18n from "@/i18n";
 import { hostDocument } from "@/plugins/shared/hostDocument";
 
-import { copyImageToAssets } from "@/services/media/imageOperations";
-import { copyMediaToAssets } from "@/services/media/mediaOperations";
+import { hostMedia } from "@/plugins/shared/hostMedia";
 import { withReentryGuard } from "@/utils/reentryGuard";
-import { getWindowLabel } from "@/services/navigation/windowFocus";
 import { mediaPopupError } from "@/utils/debug";
 import {
   IMAGE_EXTENSIONS,
@@ -46,7 +44,7 @@ export async function browseAndReplaceMedia(
   mediaNodeType: MediaNodeType,
   store: StoreApi<MediaPopupState>
 ): Promise<boolean> {
-  const windowLabel = getWindowLabel();
+  const windowLabel = hostDocument.currentWindowLabel() ?? "";
 
   const ran = await withReentryGuard(windowLabel, "media-popup:browse", async () => {
     try {
@@ -75,11 +73,11 @@ export async function browseAndReplaceMedia(
         return false;
       }
 
-      // Image types use copyImageToAssets (images/ subfolder),
-      // video/audio use copyMediaToAssets (media/ subfolder)
+      // Image types use hostMedia.copyImageToAssets (images/ subfolder),
+      // video/audio use hostMedia.copyMediaToAssets (media/ subfolder)
       const relativePath = isImage
-        ? await copyImageToAssets(sourcePath as string, filePath)
-        : await copyMediaToAssets(sourcePath as string, filePath);
+        ? await hostMedia.copyImageToAssets(sourcePath as string, filePath)
+        : await hostMedia.copyMediaToAssets(sourcePath as string, filePath);
 
       // Re-read position from store — it may have been updated if the popup
       // was reopened on a different node during the async file operation

@@ -20,7 +20,7 @@
  * @module plugins/toolbarActions/enableRules
  */
 import type { EditorView as TiptapEditorView } from "@tiptap/pm/view";
-import { isSeparator, type ToolbarGroupButton, type ToolbarMenuItem, type ToolbarActionItem } from "@/components/Editor/UniversalToolbar/toolbarGroups";
+import type { ToolbarActionRule, ToolbarMenuRule } from "./types";
 import type { CursorContext as WysiwygContext } from "@/plugins/shared/toolbarContextTypes";
 import type { CursorContext as SourceContext } from "@/types/cursorContext";
 import type { ToolbarContext } from "./types";
@@ -175,7 +175,7 @@ function isSourceActionActive(action: string, context: SourceContext | null): bo
   }
 }
 
-function matchesEnabledContext(enabled: ToolbarActionItem["enabledIn"], ctx: WysiwygContext | SourceContext | null): boolean {
+function matchesEnabledContext(enabled: ToolbarActionRule["enabledIn"], ctx: WysiwygContext | SourceContext | null): boolean {
   /* v8 ignore next -- @preserve ctx is always non-null at call sites; null branch is defensive */
   if (!ctx) return false;
 
@@ -229,7 +229,7 @@ function shouldRequireSelection(action: string, surface: ToolbarContext["surface
 
 
 export function getToolbarButtonState(
-  button: ToolbarGroupButton,
+  button: Omit<ToolbarActionRule, "type"> & { items: readonly ToolbarMenuRule[] },
   context: ToolbarContext
 ): ToolbarButtonState {
   if (button.items && button.items.length > 0) {
@@ -278,17 +278,16 @@ export function getToolbarButtonState(
 }
 
 export function getToolbarItemState(
-  item: ToolbarMenuItem,
+  item: ToolbarMenuRule,
   context: ToolbarContext
 ): ToolbarItemState {
   // Separators are always disabled (non-interactive visual elements)
-  if (isSeparator(item)) {
+  if (item.type === "separator") {
     return { disabled: true, notImplemented: false, active: false };
   }
 
-  const actionItem = item as ToolbarActionItem;
   const { surface } = context;
-  const notImplemented = actionItem.enabledIn.includes("never") || !isActionImplemented(actionItem.action, surface);
+  const notImplemented = item.enabledIn.includes("never") || !isActionImplemented(item.action, surface);
 
   const ctx = context.context;
   const view = context.view;
@@ -297,19 +296,19 @@ export function getToolbarItemState(
     return { disabled: true, notImplemented, active: false };
   }
 
-  const enabled = matchesEnabledContext(actionItem.enabledIn, ctx) &&
-    (!shouldRequireSelection(actionItem.action, surface) || ctx.hasSelection) &&
-    canRunActionInMultiSelection(actionItem.action, context.multiSelection) &&
-    !isDisabledInLink(actionItem.action, ctx) &&
-    !(ctx.inTable && isBlockedInTableCell(actionItem.action));
+  const enabled = matchesEnabledContext(item.enabledIn, ctx) &&
+    (!shouldRequireSelection(item.action, surface) || ctx.hasSelection) &&
+    canRunActionInMultiSelection(item.action, context.multiSelection) &&
+    !isDisabledInLink(item.action, ctx) &&
+    !(ctx.inTable && isBlockedInTableCell(item.action));
 
   const active = surface === "wysiwyg"
     ? isWysiwygActionActive(
-        actionItem.action,
+        item.action,
         ctx as WysiwygContext,
         (view as TiptapEditorView | null)
       )
-    : isSourceActionActive(actionItem.action, ctx as SourceContext);
+    : isSourceActionActive(item.action, ctx as SourceContext);
 
   return {
     disabled: !enabled || notImplemented,

@@ -26,14 +26,7 @@
  */
 
 import { hostEditors } from "@/plugins/shared/hostEditors";
-import {
-  captureOrigin,
-  dispatchAdapterToSource,
-  dispatchAdapterToWysiwyg,
-  dispatchWithRetry,
-} from "@/services/editor/editorActionDispatch";
-import { getEditorActionOwner } from "@/services/editor/editorActionOwner";
-import { getCurrentWindowLabel } from "@/services/persistence/workspaceStorage";
+import { hostEditorActions } from "@/plugins/shared/hostEditorActions";
 import { isAdapterAction } from "./adapterActions";
 import {
   getSourceMultiSelectionContext,
@@ -88,13 +81,6 @@ export function dispatchEditorAction(action: string, surface: EditorDispatchSurf
   // adapter switches.
   if (!isAdapterAction(action)) return false;
 
-  const windowLabel = getCurrentWindowLabel();
-  const origin = captureOrigin(windowLabel, surface === "source");
-  const owner = getEditorActionOwner(windowLabel);
-  const dispatch = () =>
-    surface === "source"
-      ? dispatchAdapterToSource(action, origin, owner)
-      : dispatchAdapterToWysiwyg(action, origin, owner);
-  dispatchWithRetry(`${action} (${surface})`, origin, owner, dispatch);
+  hostEditorActions.dispatch(action, surface);
   return true;
 }

@@ -23,12 +23,15 @@ export interface HostNotify {
   info: (message: string) => void;
   /** An action the user asked for failed. */
   error: (message: string) => void;
+  /** An action the user asked for did what they wanted. */
+  success: (message: string) => void;
 }
 
 /** Nowhere to show a notice — the plugin's work is unaffected. */
 const DEFAULTS: HostNotify = {
   info: () => {},
   error: () => {},
+  success: () => {},
 };
 
 let bound: HostNotify = DEFAULTS;
@@ -47,4 +50,5 @@ export function resetHostNotify(): void {
 export const hostNotify: HostNotify = {
   info: (message) => bound.info(message),
   error: (message) => bound.error(message),
+  success: (message) => bound.success(message),
 };

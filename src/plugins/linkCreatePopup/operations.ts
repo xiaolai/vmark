@@ -8,7 +8,7 @@
  * @module plugins/linkCreatePopup/operations
  */
 
-import { classifyHref } from "@/services/navigation/linkOpen";
+import { classifyHref } from "@/utils/classifyHref";
 
 /** Trim and trim trailing dot/comma stragglers a user may have pasted. */
 export function normalizeHref(input: string): string {

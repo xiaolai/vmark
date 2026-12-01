@@ -55,8 +55,8 @@ vi.mock("@/plugins/toolbarActions/sourceAdapterLinks", () => ({
   findWordAtCursorSource: (...args: unknown[]) => mockFindWordAtCursorSource(...args),
 }));
 
-vi.mock("@/services/media/imageOperations", () => ({
-  copyImageToAssets: (...args: unknown[]) => mockCopyImageToAssets(...args),
+vi.mock("@/plugins/shared/hostMedia", () => ({
+  hostMedia: { copyImageToAssets: (...args: unknown[]) => mockCopyImageToAssets(...args) },
 }));
 
 vi.mock("@/utils/debug", () => ({
@@ -131,7 +131,7 @@ describe("tryImagePaste", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     activeFilePath = "/docs/test.md";
-    bindHostDocument({ activeFilePath: () => activeFilePath });
+    bindHostDocument({ currentWindowLabel: () => "main", activeFilePath: () => activeFilePath });
     mockExpandHomePath.mockImplementation((p: string) => Promise.resolve(p.replace("~/", "/Users/test/")));
     mockValidateLocalPath.mockReturnValue(Promise.resolve(true));
     mockCopyImageToAssets.mockReturnValue(Promise.resolve("assets/image.png"));

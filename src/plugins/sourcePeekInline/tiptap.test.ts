@@ -37,7 +37,10 @@ const mockPeekStore = {
 const mockApplySourcePeekMarkdown = vi.fn();
 const mockGetExpandedSourcePeekRange = vi.fn(() => ({ from: 0, to: 10 }));
 import { bindSourcePeekStore } from "./peekStore";
+import * as codec from "@/services/editor/sourcePeek";
+import { bindSourcePeekCodec } from "@/plugins/shared/sourcePeekCodec";
 bindSourcePeekStore(mockPeekStore);
+bindSourcePeekCodec(codec);
 
 vi.mock("@/services/editor/sourcePeek", () => ({
   applySourcePeekMarkdown: (...args: unknown[]) => mockApplySourcePeekMarkdown(...args),

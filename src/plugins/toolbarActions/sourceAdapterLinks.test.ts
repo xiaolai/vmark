@@ -20,8 +20,10 @@ vi.mock("@/utils/popupPosition", () => ({
   getViewportBounds: vi.fn(() => ({ top: 0, left: 0, width: 800, height: 600 })),
 }));
 
-vi.mock("@/services/editor/clipboardUrl", () => ({
-  readClipboardUrl: vi.fn(() => Promise.resolve(null)),
+vi.mock("@/plugins/shared/hostClipboard", () => ({
+  hostClipboard: {
+    readUrl: vi.fn(() => Promise.resolve(null)),
+  },
 }));
 
 vi.mock("@/utils/wordSegmentation", () => ({
@@ -46,7 +48,8 @@ import {
   insertSourceBookmarkLink,
   insertLink,
 } from "./sourceAdapterLinks";
-import { readClipboardUrl } from "@/services/editor/clipboardUrl";
+import { hostClipboard } from "@/plugins/shared/hostClipboard";
+const { readUrl: readClipboardUrl } = hostClipboard;
 import { hostPopups } from "@/plugins/shared/hostPopups";
 import { getBoundaryRects } from "@/utils/popupPosition";
 

@@ -34,7 +34,7 @@ import { classifyLinkAction } from "./operations";
 import { LinkPopupView } from "./LinkPopupView";
 import { findLinkMarkRange } from "./findLinkMarkRange";
 import "./link-popup.css";
-import { openExternalLink, openFilepathLink, openLinkTarget } from "@/services/navigation/linkOpen";
+import { hostLinks } from "@/plugins/shared/hostLinks";
 import {
   LINK_ELEMENTS,
   handlePreviewAnchorClick,
@@ -63,7 +63,7 @@ function makeHandleClick(
         const href = linkRange.mark.attrs.href as string;
         if (href) {
           // ADR-010: classification comes from shared operations.ts, and every
-          // open goes through services/navigation/linkOpen, as in Source mode.
+          // open goes through the hostLinks seam, as in Source mode.
           const action = classifyLinkAction(href);
           if (action.kind === "fragment") {
             if (navigateToHeadingById(view, action.targetId)) {
@@ -75,7 +75,7 @@ function makeHandleClick(
           if (action.kind === "external") {
             // Scheme-allowlisted opener — a hostile doc
             // must not reach file:/javascript:/smb: via the OS opener.
-            openExternalLink(href).catch(linkPopupError);
+            hostLinks.openExternal(href).catch(linkPopupError);
             event.preventDefault();
             return true;
           }
@@ -83,7 +83,7 @@ function makeHandleClick(
             const sourcePath = hostDocument.activeFilePath(
               getCurrentWebviewWindow().label
             );
-            void openFilepathLink(href, sourcePath);
+            void hostLinks.openFilepath(href, sourcePath);
             event.preventDefault();
             return true;
           }
@@ -187,7 +187,7 @@ function handleNativeLinkClick(view: EditorView, event: MouseEvent): void {
   if (!target || !anchor || !view.dom.contains(anchor)) return;
   if (!isLinkMarkAnchor(view, anchor)) {
     handlePreviewAnchorClick(anchor, event, {
-      open: (href) => void openLinkTarget(href, activeFilePathForCurrentWindow(), null),
+      open: (href) => void hostLinks.openTarget(href, activeFilePathForCurrentWindow(), null),
       jumpTo: (id) => navigateToHeadingById(view, id),
     });
     return;
@@ -202,7 +202,7 @@ function handleNativeLinkClick(view: EditorView, event: MouseEvent): void {
     if (!clicked || clicked.isText || !clickedDom?.contains(target)) return;
     const href = link.isInSet(clicked.marks)?.attrs.href as string | undefined;
     if (href) {
-      void openLinkTarget(href, activeFilePathForCurrentWindow(), (id) =>
+      void hostLinks.openTarget(href, activeFilePathForCurrentWindow(), (id) =>
         navigateToHeadingById(view, id)
       );
     }

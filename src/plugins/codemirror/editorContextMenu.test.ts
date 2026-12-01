@@ -17,7 +17,7 @@ vi.mock("@/plugins/editorContextMenu/snapshot", () => ({
 vi.mock("@/plugins/sourceContextDetection/tableDetection", () => ({
   getSourceTableInfo: mocks.getSourceTableInfo,
 }));
-vi.mock("@/components/Editor/EditorContextMenu/clipboardBridge", () => ({
+vi.mock("@/services/editor/clipboardBridge", () => ({
   setContextMenuSourceView: mocks.setContextMenuSourceView,
   clearContextMenuSourceView: mocks.clearContextMenuSourceView,
 }));
@@ -30,11 +30,15 @@ import {
   reducedEditorContextMenuExtension,
 } from "./editorContextMenu";
 import { useEditorContextMenuStore } from "@/stores/editorContextMenuStore";
+import { bindPluginHostServices } from "@/services/assembly/bindHostServices";
 import { bindPluginHostSettings } from "@/services/assembly/bindHostSettings";
 
 // These drive the REAL stores; bind them to the seams the plugin reads,
 // which is what the app does at startup.
-beforeEach(bindPluginHostSettings);
+beforeEach(() => {
+  bindPluginHostSettings();
+  bindPluginHostServices();
+});
 
 function createView(doc = "hello world", selection?: { anchor: number; head?: number }): EditorView {
   const state = EditorState.create({

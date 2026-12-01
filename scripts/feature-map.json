@@ -599,6 +599,7 @@
         "src/hooks/useWindowClose.ts",
         "src/hooks/useWindowTitle.ts",
         "src/services/navigation",
+        "src/utils/classifyHref.ts",
         "src/contexts",
         "src/utils/tabStripOverflow.ts",
         "src/utils/tabCycling.ts",

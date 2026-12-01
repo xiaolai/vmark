@@ -42,6 +42,7 @@ import { EditorState, TextSelection, type Command, type Transaction } from "@tip
 import { EditorView } from "@tiptap/pm/view";
 import { useShortcutsStore } from "@/stores/settingsStore";
 import { useSourcePeekStore } from "@/stores/sourcePeekStore";
+import { bindPluginHostServices } from "@/services/assembly/bindHostServices";
 import { bindPluginHostSettings } from "@/services/assembly/bindHostSettings";
 import { parseMarkdown } from "@/utils/markdownPipeline";
 import { toProseMirrorKey } from "@/utils/keybinding/proseMirrorKey";
@@ -98,7 +99,10 @@ function hasLink(doc: PMNode): boolean {
   return found;
 }
 
-beforeEach(bindPluginHostSettings);
+beforeEach(() => {
+  bindPluginHostSettings();
+  bindPluginHostServices();
+});
 
 afterEach(() => {
   useShortcutsStore.setState({ customBindings: {} });

@@ -20,6 +20,7 @@ import { AppShell, EditorArea } from "@/shell";
 import { appShellClassName } from "@/shell/appShellClassName";
 import { GeniePickerOverlay } from "@/components/GeniePicker/GeniePickerOverlay";
 import { EditorContextMenu } from "@/components/Editor/EditorContextMenu/EditorContextMenu";
+import { bindPluginHostServices } from "@/services/assembly/bindHostServices";
 import { ApprovalDialog } from "@/components/WorkflowApproval/ApprovalDialog";
 import { BrowserApprovalDialog } from "@/components/Browser/BrowserApprovalDialog";
 import { WorkspaceApprovalDialog } from "@/components/Workspace/WorkspaceApprovalDialog";
@@ -84,13 +85,15 @@ class ErrorBoundaryInner extends Component<
       return (
         <div style={{ padding: 40, fontFamily: "system-ui, sans-serif" }}>
           <h1 style={{ color: cssVars.color.semantic.error, marginBottom: 16 }}>{t("errorBoundary.title")}</h1>
-          <pre style={{
-            padding: 16,
-            background: cssVars.color.semantic.errorBg,
-            borderRadius: 8,
-            overflow: "auto",
-            fontSize: 14,
-          }}>
+          <pre
+            style={{
+              padding: 16,
+              background: cssVars.color.semantic.errorBg,
+              borderRadius: 8,
+              overflow: "auto",
+              fontSize: 14,
+            }}
+          >
             {this.state.error?.message}
             {"\n\n"}
             {this.state.error?.stack}
@@ -262,29 +265,22 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<MainLayout />} />
-      <Route
-        path="/settings"
-        element={
-          <FeatureErrorBoundary feature={t("errorBoundary.feature.settings")}>
-            <Suspense fallback={null}>
-              <SettingsPage />
-            </Suspense>
-          </FeatureErrorBoundary>
-        }
-      />
-      <Route
-        path="/pdf-export"
-        element={
-          <FeatureErrorBoundary feature={t("errorBoundary.feature.pdfExport")}>
-            <Suspense fallback={null}>
-              <PdfExportPage />
-            </Suspense>
-          </FeatureErrorBoundary>
-        }
-      />
+      <Route path="/settings" element={
+        <FeatureErrorBoundary feature={t("errorBoundary.feature.settings")}>
+          <Suspense fallback={null}><SettingsPage /></Suspense>
+        </FeatureErrorBoundary>
+      } />
+      <Route path="/pdf-export" element={
+        <FeatureErrorBoundary feature={t("errorBoundary.feature.pdfExport")}>
+          <Suspense fallback={null}><PdfExportPage /></Suspense>
+        </FeatureErrorBoundary>
+      } />
     </Routes>
   );
 }
+
+// Bind plugin action seams once App evaluates (keeps heavy service modules out of entry).
+bindPluginHostServices();
 
 function App() {
   return (

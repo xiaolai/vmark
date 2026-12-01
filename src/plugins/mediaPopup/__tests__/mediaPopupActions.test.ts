@@ -16,13 +16,13 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
 }));
 
 const mockCopyMediaToAssets = vi.fn();
-vi.mock("@/services/media/mediaOperations", () => ({
-  copyMediaToAssets: (...args: unknown[]) => mockCopyMediaToAssets(...args),
-}));
 
 const mockCopyImageToAssets = vi.fn();
-vi.mock("@/services/media/imageOperations", () => ({
-  copyImageToAssets: (...args: unknown[]) => mockCopyImageToAssets(...args),
+vi.mock("@/plugins/shared/hostMedia", () => ({
+  hostMedia: {
+    copyImageToAssets: (...args: unknown[]) => mockCopyImageToAssets(...args),
+    copyMediaToAssets: (...args: unknown[]) => mockCopyMediaToAssets(...args),
+  },
 }));
 
 vi.mock("@/utils/reentryGuard", () => ({
@@ -33,9 +33,6 @@ vi.mock("@/utils/reentryGuard", () => ({
   ),
 }));
 
-vi.mock("@/services/navigation/windowFocus", () => ({
-  getWindowLabel: () => "main",
-}));
 
 const mockClosePopup = vi.fn();
 const mockSetSrc = vi.fn();
@@ -60,7 +57,7 @@ const store = { getState: () => storeState, subscribe: () => () => {} } as never
 let mockActiveFilePath: string | null = "/docs/my-doc.md";
 
 vi.mock("@/plugins/shared/hostDocument", () => ({
-  hostDocument: { activeFilePath: () => mockActiveFilePath },
+  hostDocument: { currentWindowLabel: () => "main", activeFilePath: () => mockActiveFilePath },
   // The guarded convenience over activeFilePath; same answer here.
   activeFilePathForCurrentWindow: () => mockActiveFilePath,
 }));

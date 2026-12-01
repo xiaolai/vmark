@@ -6,13 +6,13 @@
  * and tooltip interactions.
  *
  * Pipeline: Markdown image → parser creates block_image node → this NodeView renders
- *         → resolveMediaSrc resolves path → img element displays
+ *         → hostMedia.resolveSrc resolves path → img element displays
  *
  * Key decisions:
  *   - The owning tab arrives from the extension option and is handed to
- *     `resolveMediaSrc`, so a relative `src` resolves against this
+ *     `hostMedia.resolveSrc`, so a relative `src` resolves against this
  *     document rather than whichever tab has focus when the node renders.
- *   - Image src resolution delegated to shared resolveMediaSrc utility
+ *   - Image src resolution delegated to the host media resolver (hostMedia.resolveSrc)
  *   - Security: a media source carrying a URI scheme is refused; a relative
  *     path may contain `..` and resolves against the document's directory
  *     (#1433) — see plugins/shared/mediaSecurity.ts
@@ -23,7 +23,7 @@
  *     resolved, fetched and decoded every image at open (#1565)
  *
  * @coordinates-with tiptap.ts — registers this NodeView for the block_image node type
- * @coordinates-with services/media/resolveMediaSrc.ts — shared media path resolution
+ * @coordinates-with plugins/shared/hostMedia.ts — media path resolution (the host binds services/media/resolveMediaSrc.ts)
  * @coordinates-with plugins/shared/loadImageNearViewport.ts — when the fetch starts
  * @coordinates-with stores/mediaPopupStore.ts — media popup state for click editing
  * @module plugins/blockImage/BlockImageNodeView
@@ -35,7 +35,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import type { NodeView } from "@tiptap/pm/view";
 import { isExternalUrl } from "@/plugins/shared/mediaSecurity";
 import { loadImageNearViewport } from "@/plugins/shared/loadImageNearViewport";
-import { resolveMediaSrc } from "@/services/media/resolveMediaSrc";
+import { hostMedia } from "@/plugins/shared/hostMedia";
 import {
   attachMediaLoadHandlers,
   showMediaError,
@@ -183,7 +183,7 @@ export class BlockImageNodeView implements NodeView {
     this.dom.classList.add(IMAGE_LOAD_CONFIG.loadingClass);
 
     this.loadWhenNear(() =>
-      resolveMediaSrc(src, "[BlockImageView]", this.ownerTabId)
+      hostMedia.resolveSrc(src, "[BlockImageView]", this.ownerTabId)
         .then((resolvedSrc) => {
           if (this.destroyed || requestId !== this.resolveRequestId) return;
           if (!resolvedSrc) {

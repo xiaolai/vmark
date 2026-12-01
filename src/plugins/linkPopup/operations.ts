@@ -15,7 +15,7 @@
  * @module plugins/linkPopup/operations
  */
 
-import { classifyHref } from "@/services/navigation/linkOpen";
+import { classifyHref } from "@/utils/classifyHref";
 
 export type LinkAction =
   | { kind: "fragment"; targetId: string }

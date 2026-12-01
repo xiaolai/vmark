@@ -34,8 +34,8 @@ const mockAttachMediaLoadHandlers = vi.fn(
 const mockShowMediaError = vi.fn();
 const mockClearMediaLoadState = vi.fn();
 
-vi.mock("@/services/media/resolveMediaSrc", () => ({
-  resolveMediaSrc: (...args: unknown[]) => mockResolveMediaSrc(...args),
+vi.mock("@/plugins/shared/hostMedia", () => ({
+  hostMedia: { resolveSrc: (...args: unknown[]) => mockResolveMediaSrc(...args) },
 }));
 
 vi.mock("@/plugins/shared/mediaSecurity", () => ({

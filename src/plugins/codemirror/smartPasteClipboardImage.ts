@@ -13,11 +13,10 @@
 import type { EditorView } from "@codemirror/view";
 import { message } from "@tauri-apps/plugin-dialog";
 import i18n from "@/i18n";
-import { hostDocument } from "@/plugins/shared/hostDocument";
-import { saveImageToAssets } from "@/services/media/imageOperations";
+import { activeFilePathForCurrentWindow } from "@/plugins/shared/hostDocument";
+import { hostMedia } from "@/plugins/shared/hostMedia";
 import { generateClipboardImageFilename } from "@/plugins/imageHandler/imageHandlerUtils";
 import { encodeMarkdownUrl } from "@/utils/markdownUrl";
-import { getWindowLabel } from "@/services/navigation/windowFocus";
 import { smartPasteWarn } from "@/utils/debug";
 import { isViewConnected } from "./smartPasteUtils";
 import { errorMessage } from "@/utils/errorMessage";
@@ -53,8 +52,7 @@ export function handleClipboardImagePaste(view: EditorView, event: Event): boole
 }
 
 async function saveAndInsertImages(view: EditorView, files: File[], capturedFrom: number, capturedTo: number): Promise<void> {
-  const windowLabel = getWindowLabel();
-  const filePath = hostDocument.activeFilePath(windowLabel);
+  const filePath = activeFilePathForCurrentWindow();
 
   if (!filePath) {
     await message(
@@ -71,7 +69,7 @@ async function saveAndInsertImages(view: EditorView, files: File[], capturedFrom
       const buffer = await file.arrayBuffer();
       const imageData = new Uint8Array(buffer);
       const filename = generateClipboardImageFilename(file.name || "image.png");
-      const relativePath = await saveImageToAssets(imageData, filename, filePath);
+      const relativePath = await hostMedia.saveImageToAssets(imageData, filename, filePath);
       insertParts.push(`![](${encodeMarkdownUrl(relativePath)})`);
     } catch (error) {
       smartPasteWarn("Failed to save clipboard image:", errorMessage(error));

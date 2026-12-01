@@ -9,8 +9,7 @@
  */
 
 import { EditorView } from "@codemirror/view";
-import { getWindowLabel } from "@/services/navigation/windowFocus";
-import { hostDocument } from "@/plugins/shared/hostDocument";
+import { activeFilePathForCurrentWindow } from "@/plugins/shared/hostDocument";
 import { isViewConnected } from "@/plugins/shared/imagePasteResolve";
 
 // The connectivity check is shared with WYSIWYG; re-exported for this cluster.
@@ -30,8 +29,7 @@ export function isValidUrl(str: string): boolean {
  */
 export function getActiveFilePath(): string | null {
   try {
-    const windowLabel = getWindowLabel();
-    return hostDocument.activeFilePath(windowLabel);
+    return activeFilePathForCurrentWindow();
   } catch {
     return null;
   }

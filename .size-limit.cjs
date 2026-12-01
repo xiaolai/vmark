@@ -89,8 +89,12 @@ module.exports = [
     // 123.3 -> 136.4 kB.
     name: "EAGER: entry",
     path: "dist/assets/entry-*.js",
-    // Re-measured 130 kB -> 144 kB (its size plus 5%, rounded up): actual 136.4 kB.
-    limit: "144 kB",
+    // VM-8 plugin decoupling: plugins moved off direct `@/services` imports to
+    // `@/plugins/shared/host*` seams bound at `App` / `bootstrap`, so Rolldown
+    // relocated shared modules (`linkOpen` etc.) from `EAGER: popupComponents`
+    // (-140 kB) into `entry` and `App` with cold-start total unchanged (3.14 MB).
+    // 144 → 164.5 kB (actual 156.64 kB + 5%, rounded up).
+    limit: "164.5 kB",
     brotli: false,
   },
 
@@ -267,7 +271,12 @@ module.exports = [
     // controlled prepare names (expectedHead), and the lazy wrapper that
     // keeps the review panel and the two-windows pair view out of this chunk
     // (lazyHistoryParts) — took it to 751,089 bytes. Smallest raise that fits.
-    limit: "751.5 kB",
+    // VM-8 plugin decoupling: plugins moved off direct `@/services` imports to
+    // `host*` seams bound in `App.tsx` (`bindHostServices.ts`), so Rolldown
+    // merged ~132 kB of shared service code out of `EAGER: popupComponents`
+    // (291.5 → 159 kB) into `App`; cold-start closure unchanged at 3.14 MB.
+    // Actual 853.52 kB (+5% rounded up = 896 kB).
+    limit: "896 kB",
     brotli: false,
   },
   {
@@ -312,7 +321,9 @@ module.exports = [
     // drag share. Their old inline write set only the unprefixed property,
     // which WebKit ignores, so the lock never worked in the app. 291,083
     // bytes; smallest raise that fits.
-    limit: "291.5 kB",
+    // VM-8 plugin decoupling: shared services bound once in `App.tsx` left
+    // this shared side chunk (291.5 → 159 kB; actual 151.29 kB + 5%).
+    limit: "159 kB",
     brotli: false,
   },
   {

@@ -6,6 +6,7 @@
  *
  * @module plugins/toolbarActions/types
  */
+import type { EnableContext } from "./actionApplicability";
 import type { Editor as TiptapEditor } from "@tiptap/core";
 import type { EditorView as TiptapEditorView } from "@tiptap/pm/view";
 import type { EditorView as CodeMirrorView } from "@codemirror/view";
@@ -56,3 +57,12 @@ export interface SourceToolbarContext {
 
 /** Union type for toolbar context across both editing surfaces. */
 export type ToolbarContext = WysiwygToolbarContext | SourceToolbarContext;
+
+/** The action fields used to compute toolbar and context-menu state. */
+export interface ToolbarActionRule {
+  action: string;
+  type?: "action";
+  enabledIn: readonly EnableContext[];
+}
+
+export type ToolbarMenuRule = ToolbarActionRule | { type: "separator" };

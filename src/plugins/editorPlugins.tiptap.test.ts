@@ -4,6 +4,7 @@
 
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { useShortcutsStore } from "@/stores/settingsStore";
+import { bindPluginHostServices } from "@/services/assembly/bindHostServices";
 import { bindPluginHostSettings } from "@/services/assembly/bindHostSettings";
 
 // Formatting/editing shortcuts now route through the shared editor executor; spy
@@ -26,7 +27,10 @@ function resetShortcuts() {
 
 // The keymap reads chords through the `hostShortcuts` seam, so bind the app's
 // real store to it — the wiring the app ships.
-beforeEach(bindPluginHostSettings);
+beforeEach(() => {
+  bindPluginHostSettings();
+  bindPluginHostServices();
+});
 afterEach(resetShortcuts);
 
 describe("buildEditorKeymapBindings", () => {

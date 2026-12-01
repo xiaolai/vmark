@@ -2,13 +2,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // Mock dependencies before imports
-vi.mock("@/services/navigation/windowFocus", () => ({
-  getWindowLabel: vi.fn(() => "main"),
-}));
 
 let mockActiveFilePath: string | null = null;
 vi.mock("@/plugins/shared/hostDocument", () => ({
-  hostDocument: {
+  hostDocument: { currentWindowLabel: vi.fn(() => "main"),
     activeFilePath: vi.fn(() => null),
     activeHardBreakStyle: vi.fn(() => "unknown"),
   },

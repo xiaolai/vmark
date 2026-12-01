@@ -6,6 +6,9 @@
  * events. posAtCoords is monkey-patched because jsdom has no layout engine.
  */
 
+import { bindHostNotify } from "@/plugins/shared/hostNotify";
+import { imeToast } from "@/services/ime/imeToast";
+bindHostNotify({ success: imeToast.success, info: imeToast.info });
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";

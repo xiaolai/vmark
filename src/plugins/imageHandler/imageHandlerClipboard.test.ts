@@ -16,9 +16,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const mockSaveImageToAssets = vi.fn((..._args: unknown[]) => Promise.resolve(".assets/saved.png"));
 const mockInsertBlockImageNode = vi.fn((..._args: unknown[]) => undefined);
-vi.mock("@/services/media/imageOperations", () => ({
-  saveImageToAssets: (...args: unknown[]) => mockSaveImageToAssets(...args),
-  insertBlockImageNode: (...args: unknown[]) => mockInsertBlockImageNode(...args),
+vi.mock("@/plugins/shared/hostMedia", () => ({
+  hostMedia: {
+    saveImageToAssets: (...args: unknown[]) => mockSaveImageToAssets(...args),
+    insertBlockImageNode: (...args: unknown[]) => mockInsertBlockImageNode(...args),
+  },
 }));
 
 vi.mock("@/services/navigation/windowFocus", () => ({
