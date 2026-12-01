@@ -5,7 +5,8 @@
 // fake, so every claim is about bytes on disk and whether the window closed.
 // WI-RA25.2 — the command asks Rust for the save-all quit, and each window
 // saves its OWN tabs when asked (another window saves its own); a window that
-// cannot save stays open.
+// cannot save stays open. A save-all close is a quit close: it reports to the
+// hot-exit capture barrier only once its saves are on disk.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/plugin-fs", async () => {
@@ -37,12 +38,18 @@ vi.mock("sonner", () => ({
 }));
 
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
+import { listen } from "@tauri-apps/api/event";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { toast } from "sonner";
 import { useTabStore } from "@/stores/tabStore";
 import { useDocumentStore } from "@/stores/documentStore";
 import { handleSaveAllQuit } from "@/services/files/fileSave";
 import { runSaveAllQuitFlow } from "@/services/files/saveAllQuit";
 import { statefulFs } from "@/test/statefulFsFake";
+import {
+  QUIT_CAPTURE_FINISHED_EVENT,
+  QUIT_WINDOW_RESOLVED_EVENT,
+} from "@/services/windowClose/quitCaptureBarrier";
 import {
   WINDOW,
   ROOT,
@@ -71,9 +78,37 @@ function atClose(tabId: string) {
   return record;
 }
 
+/** Rust's side of the hot-exit capture barrier: each window's report, with
+ *  the bytes of `DOC` on disk and the windows closed when it arrived. */
+let reports: { payload: unknown; disk: string | null; closedBefore: number }[] = [];
+/** Rust's answer: true captures and lets the window close; false is a
+ *  cancelled quit. */
+let rustProceeds = true;
+
+function fakeCaptureBarrier() {
+  reports = [];
+  rustProceeds = true;
+  let answer: ((event: { payload: unknown }) => void) | null = null;
+  vi.mocked(listen).mockImplementation(async (event, handler) => {
+    if (event === QUIT_CAPTURE_FINISHED_EVENT) {
+      answer = handler as unknown as (event: { payload: unknown }) => void;
+    }
+    return () => {};
+  });
+  vi.mocked(getCurrentWebviewWindow).mockReturnValue({
+    emit: async (event: string, payload: { label: string }) => {
+      if (event !== QUIT_WINDOW_RESOLVED_EVENT) return;
+      const disk = statefulFs.has(DOC) ? statefulFs.read(DOC) : null;
+      reports.push({ payload, disk, closedBefore: closed.length });
+      answer?.({ payload: { label: payload.label, proceed: rustProceeds } });
+    },
+  } as unknown as ReturnType<typeof getCurrentWebviewWindow>);
+}
+
 beforeEach(() => {
   resetTier0();
   closed = [];
+  fakeCaptureBarrier();
   documentsAtClose = {};
   // `close_window` closes the window that asks: record which flow got there.
   statefulFs.stubCommand("close_window", () => {
@@ -201,6 +236,7 @@ describe("Save All and Quit — untitled tabs and refusals", () => {
     expect(await runSaveAllQuitFlow(WINDOW, log)).toBe(false);
 
     expect(closed).toEqual([]);
+    expect(reports).toEqual([]); // a refused save never reaches the capture
     expect(statefulFs.writes).toEqual([]);
     expect(doc(tabId).isDirty).toBe(true);
   });
@@ -229,5 +265,36 @@ describe("Save All and Quit — untitled tabs and refusals", () => {
 
     expect(closed).toEqual([]);
     expect(toast.error).toHaveBeenCalledWith("Failed to save documents");
+  });
+});
+
+describe("Save All and Quit — the hot-exit capture", () => {
+  it("reports to the capture once the saves are on disk, and closes only after it", async () => {
+    const tabId = await openDocInTab(DOC, ORIGINAL);
+    editDoc(tabId, EDITED);
+
+    expect(await runSaveAllQuitFlow(WINDOW, log)).toBe(true);
+
+    expect(reports).toEqual([
+      {
+        payload: { label: WINDOW, discardedTabIds: [], settled: [] },
+        disk: EDITED,
+        closedBefore: 0,
+      },
+    ]);
+    expect(closed).toHaveLength(1);
+  });
+
+  it("a quit cancelled at the capture keeps the window open, its saves kept", async () => {
+    const tabId = await openDocInTab(DOC, ORIGINAL);
+    editDoc(tabId, EDITED);
+    rustProceeds = false;
+
+    expect(await runSaveAllQuitFlow(WINDOW, log)).toBe(false);
+
+    expect(closed).toEqual([]);
+    expect(statefulFs.read(DOC)).toBe(EDITED);
+    expect(doc(tabId).isDirty).toBe(false);
+    expect(useTabStore.getState().tabs[WINDOW]).toHaveLength(1);
   });
 });

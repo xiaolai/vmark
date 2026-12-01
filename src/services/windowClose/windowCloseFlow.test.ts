@@ -23,10 +23,12 @@ vi.mock("@/services/workspaces/workspaceSession", () => ({
 /** Mirror the real prompt: "saved" marks the doc saved (settled). */
 const settleDoc = (ctx: { tabId: string; content: string }) =>
   useDocumentStore.getState().markSaved(ctx.tabId, ctx.content);
-const mockPromptSingle = vi.fn(async (ctx: { tabId: string; content: string }) => {
-  settleDoc(ctx);
-  return { action: "saved" as const };
-});
+const mockPromptSingle = vi.fn(
+  async (ctx: { tabId: string; content: string }): Promise<{ action: "saved" | "discarded" | "cancelled" }> => {
+    settleDoc(ctx);
+    return { action: "saved" };
+  },
+);
 const mockPromptMulti = vi.fn(
   async (ctxs: Array<{ tabId: string; content: string }>) => {
     ctxs.forEach(settleDoc);
@@ -52,6 +54,16 @@ vi.mock("@/services/persistence/crashRecovery", () => ({
   unretireRecoveryTabs: (ids: string[]) => mockUnretire(ids),
 }));
 
+/** The Rust capture barrier: answers `proceed` (true = captured, close). */
+const mockAwaitQuitCapture = vi.fn(
+  (_label: string, _discarded: ReadonlySet<string>, _settled: ReadonlyMap<string, string>) =>
+    Promise.resolve(true),
+);
+vi.mock("./quitCaptureBarrier", () => ({
+  awaitQuitCapture: (...args: [string, ReadonlySet<string>, ReadonlyMap<string, string>]) =>
+    mockAwaitQuitCapture(...args),
+}));
+
 import { runWindowCloseFlow } from "./windowCloseFlow";
 
 const WINDOW = "main";
@@ -72,6 +84,7 @@ beforeEach(() => {
   resetStores();
   vi.clearAllMocks();
   vi.mocked(invoke).mockResolvedValue(undefined);
+  mockAwaitQuitCapture.mockImplementation(() => Promise.resolve(true));
 });
 
 // Cleanup and persistence are awaits between "all documents at rest" and the
@@ -290,5 +303,106 @@ describe("runWindowCloseFlow — recovery snapshots (#1658)", () => {
 
     await expect(runWindowCloseFlow(WINDOW, log)).rejects.toThrow("nope");
     expect(mockUnretire).toHaveBeenCalledWith([a]);
+  });
+});
+
+// Hot exit on quit: the session is captured after every prompt (a saved or
+// discarded document must not come back dirty) and before the native close
+// (the window must not be missing from it).
+describe("runWindowCloseFlow — quit capture barrier", () => {
+  const QUIT = { isQuit: () => true };
+
+  function dirtyTab(content = "edited") {
+    const tabId = useTabStore.getState().createTab(WINDOW, "/tmp/a.md");
+    useDocumentStore.getState().initDocument(tabId, "on disk", "/tmp/a.md");
+    useDocumentStore.getState().setEditorContent(tabId, content);
+    return tabId;
+  }
+
+  it("a plain window close never waits for a capture", async () => {
+    dirtyTab();
+    await expect(runWindowCloseFlow(WINDOW, log)).resolves.toBe(true);
+    expect(mockAwaitQuitCapture).not.toHaveBeenCalled();
+    expect(closeWindowCalls()).toHaveLength(1);
+  });
+
+  it("waits after the prompt and before close_window, reporting what was saved", async () => {
+    const tabId = dirtyTab("saved text");
+    const order: string[] = [];
+    mockPromptSingle.mockImplementationOnce(async (ctx) => {
+      order.push("prompt");
+      settleDoc(ctx);
+      return { action: "saved" as const };
+    });
+    mockAwaitQuitCapture.mockImplementationOnce(async () => {
+      order.push("capture");
+      return true;
+    });
+    vi.mocked(invoke).mockImplementation(async (cmd) => {
+      if (cmd === "close_window") order.push("close");
+    });
+
+    await expect(runWindowCloseFlow(WINDOW, log, QUIT)).resolves.toBe(true);
+
+    expect(order).toEqual(["prompt", "capture", "close"]);
+    const [label, discarded, settled] = mockAwaitQuitCapture.mock.calls[0];
+    expect(label).toBe(WINDOW);
+    expect([...discarded]).toEqual([]);
+    expect(settled.get(tabId)).toBe("saved text");
+  });
+
+  it("reports a discarded document as discarded", async () => {
+    const tabId = dirtyTab();
+    mockPromptSingle.mockImplementationOnce(async () => ({ action: "discarded" as const }));
+
+    await expect(runWindowCloseFlow(WINDOW, log, QUIT)).resolves.toBe(true);
+
+    expect([...mockAwaitQuitCapture.mock.calls[0][1]]).toEqual([tabId]);
+  });
+
+  it("stays open, intact and crash-recoverable when the quit is cancelled", async () => {
+    const tabId = useTabStore.getState().createTab(WINDOW, "/tmp/a.md");
+    useDocumentStore.getState().initDocument(tabId, "clean", "/tmp/a.md");
+    mockAwaitQuitCapture.mockImplementationOnce(async () => false);
+
+    await expect(runWindowCloseFlow(WINDOW, log, QUIT)).resolves.toBe(false);
+
+    expect(closeWindowCalls()).toHaveLength(0);
+    expect(mockRetire).not.toHaveBeenCalled();
+    expect(useTabStore.getState().tabs[WINDOW]).toHaveLength(1);
+    expect(useDocumentStore.getState().getDocument(tabId)).toBeDefined();
+  });
+
+  it("prompts for an edit that landed during the wait, then reports again", async () => {
+    const tabId = useTabStore.getState().createTab(WINDOW, "/tmp/a.md");
+    useDocumentStore.getState().initDocument(tabId, "clean", "/tmp/a.md");
+    mockAwaitQuitCapture.mockImplementationOnce(async () => {
+      useDocumentStore.getState().setEditorContent(tabId, "typed while waiting");
+      return true;
+    });
+
+    await expect(runWindowCloseFlow(WINDOW, log, QUIT)).resolves.toBe(true);
+
+    expect(mockPromptSingle).toHaveBeenCalledWith(
+      expect.objectContaining({ content: "typed while waiting" })
+    );
+    // Reported twice: Rust recaptures the window with the new decision.
+    expect(mockAwaitQuitCapture).toHaveBeenCalledTimes(2);
+    expect(mockAwaitQuitCapture.mock.calls[1][2].get(tabId)).toBe("typed while waiting");
+    expect(closeWindowCalls()).toHaveLength(1);
+  });
+
+  it("reads whether it is a quit at finalize, so a quit joining mid-prompt waits", async () => {
+    dirtyTab();
+    let quitting = false;
+    mockPromptSingle.mockImplementationOnce(async (ctx) => {
+      quitting = true; // Cmd+Q arrives while the save prompt is open
+      settleDoc(ctx);
+      return { action: "saved" as const };
+    });
+
+    await runWindowCloseFlow(WINDOW, log, { isQuit: () => quitting });
+
+    expect(mockAwaitQuitCapture).toHaveBeenCalledTimes(1);
   });
 });

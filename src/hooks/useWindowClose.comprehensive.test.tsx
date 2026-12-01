@@ -69,6 +69,12 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
   ask: (...args: unknown[]) => mockAsk(...args),
 }));
 
+// Rust's hot-exit capture barrier: answers every quit close at once. What a
+// quit close reports and when is pinned in useWindowClose.quitCapture.test.tsx.
+vi.mock("@/services/windowClose/quitCaptureBarrier", () => ({
+  awaitQuitCapture: vi.fn(async () => true),
+}));
+
 vi.mock("@/contexts/WindowContext", () => ({
   useWindowLabel: () => "main",
 }));

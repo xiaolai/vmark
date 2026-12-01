@@ -8,8 +8,10 @@
 //! the same height, so inverting y against the window is a no-op. Any asymmetric
 //! layout (terminal open, status bar hidden) would have put the page in the wrong
 //! place. `symmetric_layout_hides_the_bug` pins that trap so it cannot come back.
+//!
+//! Also covers the detached-webview frame and the user-input hit test.
 
-use super::appkit_origin_y;
+use super::{appkit_frame_origin_y, appkit_origin_y, rect_contains};
 
 #[test]
 fn unflipped_parent_inverts_y_against_its_height() {
@@ -57,4 +59,63 @@ fn a_view_taller_than_its_parent_yields_a_negative_origin_rather_than_panicking(
     // Degenerate, but must not panic or wrap: a transient layout can report a rect
     // larger than the parent mid-resize.
     assert_eq!(appkit_origin_y(500.0, false, 0.0, 800.0), -300.0);
+}
+
+#[test]
+fn an_attached_webview_converts_against_its_parent() {
+    assert_eq!(
+        appkit_frame_origin_y(Some((1000.0, false)), 40.0, 900.0),
+        60.0
+    );
+    assert_eq!(
+        appkit_frame_origin_y(Some((1000.0, true)), 40.0, 900.0),
+        40.0
+    );
+}
+
+#[test]
+fn a_detached_webview_keeps_the_dom_y() {
+    // Even where an unflipped parent would have inverted it.
+    assert_eq!(appkit_frame_origin_y(None, 40.0, 900.0), 40.0);
+    assert_eq!(appkit_frame_origin_y(None, 0.0, 0.0), 0.0);
+}
+
+#[test]
+fn hit_test_edges_are_inclusive() {
+    let (origin, size) = ((10.0, 20.0), (100.0, 50.0));
+    for corner in [(10.0, 20.0), (110.0, 20.0), (10.0, 70.0), (110.0, 70.0)] {
+        assert!(rect_contains(origin, size, corner), "corner {corner:?}");
+    }
+    assert!(rect_contains(origin, size, (60.0, 45.0)));
+}
+
+#[test]
+fn hit_test_rejects_points_just_outside_each_edge() {
+    let (origin, size) = ((10.0, 20.0), (100.0, 50.0));
+    for outside in [
+        (9.999, 45.0),
+        (110.001, 45.0),
+        (60.0, 19.999),
+        (60.0, 70.001),
+    ] {
+        assert!(!rect_contains(origin, size, outside), "point {outside:?}");
+    }
+}
+
+#[test]
+fn hit_test_handles_negative_origins_and_degenerate_rects() {
+    assert!(rect_contains((-50.0, -50.0), (100.0, 100.0), (-50.0, 0.0)));
+    assert!(!rect_contains((-50.0, -50.0), (100.0, 100.0), (-50.1, 0.0)));
+    // A zero-size rect contains only its own origin.
+    assert!(rect_contains((5.0, 5.0), (0.0, 0.0), (5.0, 5.0)));
+    assert!(!rect_contains((5.0, 5.0), (0.0, 0.0), (5.0, 5.1)));
+    // A negative size contains nothing, not even its origin.
+    assert!(!rect_contains((5.0, 5.0), (-1.0, 10.0), (5.0, 6.0)));
+}
+
+#[test]
+fn a_nan_point_is_never_inside() {
+    let (origin, size) = ((0.0, 0.0), (100.0, 100.0));
+    assert!(!rect_contains(origin, size, (f64::NAN, 50.0)));
+    assert!(!rect_contains(origin, size, (50.0, f64::NAN)));
 }

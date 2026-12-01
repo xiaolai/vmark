@@ -14,6 +14,12 @@
  * registered a run to cancel. A step selected on the graph is selected in
  * THIS panel only, and only on the graph it was selected on.
  *
+ * Genie mode: while this tab owns a workflow genie's run, the panel shows THAT
+ * run — the genie's name, the graph parsed from its YAML, Cancel while it is
+ * live, Restore Files and Close once it ends — and offers no Run, since the
+ * tab's own text is not the workflow that ran. Close dismisses the finished
+ * run and gives the panel back to the tab's own workflow.
+ *
  * @coordinates-with components/Editor/WorkflowPanel/useWorkflowRunControls.ts — run / cancel / ownership
  * @coordinates-with components/Editor/WorkflowPanel/useRunSnapshot.ts — Restore Files
  * @coordinates-with plugins/workflowPreview/WorkflowPreview.tsx — the step graph
@@ -47,9 +53,13 @@ export interface WorkflowRunPanelProps {
   parseError: string | null;
 }
 
-export function WorkflowRunPanel({ tabId, graph, parseError }: WorkflowRunPanelProps) {
-  const { t } = useTranslation(["workflow", "editor"]);
+export function WorkflowRunPanel(props: WorkflowRunPanelProps) {
+  const { t } = useTranslation(["workflow", "editor", "common"]);
+  const { tabId } = props;
   const controls = useWorkflowRunControls(tabId);
+  const { genie } = controls;
+  const graph = genie ? genie.graph : props.graph;
+  const parseError = genie ? genie.parseError : props.parseError;
   const { snapshot, restoring, restore } = useRunSnapshot(controls.owned);
   // The selection is THIS panel's, and belongs to the graph it was made on:
   // another tab's panel never shares it, and a re-parse — the yaml
@@ -88,7 +98,7 @@ export function WorkflowRunPanel({ tabId, graph, parseError }: WorkflowRunPanelP
           >
             ◼
           </button>
-        ) : (
+        ) : genie ? null : (
           <button
             type="button"
             className="workflow-side-panel__btn workflow-side-panel__btn--run"
@@ -100,6 +110,7 @@ export function WorkflowRunPanel({ tabId, graph, parseError }: WorkflowRunPanelP
             ▶
           </button>
         )}
+        {genie && <span className="workflow-side-panel__title">{genie.title}</span>}
         {status && (
           <span className="workflow-side-panel__status" role="status">
             {status}
@@ -113,6 +124,11 @@ export function WorkflowRunPanel({ tabId, graph, parseError }: WorkflowRunPanelP
             disabled={restoring}
           >
             {t("workflow:restore.button")}
+          </button>
+        )}
+        {genie && !controls.running && (
+          <button type="button" className="vm-btn vm-btn--compact" onClick={controls.dismiss}>
+            {t("common:close")}
           </button>
         )}
       </div>

@@ -460,21 +460,21 @@ VMark automatically saves snapshots of your documents so you can recover earlier
 
 ## Session Recovery (Hot Exit)
 
-When VMark restarts to install an update, or exits unexpectedly, your work is preserved and restored on the next launch.
+When you quit VMark, when it restarts to install an update, or when it exits unexpectedly, your work is preserved and restored on the next launch.
 
-**What an update restart saves:**
-- All open tabs and their content (including unsaved changes)
+**What a quit or an update restart saves:**
+- All open tabs and their content (an update restart keeps unsaved changes too)
 - Cursor positions and undo/redo history
 - UI layout: sidebar state, outline visibility, source/focus/typewriter mode, terminal state
 - Window position and size
 - Active workspace and file explorer settings
 
 **How it works:**
+- When you quit, VMark first asks about unsaved documents in every window (see [Closing tabs and windows](/guide/tab-navigation#closing-tabs-and-windows)), then captures the session from all windows before any of them closes. A document you saved comes back as saved, one you discarded comes back with its saved text, and a discarded untitled document is not restored. Cancelling a prompt cancels the quit, and no session is saved
 - When you choose to restart and install an update, VMark captures the complete session state from all windows first
 - On relaunch, tabs are restored exactly as you left them, with dirty (unsaved) documents marked accordingly
 - Unsaved changes are also written to recovery snapshots every 10 seconds. After an unexpected exit, VMark restores them on the next launch as unsaved tabs
 - Recovery snapshots older than 7 days are cleaned up automatically
-- An ordinary quit does not capture the session: VMark asks you to save unsaved documents first (see [Closing tabs and windows](/guide/tab-navigation#closing-tabs-and-windows)). A workspace's open tabs still come back the next time you open it (see [Session Restore](/guide/workspace-management#session-restore))
 
 No configuration needed. Session recovery is always active.
 

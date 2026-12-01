@@ -133,9 +133,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # SHARDED (run 46364396698: 146 mutants took 136 of 240 minutes, ~52s of
+  # rebuild and ~1s of test each, after a 189s cold baseline build). The cost
+  # is the per-mutant rebuild of the vmark crate, which `--in-place` cannot
+  # parallelize (it refuses `--jobs`), so the sweep is split across runners
+  # instead: each leg runs its own baseline, then its `--shard k/n` share of
+  # the mutants. n is `strategy.job-total`, never a literal, so it
+  # follows the matrix. `fail-fast: false` keeps one failing leg from
+  # cancelling the others' reports; the report job reads the aggregate result
+  # (any leg failed → failure, any leg timed out → cancelled). Per leg: ~37
+  # mutants × ~53s ≈ 33 min plus setup and baseline, so 120 minutes is ~3×
+  # headroom and a hung leg costs half of what it did. Pinned by
+  # scripts/check-mutation-scope.test.mjs.
   mutants:
     runs-on: ubuntu-latest
-    timeout-minutes: 240 # measured (run 30898727907): baseline 3.5 min green, then 139 mutants did not fit 60 min on a 2-core runner; weekly non-blocking job, headroom is cheap
+    timeout-minutes: 120 # per shard; see the estimate above
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v7
 
@@ -145,13 +161,16 @@ jobs:
         with:
           toolchain: stable
 
-      - uses: actions/cache@v6
+      # Restores the dependency build cache rust-cache-warm.yml writes from
+      # `main` (same action, shared-key and workspace; the old
+      # `rust-mutants-*` key cached only the registry and was never found).
+      # Read-only: a weekly mutation run must not overwrite the cache every PR
+      # restores. Saves most of each shard's baseline build.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-          key: rust-mutants-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
-          restore-keys: rust-mutants-${{ runner.os }}-
+          workspaces: "src-tauri -> target"
+          shared-key: "ci-rust-v1"
+          save-if: "false"
 
       - name: Create sidecar stub for Tauri build script
         shell: bash
@@ -170,10 +189,14 @@ jobs:
         # the findings. Only real errors fail the job: usage/internal (1) and
         # a red unmutated baseline (4), which is how this workflow's original
         # silent death began. See cargo-mutants' documented exit codes.
-        # `--in-place`: see "BOTH TOOLS RUN IN PLACE" above.
+        # `--in-place`: see "BOTH TOOLS RUN IN PLACE" above. `--shard`: see
+        # the comment above this job.
+        env:
+          SHARD: ${{ strategy.job-index }}
+          SHARDS: ${{ strategy.job-total }}
         run: |
           set +e
-          cargo mutants --in-place --manifest-path src-tauri/Cargo.toml
+          cargo mutants --in-place --shard "$SHARD/$SHARDS" --manifest-path src-tauri/Cargo.toml
           rc=$?
           set -e
           case "$rc" in
@@ -186,7 +209,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: mutants-report
+          name: mutants-report-shard-${{ matrix.shard }}
           path: src-tauri/mutants.out/
           if-no-files-found: ignore
 

@@ -1,7 +1,8 @@
 //! Tauri commands for opening files/workspaces in new windows and closing
 //! windows (quitting belongs to `crate::quit`). Frontend-supplied paths are
 //! validated by `path_validation` before any fs-scope extension or window
-//! creation.
+//! creation: each must resolve to an openable regular file outside a protected
+//! location, and a file sent with a workspace root must sit inside that root.
 //!
 //! Every command is generic over the runtime (like `close_window` always
 //! was), so `commands.test.rs` drives the real commands on a mock app:
@@ -31,7 +32,9 @@ use crate::command_error::CommandError;
 use super::document_windows::{
     build_window_url_with_files, create_document_window, create_document_window_with_url,
 };
-use super::path_validation::{validate_openable_path, validate_workspace_root};
+use super::path_validation::{
+    validate_file_in_workspace, validate_openable_path, validate_workspace_root,
+};
 
 /// Validate every frontend-supplied path, then extend the fs read scope with
 /// the CANONICAL target each validation judged. Returns those targets,
@@ -66,6 +69,15 @@ fn validate_then_grant<R: tauri::Runtime>(
     Ok(judged)
 }
 
+/// Refuse the request unless every file sits inside the workspace root it came
+/// with. Runs before `validate_then_grant`, so a refusal grants nothing.
+fn require_contained(paths: &[String], canonical_root: &str) -> Result<(), CommandError> {
+    for path in paths {
+        validate_file_in_workspace(path, canonical_root).map_err(CommandError::invalid_input)?;
+    }
+    Ok(())
+}
+
 /// Open a file in a new window (Tauri command)
 /// `(async)` is required: a sync command creates the window on the main thread,
 /// which deadlocks WebView2 on Windows (#1301). See `window_manager/mod.rs`.
@@ -92,6 +104,7 @@ pub fn open_workspace_in_new_window<R: tauri::Runtime>(
     file_path: Option<String>,
 ) -> Result<String, CommandError> {
     let root = validate_workspace_root(&workspace_root).map_err(CommandError::invalid_input)?;
+    require_contained(file_path.as_slice(), &root)?;
     let judged = validate_then_grant(&app, file_path.as_slice(), || {})?;
     create_document_window(&app, judged.first().map(String::as_str), Some(&root))
         .map_err(|e| CommandError::internal(e.to_string()))
@@ -109,6 +122,7 @@ pub fn open_workspace_with_files_in_new_window<R: tauri::Runtime>(
     // Reject a missing / non-directory workspace root before extending any file
     // scopes or creating the window.
     let root = validate_workspace_root(&workspace_root).map_err(CommandError::invalid_input)?;
+    require_contained(&file_paths, &root)?;
     // Every path is validated before any is granted, so a single bad entry
     // doesn't leave the scope partially extended for the rest of the batch.
     let judged = validate_then_grant(&app, &file_paths, || {})?;

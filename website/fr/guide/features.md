@@ -460,21 +460,21 @@ VMark sauvegarde automatiquement des instantanés de vos documents afin que vous
 
 ## Récupération de session (Hot Exit)
 
-Lorsque VMark redémarre pour installer une mise à jour, ou qu'il se ferme de manière inattendue, votre travail est préservé et restauré au prochain lancement.
+Lorsque vous quittez VMark, lorsqu'il redémarre pour installer une mise à jour, ou lorsqu'il se ferme de manière inattendue, votre travail est préservé et restauré au prochain lancement.
 
-**Ce qu'un redémarrage de mise à jour sauvegarde :**
-- Tous les onglets ouverts et leur contenu (y compris les modifications non enregistrées)
+**Ce que sauvegardent la sortie de VMark et un redémarrage de mise à jour :**
+- Tous les onglets ouverts et leur contenu (un redémarrage de mise à jour conserve aussi les modifications non enregistrées)
 - Positions du curseur et historique d'annulation/rétablissement
 - Disposition de l'interface : état de la barre latérale, visibilité du plan, mode source/focus/machine à écrire, état du terminal
 - Position et taille de la fenêtre
 - Espace de travail actif et paramètres de l'explorateur de fichiers
 
 **Fonctionnement :**
+- Lorsque vous quittez, VMark demande d'abord quoi faire des documents non enregistrés dans chaque fenêtre (voir [Fermer des onglets et des fenêtres](/fr/guide/tab-navigation#fermer-des-onglets-et-des-fenetres)), puis capture la session de toutes les fenêtres avant qu'aucune ne se ferme. Un document enregistré revient enregistré, un document abandonné revient avec son texte enregistré, et un document sans titre abandonné n'est pas restauré. Annuler une demande annule la sortie, et aucune session n'est sauvegardée
 - Lorsque vous choisissez de redémarrer pour installer une mise à jour, VMark capture d'abord l'état complet de la session de toutes les fenêtres
 - Au relancement, les onglets sont restaurés exactement comme vous les avez laissés, les documents modifiés (non enregistrés) étant marqués en conséquence
 - Les modifications non enregistrées sont aussi écrites dans des instantanés de récupération toutes les 10 secondes. Après une fermeture inattendue, VMark les restaure au prochain lancement sous forme d'onglets non enregistrés
 - Les instantanés de récupération de plus de 7 jours sont nettoyés automatiquement
-- Quitter normalement ne capture pas la session : VMark vous demande d'abord d'enregistrer les documents non enregistrés (voir [Fermer des onglets et des fenêtres](/fr/guide/tab-navigation#fermer-des-onglets-et-des-fenetres)). Les onglets ouverts d'un espace de travail reviennent quand même la prochaine fois que vous l'ouvrez (voir [Restauration de session](/fr/guide/workspace-management#restauration-de-session))
 
 Aucune configuration nécessaire. La récupération de session est toujours active.
 

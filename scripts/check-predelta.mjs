@@ -36,14 +36,26 @@
  * a green predelta means `check:all` cannot die in a gate predelta could have
  * run. `test:coverage` is the one announced exception.
  *
- * NOT a CI gate. It is a developer/pre-push convenience (like the offline
- * pre-push gate), so it is intentionally absent from `check:all` — enforced by
- * `check-predelta.test.mjs`, which also pins the derivation and the
+ * The full plan is NOT a CI gate. It is a developer/pre-push convenience (like
+ * the offline pre-push gate), so it is intentionally absent from `check:all` —
+ * enforced by `check-predelta.test.mjs`, which also pins the derivation and the
  * collect-all-failures behaviour so this gate cannot itself become the silent
  * one it exists to prevent.
  *
+ * `--static-only` (`pnpm check:static:parallel`) IS CI's `fe-static` job: the
+ * same leaves as `check:static`, no more and no fewer, run in parallel with
+ * every failure collected, instead of the serial `&&` chain that stops at the
+ * first. It skips what the other `fe-*` jobs own (`check:servers`,
+ * `check:build`, `test:coverage`, and the runtime-file app tests, which
+ * `test:coverage` already runs). The serial `check:static` stays the
+ * `check:all` step. `--concurrency N` overrides the worker count; any other or
+ * malformed argument exits 2 before a gate runs, because a mistyped mode flag
+ * would otherwise run a different plan and still report green.
+ *
  * @coordinates-with scripts/lib/packageScripts.mjs — invokedScripts (the derivation)
- * @coordinates-with package.json — check:fast / check:static / check:servers / check:build
+ * @coordinates-with package.json — check:fast / check:static / check:static:parallel / check:servers / check:build
+ * @coordinates-with .github/workflows/ci.yml — fe-static runs check:static:parallel
+ * @coordinates-with scripts/check-scripts-parity.test.mjs — PARALLEL_RUNNERS
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { spawn } from "node:child_process";
@@ -102,6 +114,42 @@ export function computePlan(scripts, runtimeTestFiles) {
   }
   const skipped = ["test:coverage (full instrumented app suite)", ...FAST_STEPS];
   return { gates, skipped };
+}
+
+/**
+ * The `--static-only` plan: every `check:static` leaf as its own `pnpm <leaf>`,
+ * in `check:static`'s order. `skipped` names what the other CI jobs own, so a
+ * green run is never read as more than `check:static` green.
+ */
+export function computeStaticPlan(scripts) {
+  const gates = invokedScripts(scripts, "check:static").map((name) => ({ name, argv: ["pnpm", name] }));
+  const skipped = [...UNIT_GATES, "test:coverage", "runtime-file app tests"];
+  return { gates, skipped };
+}
+
+const POSITIVE_INT = /^[1-9]\d*$/;
+
+/**
+ * Parse the CLI: `[--static-only] [--concurrency N | --concurrency=N]`.
+ * Throws on an unknown argument or a missing / non-positive-integer count;
+ * `concurrency` is undefined when not given, which keeps runAll's default.
+ */
+export function parseArgs(argv) {
+  let staticOnly = false;
+  let concurrency;
+  const count = (value) => {
+    if (value === undefined || value.startsWith("--")) throw new Error("--concurrency needs a value: --concurrency N");
+    if (!POSITIVE_INT.test(value)) throw new Error(`--concurrency must be a positive integer, got ${JSON.stringify(value)}`);
+    return Number(value);
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--static-only") staticOnly = true;
+    else if (arg === "--concurrency") concurrency = count(argv[++i]);
+    else if (arg.startsWith("--concurrency=")) concurrency = count(arg.slice("--concurrency=".length));
+    else throw new Error(`unknown argument ${JSON.stringify(arg)} (expected --static-only, --concurrency N)`);
+  }
+  return { staticOnly, concurrency };
 }
 
 /**
@@ -177,14 +225,21 @@ export function summarize(results) {
 }
 
 async function main() {
+  let args;
+  try {
+    args = parseArgs(process.argv.slice(2));
+  } catch (e) {
+    console.error(`check-predelta: ${e.message}`);
+    process.exit(2);
+  }
+  const label = args.staticOnly ? "check:static:parallel" : "check:predelta";
   const scripts = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).scripts;
-  const runtimeTests = scanRuntimeFileTests();
-  const { gates, skipped } = computePlan(scripts, runtimeTests);
+  const { gates, skipped } = args.staticOnly ? computeStaticPlan(scripts) : computePlan(scripts, scanRuntimeFileTests());
 
-  console.error(`▶ check:predelta — ${gates.length} delta gate(s), in parallel, all failures collected.`);
+  console.error(`▶ ${label} — ${gates.length} gate(s), in parallel, all failures collected.`);
   console.error(`  Skipped (run \`pnpm check:all\` for these): ${skipped.join(", ")}.\n`);
 
-  const results = await runAll(gates);
+  const results = await runAll(gates, { concurrency: args.concurrency });
   const { failed, total, failures } = summarize(results);
 
   for (const r of results) {
@@ -195,10 +250,10 @@ async function main() {
       console.error(`\n──────── ❌ ${f.name} (exit ${f.code}) ────────`);
       console.error(f.out.trimEnd());
     }
-    console.error(`\n❌ check:predelta: ${failed}/${total} delta gate(s) failed. Fix all, then \`pnpm check:all\`.`);
+    console.error(`\n❌ ${label}: ${failed}/${total} gate(s) failed. Fix all, then \`pnpm check:all\`.`);
     process.exit(1);
   }
-  console.error(`\n✅ check:predelta: all ${total} delta gates passed. Confirm with \`pnpm check:all\` before pushing.`);
+  console.error(`\n✅ ${label}: all ${total} gates passed. Confirm with \`pnpm check:all\` before pushing.`);
 }
 
 if (isMainModule(import.meta.url)) main();

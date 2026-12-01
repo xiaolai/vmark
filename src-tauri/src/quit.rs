@@ -7,6 +7,8 @@
 //! document window to quit (`quit_broadcast.rs`: now if it is listening, when
 //! it is ready otherwise) → windows close one by one →
 //! `handle_window_destroyed` → when all targets gone → `finalize_quit` → `app.exit(0)`.
+//! Hot exit: a resolved window waits at `hot_exit/quit_capture.rs`'s barrier
+//! until the whole session is captured, and only then closes.
 //! Save All and Quit (menu, or `save_all_and_quit` from the palette) →
 //! `start_save_all_quit` → the same pipeline, with every window told to save
 //! everything instead of asking.
@@ -21,7 +23,8 @@
 //!   - The confirm-quit gate uses wall-clock timing (Instant) so it works even when
 //!     the event loop is busy.
 //!   - `cancel_quit` clears all state including the first-press timestamp to prevent
-//!     stale timestamps from acting as a second press after cancellation.
+//!     stale timestamps from acting as a second press after cancellation, and
+//!     closes the capture barrier (waiting windows stay open, its write undone).
 //!   - A quit in progress swallows a repeated request only for a bounded time,
 //!     so a quit that stalls can be asked again (`quit_broadcast.rs`).
 //!
@@ -36,6 +39,7 @@ use std::sync::{
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 
+use crate::hot_exit::quit_capture;
 use crate::mcp_bridge;
 
 #[path = "quit_broadcast.rs"]
@@ -251,7 +255,8 @@ fn start_quit_in(app: &AppHandle, mode: QuitMode) {
     // Register the full target set BEFORE emitting close requests — a window
     // replying before registration completed would race the quit bookkeeping
     // (safe today only by accident of the single-threaded event loop).
-    set_quit_targets(targets);
+    set_quit_targets(targets.clone());
+    quit_capture::begin(app, &targets); // before any window can report ready
 
     if let Err((label, e)) = broadcast::request_quit_of(&document_windows, mode) {
         abort_quit_on_emit_failure(&label, e);
@@ -265,6 +270,7 @@ pub fn cancel_quit() {
     broadcast::forget_quit_attempt();
     set_exit_allowed(false);
     set_quit_targets(HashSet::new());
+    quit_capture::cancel();
     // Clear stale first-press so a leftover timestamp can't pass as second press.
     clear_first_quit_press();
 }
@@ -278,14 +284,11 @@ pub fn handle_window_destroyed(app: &AppHandle, label: &str) {
         quit_in_progress
     );
 
-    if !quit_in_progress {
+    if !quit_in_progress || !is_document_window_label(label) {
         return;
     }
 
-    if !is_document_window_label(label) {
-        return;
-    }
-
+    quit_capture::on_target_gone(app, label); // it no longer holds the barrier
     if remove_quit_target(label) {
         log::debug!("[Tauri] handle_window_destroyed: all targets done, calling app.exit(0)");
         finalize_quit(app);
