@@ -8,9 +8,12 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { invokedScripts } from "./lib/packageScripts.mjs";
+import { spawnSync } from "node:child_process";
 import {
   individualGates,
   computePlan,
+  computeStaticPlan,
+  parseArgs,
   discoverRuntimeFileTests,
   runAll,
   summarize,
@@ -188,5 +191,84 @@ describe("this gate is a pre-push helper, not a CI gate", () => {
 
   it("is NOT part of check:all — it must never become a circular CI gate", () => {
     expect(invokedScripts(scripts, "check:all")).not.toContain("check:predelta");
+  });
+});
+
+describe("--static-only — CI's fe-static, the check:static leaves in parallel", () => {
+  it("runs EXACTLY the check:static leaves, each as its own `pnpm <leaf>`", () => {
+    // `check:static` is a serial `&&` chain that stops at the first failure;
+    // this mode must run the same set, no more and no fewer, or fe-static
+    // would pass on a tree `pnpm check:static` rejects.
+    const leaves = invokedScripts(scripts, "check:static");
+    const { gates } = computeStaticPlan(scripts);
+    expect(gates.map((g) => g.name)).toEqual(leaves);
+    expect(gates.map((g) => g.argv)).toEqual(leaves.map((leaf) => ["pnpm", leaf]));
+  });
+
+  it("no check:static step is itself a composition, so running steps in parallel cannot reorder one", () => {
+    // A composite step (`pnpm a && pnpm b`) carries an internal order, as
+    // check:build does (build before size). invokedScripts lists the
+    // composite AND its leaves, so parallel mode would run the leaves twice
+    // and out of order. Nothing in check:static is composite today; this
+    // keeps it that way, or forces the composite to become a UNIT here.
+    const composite = invokedScripts(scripts, "check:static").filter(
+      (step) => invokedScripts(scripts, step).length > 0,
+    );
+    expect(composite).toEqual([]);
+  });
+
+  it("runs none of what the other fe-* jobs own, and says so", () => {
+    const { gates, skipped } = computeStaticPlan(scripts);
+    const names = gates.map((g) => g.name);
+    for (const unit of UNIT_GATES) expect(names).not.toContain(unit);
+    expect(names).not.toContain("runtime-file app tests");
+    expect(gates.flatMap((g) => g.argv)).not.toContain("vitest");
+    const announced = skipped.join(" ");
+    for (const owned of [...UNIT_GATES, "test:coverage", "runtime-file app tests"]) {
+      expect(announced).toContain(owned);
+    }
+  });
+
+  it("is wired as check:static:parallel, outside check:all and check:static", () => {
+    expect(scripts["check:static:parallel"]).toBe("node scripts/check-predelta.mjs --static-only");
+    expect(invokedScripts(scripts, "check:all")).not.toContain("check:static:parallel");
+    expect(invokedScripts(scripts, "check:static")).not.toContain("check:static:parallel");
+  });
+});
+
+describe("parseArgs — a mistyped flag fails, it never silently changes what runs", () => {
+  it("defaults to the full predelta plan with automatic concurrency", () => {
+    expect(parseArgs([])).toEqual({ staticOnly: false, concurrency: undefined });
+  });
+
+  it("reads --static-only and both --concurrency spellings", () => {
+    expect(parseArgs(["--static-only"])).toEqual({ staticOnly: true, concurrency: undefined });
+    expect(parseArgs(["--concurrency", "3"]).concurrency).toBe(3);
+    expect(parseArgs(["--static-only", "--concurrency=2"])).toEqual({ staticOnly: true, concurrency: 2 });
+  });
+
+  it.each([["0"], ["-1"], ["1.5"], ["abc"], [""], ["2x"]])("refuses --concurrency %j", (value) => {
+    expect(() => parseArgs(["--concurrency", value])).toThrow(/--concurrency/);
+    expect(() => parseArgs([`--concurrency=${value}`])).toThrow(/--concurrency/);
+  });
+
+  it("refuses --concurrency with no value", () => {
+    expect(() => parseArgs(["--concurrency"])).toThrow(/--concurrency/);
+    expect(() => parseArgs(["--concurrency", "--static-only"])).toThrow(/--concurrency/);
+  });
+
+  it("refuses an unknown argument instead of ignoring it", () => {
+    // `--static` for `--static-only` would otherwise run the FULL predelta in
+    // CI: the build, the servers and the runtime tests, all green-looking.
+    expect(() => parseArgs(["--static"])).toThrow(/--static/);
+    expect(() => parseArgs(["static-only"])).toThrow(/static-only/);
+  });
+
+  it("the CLI exits non-zero on a bad argument, before running any gate", () => {
+    const script = join(ROOT, "scripts/check-predelta.mjs");
+    const r = spawnSync(process.execPath, [script, "--concurrency", "0"], { encoding: "utf8" });
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain("--concurrency");
+    expect(r.stderr).not.toContain("delta gate");
   });
 });
