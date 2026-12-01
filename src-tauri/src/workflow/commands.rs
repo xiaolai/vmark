@@ -32,7 +32,7 @@ use super::genie_step::ProviderConfig;
 use super::guards::require_workflow_engine_enabled;
 use super::launch::spawn_run;
 use super::prepare::{execution_id_for, prepare_run};
-use super::runner::run_workflow_sequential;
+use super::runner::{run_workflow_sequential, RunWorkflowParams};
 use super::state::{AdmissionGuard, CancelDecision, WorkflowRunnerState};
 use super::types::RawWorkflow;
 use super::validate::validate_document;
@@ -147,14 +147,16 @@ pub async fn run_workflow<R: tauri::Runtime>(
         run_workflow_sequential(
             &runner_app,
             workflow,
-            env,
-            &workspace,
-            &id,
-            &cancel_token,
-            provider,
-            genies_dir,
-            approvals,
-            capture_policy,
+            RunWorkflowParams {
+                env,
+                workspace_root: &workspace,
+                execution_id: &id,
+                cancel_token: &cancel_token,
+                provider,
+                genies_dir,
+                approvals,
+                capture_policy,
+            },
         )
         .await
     });

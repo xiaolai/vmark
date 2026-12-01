@@ -239,13 +239,15 @@ pub async fn coherence_check<R: tauri::Runtime>(
         std::time::Duration::from_secs(CHECK_TIMEOUT_SECS),
         crate::ai_provider::run_ai_prompt_collect(
             cancel,
-            &provider.provider,
-            &prepared.prompt,
-            model.as_deref(),
-            provider.api_key.as_deref(),
-            provider.endpoint.as_deref(),
-            provider.cli_path.as_deref(),
-            None,
+            crate::ai_provider::ProviderRequest {
+                provider: &provider.provider,
+                prompt: &prepared.prompt,
+                model: model.clone(),
+                api_key: provider.api_key.clone(),
+                endpoint: provider.endpoint.clone(),
+                cli_path: provider.cli_path.clone(),
+                max_tokens: None,
+            },
         ),
     )
     .await;

@@ -46,7 +46,6 @@ pub fn page_destroyed(pages: &PageTable, worker: &CleanupWorker, label: &str, pa
 ///
 /// # Errors
 /// As `PageTable::register`.
-#[allow(clippy::too_many_arguments)]
 pub fn register_page(
     pages: &PageTable,
     worker: &CleanupWorker,

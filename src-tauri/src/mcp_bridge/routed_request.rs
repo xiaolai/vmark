@@ -27,7 +27,7 @@ use tokio::sync::{mpsc, oneshot};
 use super::attribution::register_attributed;
 use super::delivery::{deliver_response, fail_pending};
 use super::managed::bridge;
-use super::routing::{emit_to_window_or_reply, route_target_or_reply};
+use super::routing::{emit_to_window_or_reply, route_target_or_reply, RoutedCall};
 use super::state::{is_read_only_operation, REQUEST_TIMEOUT};
 use super::types::{McpRequest, McpRequestEvent};
 use super::wake_retry::wake_retry_after_timeout;
@@ -154,34 +154,19 @@ pub(super) async fn run<R: tauri::Runtime>(
     };
     // Emit to the target window; helper replies + cleans up if the window
     // vanished (TOCTOU) or the emit failed, returning false to stop here.
-    if !emit_to_window_or_reply(
-        app,
-        &target_label,
-        &event,
-        &request.request_type,
-        &request_id,
+    let call = RoutedCall {
+        target_label: &target_label,
+        event: &event,
+        request_id: &request_id,
         client_id,
         client_tx,
-        &msg_id,
-    )
-    .await
-    {
+        msg_id: &msg_id,
+    };
+    if !emit_to_window_or_reply(app, call).await {
         return Ok(());
     }
 
-    let Some(response) = await_response(
-        app,
-        &target_label,
-        &event,
-        &request_id,
-        client_id,
-        client_tx,
-        &msg_id,
-        &request_type_for_log,
-        response_rx,
-    )
-    .await
-    else {
+    let Some(response) = await_response(app, call, response_rx).await else {
         return Ok(());
     };
 
@@ -212,18 +197,18 @@ pub(super) async fn run<R: tauri::Runtime>(
 
 /// Wait for the window's answer: once, then once more behind an App Nap wake.
 /// `None` when the failure has already been answered to the client.
-#[allow(clippy::too_many_arguments)]
 async fn await_response<R: tauri::Runtime>(
     app: &AppHandle<R>,
-    target_label: &str,
-    event: &McpRequestEvent,
-    request_id: &str,
-    client_id: u64,
-    client_tx: &mpsc::Sender<String>,
-    msg_id: &str,
-    request_type_for_log: &str,
+    call: RoutedCall<'_>,
     mut response_rx: oneshot::Receiver<super::types::McpResponse>,
 ) -> Option<super::types::McpResponse> {
+    let RoutedCall {
+        request_id,
+        client_id,
+        client_tx,
+        msg_id,
+        ..
+    } = call;
     match tokio::time::timeout(REQUEST_TIMEOUT, &mut response_rx).await {
         Ok(Ok(response)) => Some(response),
         Ok(Err(_)) => {
@@ -239,20 +224,7 @@ async fn await_response<R: tauri::Runtime>(
             .await;
             None
         }
-        Err(_) => {
-            wake_retry_after_timeout(
-                app,
-                target_label,
-                event,
-                request_id,
-                client_id,
-                client_tx,
-                msg_id,
-                request_type_for_log,
-                &mut response_rx,
-            )
-            .await
-        }
+        Err(_) => wake_retry_after_timeout(app, call, &mut response_rx).await,
     }
 }
 

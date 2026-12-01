@@ -19,7 +19,7 @@ use tokio_util::sync::CancellationToken;
 use super::step_config::StepConfig;
 use super::template;
 use super::untrusted;
-use crate::ai_provider::run_ai_prompt_collect;
+use crate::ai_provider::{run_ai_prompt_collect, ProviderRequest};
 use crate::genies::types::GenieMetadata;
 
 /// Provider invocation parameters resolved by the runner before each step.
@@ -327,13 +327,15 @@ pub async fn execute_genie(
     // not here; this function is the provider-call atom only.
     let response = run_ai_prompt_collect(
         cancel,
-        &provider.provider,
-        &prompt,
-        step_config.model.as_deref(),
-        provider.api_key.as_deref(),
-        provider.endpoint.as_deref(),
-        provider.cli_path.as_deref(),
-        step_config.max_tokens,
+        ProviderRequest {
+            provider: &provider.provider,
+            prompt: &prompt,
+            model: step_config.model.clone(),
+            api_key: provider.api_key.clone(),
+            endpoint: provider.endpoint.clone(),
+            cli_path: provider.cli_path.clone(),
+            max_tokens: step_config.max_tokens,
+        },
     )
     .await
     .map_err(GenieStepError::Provider)?;

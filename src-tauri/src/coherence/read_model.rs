@@ -116,7 +116,6 @@ impl Projection for IncidentProjection {
 /// Build a `CoherenceRow` from raw projection parts — the helper the other
 /// surfaces (the incident projection today) use so they all emit
 /// the identical shape without duplicating field assembly.
-#[allow(clippy::too_many_arguments)]
 pub fn row_from(
     txf: &uuid::Uuid,
     input: u32,

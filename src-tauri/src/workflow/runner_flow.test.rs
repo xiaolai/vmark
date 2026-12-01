@@ -17,7 +17,7 @@
 // `test` feature off it); gated like every mock-runtime suite in this crate.
 #![cfg(not(target_os = "windows"))]
 
-use super::run_workflow_sequential;
+use super::{run_workflow_sequential, RunWorkflowParams};
 use crate::coherence::capture_policy::CapturePolicy;
 use crate::workflow::approval::ApprovalRegistry;
 use crate::workflow::genie_step::ProviderConfig;
@@ -192,14 +192,16 @@ async fn run_with(yaml: &str, setup: Setup) -> Finished {
     let result = run_workflow_sequential(
         app.handle(),
         workflow,
-        HashMap::new(),
-        workspace.path(),
-        "exec-flow",
-        &flag,
-        setup.provider,
-        setup.genies,
-        registry,
-        CapturePolicy::TrackedOnly,
+        RunWorkflowParams {
+            env: HashMap::new(),
+            workspace_root: workspace.path(),
+            execution_id: "exec-flow",
+            cancel_token: &flag,
+            provider: setup.provider,
+            genies_dir: setup.genies,
+            approvals: registry,
+            capture_policy: CapturePolicy::TrackedOnly,
+        },
     )
     .await;
 
@@ -670,14 +672,16 @@ async fn bridges_left_behind(yaml: &str) -> usize {
     let _ = run_workflow_sequential(
         app.handle(),
         workflow,
-        HashMap::new(),
-        workspace.path(),
-        "exec-bridge",
-        &flag,
-        None,
-        None,
-        Arc::new(ApprovalRegistry::new()),
-        CapturePolicy::TrackedOnly,
+        RunWorkflowParams {
+            env: HashMap::new(),
+            workspace_root: workspace.path(),
+            execution_id: "exec-bridge",
+            cancel_token: &flag,
+            provider: None,
+            genies_dir: None,
+            approvals: Arc::new(ApprovalRegistry::new()),
+            capture_policy: CapturePolicy::TrackedOnly,
+        },
     )
     .await;
     // Let the scheduler retire the task: turns of the runtime, not time.

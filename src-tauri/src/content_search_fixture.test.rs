@@ -39,14 +39,16 @@ impl Case {
 
     fn run(&self, root: &Path, deadline: Instant) -> Result<SearchOutcome, String> {
         search_sync_with_deadline(
-            root.join(self.subdir).to_str().unwrap(),
-            self.query,
-            self.case_sensitive,
-            self.whole_word,
-            self.use_regex,
-            self.markdown_only,
-            self.extensions.iter().map(|e| e.to_string()).collect(),
-            self.exclude_folders.iter().map(|e| e.to_string()).collect(),
+            SearchParams {
+                root_path: root.join(self.subdir).to_str().unwrap(),
+                query: self.query,
+                case_sensitive: self.case_sensitive,
+                whole_word: self.whole_word,
+                use_regex: self.use_regex,
+                markdown_only: self.markdown_only,
+                extensions: self.extensions.iter().map(|e| e.to_string()).collect(),
+                exclude_folders: self.exclude_folders.iter().map(|e| e.to_string()).collect(),
+            },
             deadline,
         )
     }

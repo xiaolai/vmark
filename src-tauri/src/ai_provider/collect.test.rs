@@ -30,13 +30,15 @@ async fn collect_returns_text_on_done() {
     let cancel = CancellationToken::new();
     let result = run_ai_prompt_collect(
         cancel,
-        "claude",
-        "the prompt, echoed back",
-        None,
-        None,
-        None,
-        Some(shim.to_str().unwrap()),
-        None,
+        ProviderRequest {
+            provider: "claude",
+            prompt: "the prompt, echoed back",
+            model: None,
+            api_key: None,
+            endpoint: None,
+            cli_path: Some(shim.to_str().unwrap().to_string()),
+            max_tokens: None,
+        },
     )
     .await;
 
@@ -68,13 +70,15 @@ async fn collect_cancellation_returns_cancelled() {
     let task = tokio::spawn(async move {
         run_ai_prompt_collect(
             cancel_clone,
-            "claude",
-            "ignored",
-            None,
-            None,
-            None,
-            Some(&shim_path),
-            None,
+            ProviderRequest {
+                provider: "claude",
+                prompt: "ignored",
+                model: None,
+                api_key: None,
+                endpoint: None,
+                cli_path: Some(shim_path),
+                max_tokens: None,
+            },
         )
         .await
     });
@@ -111,13 +115,15 @@ async fn collect_enforces_output_cap() {
         std::time::Duration::from_secs(30),
         run_ai_prompt_collect(
             cancel,
-            "claude",
-            "ignored",
-            None,
-            None,
-            None,
-            Some(&shim_path),
-            None,
+            ProviderRequest {
+                provider: "claude",
+                prompt: "ignored",
+                model: None,
+                api_key: None,
+                endpoint: None,
+                cli_path: Some(shim_path),
+                max_tokens: None,
+            },
         ),
     )
     .await
@@ -136,13 +142,15 @@ async fn collect_unknown_provider_errors() {
     let cancel = CancellationToken::new();
     let result = run_ai_prompt_collect(
         cancel,
-        "no-such-provider",
-        "anything",
-        None,
-        None,
-        None,
-        None,
-        None,
+        ProviderRequest {
+            provider: "no-such-provider",
+            prompt: "anything",
+            model: None,
+            api_key: None,
+            endpoint: None,
+            cli_path: None,
+            max_tokens: None,
+        },
     )
     .await;
     assert!(matches!(result, Err(ref msg) if msg.contains("Unknown provider")));
