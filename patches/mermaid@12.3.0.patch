@@ -1,0 +1,58 @@
+diff --git a/dist/chunks/mermaid.core/chunk-AXFCVDMN.mjs b/dist/chunks/mermaid.core/chunk-AXFCVDMN.mjs
+index f227d8d7fef820a6aaf1bb14dacdbc204faee180..05d6120ae5439265eca4a9863dc8e53c204c364c 100644
+--- a/dist/chunks/mermaid.core/chunk-AXFCVDMN.mjs
++++ b/dist/chunks/mermaid.core/chunk-AXFCVDMN.mjs
+@@ -219,6 +219,26 @@ var labelHelper = /* @__PURE__ */ __name(async (parent, node, _classes, { ignore
+     bbox = withMinWidth(bbox, minLabelWidth);
+     dv.attr("width", bbox.width);
+     dv.attr("height", bbox.height);
++    // WebView2 156 can keep the pre-resize 1200x1200 bbox on a foreignObject after
++    // its width/height attributes shrink. `updateNodeBounds` then lays out the
++    // node against that stale box, inflating flowchart spacing and stubbing edges.
++    // Re-mounting forces the engine to recompute. Gated on the stale measurement
++    // so engines that already recompute are untouched.
++    const foreignObject = dv.node();
++    const staleBBox = (() => {
++      try {
++        const measured = foreignObject.getBBox();
++        return (
++          measured.width > Math.max(2, bbox.width * 2) ||
++          measured.height > Math.max(2, bbox.height * 2)
++        );
++      } catch {
++        return false; // jsdom and engines without getBBox
++      }
++    })();
++    if (staleBBox && foreignObject.parentNode) {
++      foreignObject.parentNode.appendChild(foreignObject);
++    }
+   } else {
+     bbox = await fastdom_default.measure(
+       () => false ? profiler.tickSync("getBBox", () => text2.getBBox()) : text2.getBBox()
+@@ -255,6 +275,26 @@ var insertLabel = /* @__PURE__ */ __name(async (parent, label, options) => {
+     );
+     dv.attr("width", bbox.width);
+     dv.attr("height", bbox.height);
++    // WebView2 156 can keep the pre-resize 1200x1200 bbox on a foreignObject after
++    // its width/height attributes shrink. `updateNodeBounds` then lays out the
++    // node against that stale box, inflating flowchart spacing and stubbing edges.
++    // Re-mounting forces the engine to recompute. Gated on the stale measurement
++    // so engines that already recompute are untouched.
++    const foreignObject = dv.node();
++    const staleBBox = (() => {
++      try {
++        const measured = foreignObject.getBBox();
++        return (
++          measured.width > Math.max(2, bbox.width * 2) ||
++          measured.height > Math.max(2, bbox.height * 2)
++        );
++      } catch {
++        return false; // jsdom and engines without getBBox
++      }
++    })();
++    if (staleBBox && foreignObject.parentNode) {
++      foreignObject.parentNode.appendChild(foreignObject);
++    }
+   } else {
+     bbox = await fastdom_default.measure(
+       () => false ? profiler.tickSync("getBBox", () => text2.getBBox()) : text2.getBBox()
