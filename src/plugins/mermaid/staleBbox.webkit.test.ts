@@ -35,6 +35,8 @@ interface InstrumentOptions {
   stale?: (foreignObject: Element) => boolean;
   /** Make `getBBox()` throw for foreignObjects, as engines without it do. */
   throwForForeignObject?: boolean;
+  /** Make `getBBox()` throw only for matching foreignObjects. */
+  throwFor?: (foreignObject: Element) => boolean;
 }
 
 interface Instrumentation {
@@ -55,6 +57,7 @@ interface Instrumentation {
 function instrument(options: InstrumentOptions = {}): Instrumentation {
   const snapshots = new WeakMap<Element, { width: number | null; height: number | null }>();
   const remounted: Element[] = [];
+  const remountedSet = new WeakSet<Element>();
   // `getBBox` lives on SVGGraphicsElement, so patching SVGElement would be
   // shadowed. Own both props on the foreignObject prototype to keep the
   // simulation scoped to label elements.
@@ -67,7 +70,10 @@ function instrument(options: InstrumentOptions = {}): Instrumentation {
   );
   const getBBoxDescriptor = Object.getOwnPropertyDescriptor(foreignObjectProto, "getBBox");
   const originalAppendChild = Node.prototype.appendChild;
-  const simulate = options.stale !== undefined || options.throwForForeignObject === true;
+  const simulate =
+    options.stale !== undefined ||
+    options.throwForForeignObject === true ||
+    options.throwFor !== undefined;
 
   if (simulate) {
     foreignObjectProto.setAttribute = function (
@@ -88,10 +94,18 @@ function instrument(options: InstrumentOptions = {}): Instrumentation {
     };
 
     foreignObjectProto.getBBox = function (this: SVGForeignObjectElement): DOMRect {
-      if (options.throwForForeignObject) {
+      // After the patch moves the node, WebView2 recomputes it: report the
+      // engine's real box so layout can recover.
+      if (remountedSet.has(this)) {
+        return originalGetBBox.call(this);
+      }
+      if (options.throwForForeignObject || (options.throwFor?.(this) ?? false)) {
         throw new Error("getBBox is not available for foreignObject");
       }
-      if (options.stale?.(this) ?? true) {
+      // With only `throwFor` set, non-matching labels behave like a healthy
+      // engine; `stale` (or the all-stale default) selects the stale shim.
+      const stale = options.stale ? options.stale(this) : options.throwFor === undefined;
+      if (stale) {
         const snapshot = snapshots.get(this);
         const width = snapshot?.width ?? Number.parseFloat(this.getAttribute("width") ?? "");
         const height = snapshot?.height ?? Number.parseFloat(this.getAttribute("height") ?? "");
@@ -107,6 +121,7 @@ function instrument(options: InstrumentOptions = {}): Instrumentation {
   Node.prototype.appendChild = function <T extends Node>(this: Node, node: T): T {
     if (node instanceof Element && node.tagName === "foreignObject" && node.parentNode === this) {
       remounted.push(node);
+      remountedSet.add(node);
     }
     return originalAppendChild.call(this, node) as T;
   };
@@ -152,7 +167,15 @@ describe("stale-bbox reflow (#1775), real WebKit", () => {
     const hooks = instrument({ stale: () => true });
     try {
       await render('flowchart LR\n  A["Hello"] --> B["World"]', "stale-small");
-      expect(hooks.remounted.length).toBeGreaterThan(0);
+      // Each node label is re-mounted exactly once. The SVG can contain other
+      // foreignObjects (measurement artefacts) that no label helper patches.
+      expect(new Set(hooks.remounted).size).toBe(hooks.remounted.length);
+      expect(
+        hooks.remounted.filter((element) => element.textContent?.includes("Hello")),
+      ).toHaveLength(1);
+      expect(
+        hooks.remounted.filter((element) => element.textContent?.includes("World")),
+      ).toHaveLength(1);
     } finally {
       hooks.restore();
     }
@@ -170,7 +193,9 @@ describe("stale-bbox reflow (#1775), real WebKit", () => {
       const box = foreignObjectBox(svg, "WWWW");
       expect(box.width).toBeGreaterThanOrEqual(600);
       expect(box.height).toBeGreaterThanOrEqual(600);
-      expect(hooks.remounted.some((element) => element.textContent?.includes("WWWW"))).toBe(true);
+      expect(
+        hooks.remounted.filter((element) => element.textContent?.includes("WWWW")),
+      ).toHaveLength(1);
     } finally {
       hooks.restore();
     }
@@ -184,7 +209,9 @@ describe("stale-bbox reflow (#1775), real WebKit", () => {
     });
     try {
       await render(KANBAN, "stale-insert-label");
-      expect(hooks.remounted.some((element) => element.textContent?.includes(TICKET))).toBe(true);
+      expect(
+        hooks.remounted.filter((element) => element.textContent?.includes(TICKET)),
+      ).toHaveLength(1);
     } finally {
       hooks.restore();
     }
@@ -194,6 +221,38 @@ describe("stale-bbox reflow (#1775), real WebKit", () => {
     const hooks = instrument();
     try {
       await render('flowchart LR\n  A["Hello"] --> B["World"]', "correct-engine");
+      await render(KANBAN, "correct-engine-insert-label");
+      expect(hooks.remounted).toHaveLength(0);
+    } finally {
+      hooks.restore();
+    }
+  });
+
+  it("recovers the healthy layout after the stale box is re-mounted", async () => {
+    const source = 'flowchart LR\n  A["Hello"] --> B["World"]';
+    const healthy = await render(source, "layout-healthy");
+    const hooks = instrument({ stale: () => true });
+    try {
+      const stale = await render(source, "layout-stale");
+      expect(hooks.remounted.length).toBeGreaterThan(0);
+      const viewBox = (svg: string) =>
+        new DOMParser()
+          .parseFromString(svg, "image/svg+xml")
+          .documentElement.getAttribute("viewBox");
+      expect(viewBox(stale)).toBe(viewBox(healthy));
+    } finally {
+      hooks.restore();
+    }
+  });
+
+  it("renders when only the insertLabel foreignObject getBBox throws", async () => {
+    // Kanban's own code reads getBBox on other elements; only the ticket label
+    // may throw, so the insertLabel catch is what the render depends on.
+    const hooks = instrument({
+      throwFor: (foreignObject) => foreignObject.textContent?.includes(TICKET) ?? false,
+    });
+    try {
+      await render(KANBAN, "throwing-getbbox-insert-label");
       expect(hooks.remounted).toHaveLength(0);
     } finally {
       hooks.restore();
