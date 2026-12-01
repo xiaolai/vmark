@@ -56,6 +56,14 @@
     "GHSA-ghv9-86vm-4v8m": {
       "module": "cross-spawn",
       "reason": "Command injection on Windows when spawning batch files in cross-spawn@7.0.6. Reached via devDependencies (eslint, @stryker-mutator/core, @hypothesi/tauri-mcp-server), developer-only server/content (@slidev/cli>vite-plugin-pwa>workbox-build), and server/mcp's @modelcontextprotocol/sdk where cross-spawn is imported only in client/stdio.js (StdioClientTransport), while @vmark/mcp-server runs only StdioServerTransport and never invokes client stdio transport. Patched >=7.1.0 is currently held by pnpm's 7-day minimumReleaseAge."
+    },
+    "GHSA-c859-jr93-m5j4": {
+      "module": "minimatch",
+      "reason": "Output-matching defect in minimatch.escape(). Reached only through @stryker-mutator/core (mutation testing, a devDependency that never enters the desktop bundle), whose latest release (10.1.1) still depends on minimatch ~10.2.4; the patched line is >=11.0.8, outside that range. Stryker matches repo-local globs and does not call escape(). No fix exists until Stryker moves to minimatch 11."
+    },
+    "GHSA-25mm-r35j-6hgm": {
+      "module": "tar",
+      "reason": "A failing entry can leave node-tar's synchronous unpack unable to complete. Reached only through @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar, whose latest release (6.26.1) still depends on tar ^7.5.7; the patched line is >=8.0.0, a major outside that range. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar is bundled into the shipped app. Re-check when @yao-pkg/pkg supports tar 8."
     }
   }
 }
