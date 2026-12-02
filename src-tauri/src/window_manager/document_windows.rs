@@ -243,6 +243,17 @@ pub(crate) fn ensure_main_window<R: Runtime>(
         // the new window cannot drain first and then be marked booting again.
         let store = super::file_open_state(app);
         store.lock().owner = QueueOwner::Booting;
+        // The OLD main's `Destroyed` handler may not have run yet: Tauri drops a
+        // destroyed window before dispatching the event, so at this point no
+        // live window holds the label while the old instance's tabs and grants
+        // are still registered under it. When that handler lands later it
+        // finds the replacement and must leave its tabs alone, so the old
+        // state has to be torn down HERE. No window holds the label (the
+        // builder only runs after `ensure_window` found none), so
+        // `destroy_window` takes the full teardown path; it forgets the old
+        // tabs/grants and marks the label closed, which `reopen_window` then
+        // clears for the replacement.
+        crate::browser::teardown::destroy_window(app, label);
         crate::browser::teardown::reopen_window(app, label);
         let built = build_document_window(app, label, url, None);
         if built.is_err() {

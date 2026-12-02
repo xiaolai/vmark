@@ -21,6 +21,12 @@
 //! dispatched, so a live window found under the label is a REBUILD: its tabs
 //! belong to the new window and must survive this teardown.
 //!
+//! But the rebuild can also happen BEFORE that event: then the old instance's
+//! tabs and grants are still registered under the label while no live window
+//! holds it. `ensure_main_window` calls `destroy_window` at rebuild time, where
+//! that condition holds, so the old state dies with the old window even though
+//! the late `Destroyed` will (rightly) leave the replacement's tabs alone.
+//!
 //! Every tab's state goes under ONE registry guard, the
 //! same way `BrowserSurface::forget_tab` does it for one tab. Removing the entries and
 //! then clearing each tab's one-shots, attachment and crash tracker with the guard
