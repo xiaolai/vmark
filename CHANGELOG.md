@@ -11,6 +11,20 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-02
+
+### Added
+
+- Workflow runs now show their step graph in the workflow side panel, with Cancel and Restore Files, for active and recent genie runs.
+
+### Fixed
+
+- Quitting VMark normally now captures the live multi-window session before closing, so a hot exit restores every window that was open.
+
+### Security
+
+- Tightened file, asset and media path handling: windows only open regular files inside the workspace, absolute media paths reject sensitive OS locations, and browser console reads no longer forward caller-supplied script overrides.
+
 ## [1.0.6] - 2026-12-01
 
 ### Changed
@@ -739,7 +753,8 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
-[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.4...HEAD
+[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.7...HEAD
+[1.0.7]: https://github.com/xiaolai/vmark/releases/tag/v1.0.7
 [1.0.6]: https://github.com/xiaolai/vmark/releases/tag/v1.0.6
 [1.0.5]: https://github.com/xiaolai/vmark/releases/tag/v1.0.5
 [1.0.4]: https://github.com/xiaolai/vmark/releases/tag/v1.0.4
