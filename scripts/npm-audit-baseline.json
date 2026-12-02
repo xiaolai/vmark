@@ -64,6 +64,82 @@
     "GHSA-25mm-r35j-6hgm": {
       "module": "tar",
       "reason": "A failing entry can leave node-tar's synchronous unpack unable to complete. Reached only through @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar, whose latest release (6.26.1) still depends on tar ^7.5.7; the patched line is >=8.0.0, a major outside that range. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar is bundled into the shipped app. Re-check when @yao-pkg/pkg supports tar 8."
+    },
+    "GHSA-mhqm-9wj8-w7r4": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-jmj2-9c5q-vw73": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-hqgx-p3r3-2cfg": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-gvrf-jx37-rjv5": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-6wwr-g865-f46r": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-4pf9-5fpx-xmr6": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-3wwj-8j6r-q339": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-98v3-7xjr-fg83": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-wpwg-r92p-fjjh": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-rgjp-p5j7-w36x": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-qv2w-fc3h-pm27": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-p96f-8xj2-g85p": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-mpg7-vg3p-wc3m": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-ffhw-4r4q-5cwv": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-7c32-79xj-j3jp": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-72fp-85cc-g945": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-ph3c-p786-j4rp": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-xm6h-2993-3ch9": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
+    },
+    "GHSA-9hmx-4f52-v64x": {
+      "module": "tar",
+      "reason": "Another node-tar extraction issue in the same 7.x line as GHSA-25mm-r35j-6hgm. Reached only through server/mcp's devDependency @yao-pkg/pkg, the build-time tool that compiles the MCP sidecar; its latest release (6.26.1) still requires tar ^7.5.7, while the patched line is >=8.0.0. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar ships in the desktop app."
     }
   }
 }
