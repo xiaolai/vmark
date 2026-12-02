@@ -508,6 +508,17 @@
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+/* The leftmost column is the label column: it must render its longest word
+   whole, but `overflow-wrap: anywhere` makes a cell's min-content width one
+   character, so auto layout else starves it to the 3em floor and breaks
+   ordinary words mid-word (#1780). The floor stays first-child-only — a
+   floor on every cell would make wide tables overflow — and every other
+   column keeps the anywhere-wrap that stops long tokens pushing the table
+   past 100% (#1182). */
+.table-fit-to-width .tiptap-editor .table-scroll-wrapper th:first-child,
+.table-fit-to-width .tiptap-editor .table-scroll-wrapper td:first-child {
+  min-width: 10em;
+}
 .table-fit-to-width .tiptap-editor .table-scroll-wrapper td img {
   max-width: 100%;
   height: auto;
@@ -522,6 +533,13 @@
 .tiptap-editor .table-scroll-wrapper.table-fit-to-width th {
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+/* Same label-column floor as the global fit scope above (#1780): the first
+   column must fit its longest word while other columns keep the #1182
+   anywhere-wrap that prevents overflow. */
+.tiptap-editor .table-scroll-wrapper.table-fit-to-width th:first-child,
+.tiptap-editor .table-scroll-wrapper.table-fit-to-width td:first-child {
+  min-width: 10em;
 }
 .tiptap-editor .table-scroll-wrapper.table-fit-to-width td img {
   max-width: 100%;
