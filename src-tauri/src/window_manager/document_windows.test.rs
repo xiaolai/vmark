@@ -572,7 +572,13 @@ mod main_window {
         destroy_window(app.handle(), MAIN_LABEL);
         assert!(label_closed(&app, MAIN_LABEL), "closed by the teardown");
 
-        let failed = rebuild_main_window(app.handle(), "/".to_string(), |_, _, _| {
+        let failed = rebuild_main_window(app.handle(), "/".to_string(), |app, label, _url| {
+            assert_eq!(label, MAIN_LABEL);
+            assert!(
+                !label_closed(app, MAIN_LABEL),
+                "the tombstone is cleared before the build, so a published window \
+                 cannot reject browser opens"
+            );
             Err(tauri::Error::FailedToReceiveMessage)
         });
         assert!(failed.is_err(), "the injected build failure is returned");
@@ -587,8 +593,8 @@ mod main_window {
         );
     }
 
-    fn browser_registry(
-        app: &tauri::App<tauri::test::MockRuntime>,
+    fn browser_registry<M: tauri::Manager<tauri::test::MockRuntime>>(
+        app: &M,
     ) -> std::sync::MutexGuard<'_, crate::browser::registry::BrowserRegistry> {
         app.state::<crate::browser::surface::BrowserSurface>()
             .inner()
@@ -597,7 +603,7 @@ mod main_window {
             .expect("the registry lock is never poisoned in this test")
     }
 
-    fn label_closed(app: &tauri::App<tauri::test::MockRuntime>, label: &str) -> bool {
+    fn label_closed<M: tauri::Manager<tauri::test::MockRuntime>>(app: &M, label: &str) -> bool {
         browser_registry(app).window_closed(label)
     }
 }
