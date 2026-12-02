@@ -19,13 +19,13 @@
 //!
 //! A destroyed window is removed from the app BEFORE its `Destroyed` event is
 //! dispatched, so a live window found under the label is a REBUILD: its tabs
-//! belong to the new window and must survive this teardown.
+//! and grants belong to the new window and must survive this teardown.
 //!
 //! But the rebuild can also happen BEFORE that event: then the old instance's
 //! tabs and grants are still registered under the label while no live window
 //! holds it. `ensure_main_window` calls `destroy_window` at rebuild time, where
 //! that condition holds, so the old state dies with the old window even though
-//! the late `Destroyed` will (rightly) leave the replacement's tabs alone.
+//! the late `Destroyed` will (rightly) leave the replacement's state alone.
 //!
 //! Every tab's state goes under ONE registry guard, the
 //! same way `BrowserSurface::forget_tab` does it for one tab. Removing the entries and
@@ -118,22 +118,22 @@ pub fn destroy_window<R: tauri::Runtime>(app: &AppHandle<R>, window_label: &str)
         return; // the browser feature was never initialised in this process
     };
 
-    // Grants first, and independently of whether the window had tabs: a window can
+    // A live window under the label means this `Destroyed` is the OLD window's,
+    // landing after its replacement was built (Tauri drops a destroyed window
+    // BEFORE dispatching `Destroyed`). Its tabs AND grants belong to the new
+    // window, so stop before touching either. The rebuild already dropped the
+    // old instance's state at build time (`ensure_main_window`), so nothing of
+    // the dead window is left for this handler to clean up. Mirrors
+    // `agent_journal::service::release_window_label`.
+    if app.get_webview_window(window_label).is_some() {
+        return;
+    }
+
+    // Grants next, and independently of whether the window had tabs: a window can
     // have synced grants and closed every browser tab before it went away.
     if let Some(mut grants) = lock_or_refuse(&state.grants, "the browser grants (window teardown)")
     {
         forget_window_grants(&mut grants, window_label);
-    }
-
-    // A live window under the label means this `Destroyed` is the OLD window's,
-    // landing after its replacement was built (Tauri drops a destroyed window
-    // BEFORE dispatching `Destroyed`). Its tabs belong to the new window, so stop
-    // before the registry teardown. Dropping the label's grants above is still
-    // right: the rebuilt window's page has not run yet (this runs on the main
-    // thread before the event loop returns), so it cannot have synced grants of
-    // its own. Mirrors `agent_journal::service::release_window_label`.
-    if app.get_webview_window(window_label).is_some() {
-        return;
     }
 
     // Every tab's state, under one guard: a concurrent command sees the window

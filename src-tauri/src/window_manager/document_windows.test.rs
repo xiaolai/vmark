@@ -430,7 +430,8 @@ mod main_window {
     /// The reversed order: the new `main` is built first and the old one's
     /// `Destroyed` handler lands after it. Tauri has already dropped the old
     /// window, so the teardown finds the LIVE rebuilt `main` under the label —
-    /// it must not re-tombstone the label or destroy the new window's tabs.
+    /// it must not re-tombstone the label or destroy the new window's tabs or
+    /// grants (the rebuild already dropped the old instance's state).
     #[test]
     fn a_browser_teardown_landing_after_main_was_rebuilt_leaves_the_label_open() {
         use crate::browser::origin_guard::StandingGrant;
@@ -470,12 +471,12 @@ mod main_window {
             "the rebuilt main's tab must survive the old window's teardown"
         );
         assert!(
-            !app.state::<BrowserSurface>()
+            app.state::<BrowserSurface>()
                 .grants
                 .lock()
                 .expect("lock grants")
                 .contains_key(MAIN_LABEL),
-            "the dead window's standing authority must not outlive its teardown"
+            "the replacement's standing authority must survive the old window's teardown"
         );
     }
 
