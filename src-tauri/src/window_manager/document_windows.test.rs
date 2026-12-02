@@ -551,34 +551,39 @@ mod main_window {
     }
 
     /// A rebuild that FAILS must leave the label closed: the tombstone was
-    /// cleared before `build_document_window` so no command could observe a
-    /// live replacement still closed, and the failure path puts it back —
-    /// otherwise a subsequent `browser open` would be admitted for a window
-    /// that does not exist.
+    /// cleared before the build so no command could observe a live replacement
+    /// still closed, and the failure path puts it back — otherwise a
+    /// subsequent `browser open` would be admitted for a window that does not
+    /// exist.
     ///
-    /// This drives the two helper calls the build closure makes around the
-    /// build rather than `ensure_main_window` itself: `MockRuntime::create_window`
-    /// is infallible, so `build_document_window` cannot be made to fail from a
-    /// test without adding a test-only seam to production code (the window
-    /// builder is not injectable). The helper calls are exactly the closure's
-    /// steps, so the restore path stays pinned.
+    /// Drives the real rebuild sequence with an injected failing builder.
+    /// `MockRuntime::create_window` is infallible, so `build_document_window`
+    /// cannot fail in a test; the sequence `ensure_main_window` runs is
+    /// `rebuild_main_window`, and its builder parameter is the seam.
     #[test]
     fn a_failed_rebuild_restores_the_browser_tombstone() {
+        use super::super::rebuild_main_window;
+        use crate::browser::registry::BrowserError;
         use crate::browser::surface::BrowserSurface;
-        use crate::browser::teardown::{destroy_window, mark_window_closed, reopen_window};
+        use crate::browser::teardown::destroy_window;
         let app = mock_app();
         app.manage(BrowserSurface::default());
 
         destroy_window(app.handle(), MAIN_LABEL);
         assert!(label_closed(&app, MAIN_LABEL), "closed by the teardown");
 
-        reopen_window(app.handle(), MAIN_LABEL);
-        assert!(!label_closed(&app, MAIN_LABEL), "the rebuild clears it");
-
-        mark_window_closed(app.handle(), MAIN_LABEL);
+        let failed = rebuild_main_window(app.handle(), "/".to_string(), |_, _, _| {
+            Err(tauri::Error::FailedToReceiveMessage)
+        });
+        assert!(failed.is_err(), "the injected build failure is returned");
         assert!(
             label_closed(&app, MAIN_LABEL),
             "a failed rebuild must restore the tombstone"
+        );
+        assert_eq!(
+            browser_registry(&app).create("t1", MAIN_LABEL),
+            Err(BrowserError::WindowClosed(MAIN_LABEL.into())),
+            "a tab cannot register against a window that was never built"
         );
     }
 

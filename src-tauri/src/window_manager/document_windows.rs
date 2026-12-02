@@ -237,6 +237,26 @@ pub(crate) fn ensure_main_window<R: Runtime>(
     workspace_root: Option<&str>,
 ) -> Result<Ensured<R>, tauri::Error> {
     let url = build_window_url(None, workspace_root);
+    rebuild_main_window(app, url, |app, label, url| {
+        build_document_window(app, label, url, None)
+    })
+}
+
+/// The rebuild sequence `ensure_main_window` runs, with the window builder
+/// injected. Production passes `build_document_window`; the test that must
+/// drive a build FAILURE passes a builder that returns an error, because
+/// `MockRuntime`'s `create_window` is infallible.
+fn rebuild_main_window<R, B>(
+    app: &AppHandle<R>,
+    url: String,
+    build: B,
+) -> Result<Ensured<R>, tauri::Error>
+where
+    R: Runtime,
+    B: FnOnce(&AppHandle<R>, &str, String) -> Result<WebviewWindow<R>, tauri::Error>
+        + Send
+        + 'static,
+{
     ensure_window(app, MAIN_LABEL, move |app, label| {
         // A new main has not mounted yet: opens that arrive from here on are
         // queued until its frontend drains them. Marked before the build, so
@@ -255,7 +275,7 @@ pub(crate) fn ensure_main_window<R: Runtime>(
         // clears for the replacement.
         crate::browser::teardown::destroy_window(app, label);
         crate::browser::teardown::reopen_window(app, label);
-        let built = build_document_window(app, label, url, None);
+        let built = build(app, label, url);
         if built.is_err() {
             // Nothing is booting after all; do not leave opens waiting for it.
             store.lock().owner = QueueOwner::Settled;
