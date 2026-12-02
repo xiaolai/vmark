@@ -511,15 +511,16 @@
 /* The leftmost column is the label column: it must render its longest word
    whole, but `overflow-wrap: anywhere` makes a cell's min-content width one
    character, so auto layout starves it and breaks ordinary words mid-word
-   (#1780). `break-word` instead sizes the column by its longest word, and the
-   cap keeps a long first-column paragraph from taking the table's width. Every
-   other column keeps the anywhere-wrap that stops long tokens pushing the
-   table past 100% (#1182). */
+   (#1780). `break-word` sizes the column by its longest word, and
+   `width: min-content` limits the column to that word — a multiword label
+   wraps between words instead of taking extra width from the content
+   columns. Every other column keeps the anywhere-wrap that stops long tokens
+   pushing the table past 100% (#1182). */
 .table-fit-to-width .tiptap-editor .table-scroll-wrapper th:first-child,
 .table-fit-to-width .tiptap-editor .table-scroll-wrapper td:first-child {
   overflow-wrap: break-word;
   word-break: normal;
-  max-width: 10em;
+  width: min-content;
 }
 .table-fit-to-width .tiptap-editor .table-scroll-wrapper td img {
   max-width: 100%;
@@ -537,13 +538,13 @@
   word-break: break-word;
 }
 /* Same label-column sizing as the global fit scope above (#1780): the first
-   column sizes to its longest word, capped, while other columns keep the
-   #1182 anywhere-wrap that prevents overflow. */
+   column sizes to its longest word, while other columns keep the #1182
+   anywhere-wrap that prevents overflow. */
 .tiptap-editor .table-scroll-wrapper.table-fit-to-width th:first-child,
 .tiptap-editor .table-scroll-wrapper.table-fit-to-width td:first-child {
   overflow-wrap: break-word;
   word-break: normal;
-  max-width: 10em;
+  width: min-content;
 }
 .tiptap-editor .table-scroll-wrapper.table-fit-to-width td img {
   max-width: 100%;

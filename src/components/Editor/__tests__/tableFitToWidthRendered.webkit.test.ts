@@ -8,6 +8,8 @@
  * - the leftmost (label) column renders an ordinary word on ONE line, where
  *   `overflow-wrap: anywhere` used to starve the column until the word broke
  *   mid-word (#1780);
+ * - a label longer than 10em stays whole when the table has room for it, so
+ *   the fix is not a fixed cap that breaks long words;
  * - a narrow, many-column table with a long token in a later column still
  *   fits its scroll wrapper, so the label-column fix does not undo the
  *   no-overflow guarantee that `anywhere` was chosen for (#1182).
@@ -15,6 +17,10 @@
  * The DOM is mounted exactly as the editor nests it (`.tiptap-editor >
  * .table-scroll-wrapper > table`) for both fit scopes: the global setting
  * class on an ancestor, and the per-table toggle class on the wrapper.
+ *
+ * The control test re-applies the pre-fix `anywhere` declarations inline and
+ * asserts the same fixture DOES break the label, so the positive test cannot
+ * pass vacuously.
  */
 import "@/styles/index.css";
 import "@/components/Editor/editor.css";
@@ -112,6 +118,37 @@ describe.each(["global", "per-table"] as const)(
         columnCount: 3,
       });
       expect(lineCount(firstCell)).toBe(1);
+    });
+
+    it("keeps a label longer than 10em whole when the table has room", () => {
+      const { firstCell } = mountTable({
+        scope,
+        width: 700,
+        firstLabel: "Supercalifragilisticexpialidocious",
+        columnCount: 3,
+      });
+      const fontSize = Number.parseFloat(getComputedStyle(firstCell).fontSize);
+      expect(lineCount(firstCell)).toBe(1);
+      expect(firstCell.getBoundingClientRect().width).toBeGreaterThan(
+        10 * fontSize,
+      );
+    });
+
+    it("the pre-fix anywhere rule breaks the same label (control)", () => {
+      const { wrapper, firstCell } = mountTable({
+        scope,
+        width: 700,
+        firstLabel: "Neurotransmitters",
+        columnCount: 3,
+      });
+      for (const cell of wrapper.querySelectorAll<HTMLElement>(
+        "th:first-child, td:first-child",
+      )) {
+        cell.style.overflowWrap = "anywhere";
+        cell.style.wordBreak = "break-word";
+        cell.style.width = "auto";
+      }
+      expect(lineCount(firstCell)).toBeGreaterThan(1);
     });
 
     it("does not overflow a narrow table with a long token in a later column", () => {

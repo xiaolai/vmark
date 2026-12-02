@@ -19,9 +19,10 @@
  * character, so auto layout starves the leftmost (label) column down to the
  * 3em floor and breaks ordinary words mid-word (issue #1780). The first
  * column therefore switches to `break-word` in BOTH fit scopes, which sizes
- * it by its longest word; a `max-width` cap keeps a long first-column
- * paragraph from taking the table's width. Every other column keeps the
- * anywhere-wrap that prevents the #1182 overflow.
+ * it by its longest word; `width: min-content` limits that column to the
+ * longest word, so a multiword label wraps between words instead of taking
+ * width from the content columns. Every other column keeps the anywhere-wrap
+ * that prevents the #1182 overflow.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
@@ -73,12 +74,12 @@ describe("fit-to-width table layout (issue #1182)", () => {
   );
 
   it.each(FIT_FIRST_CELL_SELECTORS)(
-    "the leftmost label column sizes to whole words, capped (%s)",
+    "the leftmost label column sizes to its longest word (%s)",
     (selector) => {
       const body = declarationsOf(selector);
       expect(body).toContain("overflow-wrap: break-word");
       expect(body).toContain("word-break: normal");
-      expect(body).toContain("max-width: 10em");
+      expect(body).toContain("width: min-content");
     },
   );
 });
