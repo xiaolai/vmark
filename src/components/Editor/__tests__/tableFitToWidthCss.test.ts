@@ -21,8 +21,10 @@
  * column therefore switches to `break-word` in BOTH fit scopes, which sizes
  * it by its longest word; `width: min-content` limits that column to the
  * longest word, so a multiword label wraps between words instead of taking
- * width from the content columns. Every other column keeps the anywhere-wrap
- * that prevents the #1182 overflow.
+ * width from the content columns. The wrapper is a size container, and
+ * `max-width: 50cqw` is the emergency cap: a token too long for half the
+ * available width wraps instead of making the table scroll. Every other
+ * column keeps the anywhere-wrap that prevents the #1182 overflow.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
@@ -54,6 +56,10 @@ const FIT_FIRST_CELL_SELECTORS = [
   ".tiptap-editor .table-scroll-wrapper.table-fit-to-width th:first-child,\n.tiptap-editor .table-scroll-wrapper.table-fit-to-width td:first-child",
 ];
 
+const FIT_WRAPPER_SELECTORS = [
+  ".table-fit-to-width .tiptap-editor .table-scroll-wrapper,\n.tiptap-editor .table-scroll-wrapper.table-fit-to-width",
+];
+
 describe("fit-to-width table layout (issue #1182)", () => {
   it("never uses the equal-split fixed table layout anywhere in editor.css", () => {
     expect(css).not.toContain("table-layout: fixed");
@@ -80,6 +86,14 @@ describe("fit-to-width table layout (issue #1182)", () => {
       expect(body).toContain("overflow-wrap: break-word");
       expect(body).toContain("word-break: normal");
       expect(body).toContain("width: min-content");
+      expect(body).toContain("max-width: 50cqw");
+    },
+  );
+
+  it.each(FIT_WRAPPER_SELECTORS)(
+    "the wrapper is the container the label cap is measured against (%s)",
+    (selector) => {
+      expect(declarationsOf(selector)).toContain("container-type: inline-size");
     },
   );
 });

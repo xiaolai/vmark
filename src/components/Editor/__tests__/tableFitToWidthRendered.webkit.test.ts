@@ -12,7 +12,9 @@
  *   the fix is not a fixed cap that breaks long words;
  * - a narrow, many-column table with a long token in a later column still
  *   fits its scroll wrapper, so the label-column fix does not undo the
- *   no-overflow guarantee that `anywhere` was chosen for (#1182).
+ *   no-overflow guarantee that `anywhere` was chosen for (#1182);
+ * - an unbreakable token in the FIRST column emergency-wraps at the wrapper
+ *   cap instead of forcing the table to scroll.
  *
  * The DOM is mounted exactly as the editor nests it (`.tiptap-editor >
  * .table-scroll-wrapper > table`) for both fit scopes: the global setting
@@ -148,6 +150,18 @@ describe.each(["global", "per-table"] as const)(
         cell.style.wordBreak = "break-word";
         cell.style.width = "auto";
       }
+      expect(lineCount(firstCell)).toBeGreaterThan(1);
+    });
+
+    it("wraps an unbreakable token in the first column without overflow", () => {
+      const token = `https://example.com/${"a".repeat(120)}`;
+      const { wrapper, firstCell } = mountTable({
+        scope,
+        width: 320,
+        firstLabel: token,
+        columnCount: 3,
+      });
+      expect(wrapper.scrollWidth).toBeLessThanOrEqual(wrapper.clientWidth + 1);
       expect(lineCount(firstCell)).toBeGreaterThan(1);
     });
 

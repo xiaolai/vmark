@@ -503,6 +503,12 @@
   width: 100%;
   table-layout: auto;
 }
+/* The label-column cap below is a container-query unit, so the scroll wrapper
+   is the query container: 50cqw is half the table's available width. */
+.table-fit-to-width .tiptap-editor .table-scroll-wrapper,
+.tiptap-editor .table-scroll-wrapper.table-fit-to-width {
+  container-type: inline-size;
+}
 .table-fit-to-width .tiptap-editor .table-scroll-wrapper td,
 .table-fit-to-width .tiptap-editor .table-scroll-wrapper th {
   overflow-wrap: anywhere;
@@ -514,13 +520,16 @@
    (#1780). `break-word` sizes the column by its longest word, and
    `width: min-content` limits the column to that word — a multiword label
    wraps between words instead of taking extra width from the content
-   columns. Every other column keeps the anywhere-wrap that stops long tokens
-   pushing the table past 100% (#1182). */
+   columns. `max-width: 50cqw` (half the wrapper's width) is the emergency
+   valve: a token too long for the available width wraps instead of forcing
+   the table to scroll. Every other column keeps the anywhere-wrap that stops
+   long tokens pushing the table past 100% (#1182). */
 .table-fit-to-width .tiptap-editor .table-scroll-wrapper th:first-child,
 .table-fit-to-width .tiptap-editor .table-scroll-wrapper td:first-child {
   overflow-wrap: break-word;
   word-break: normal;
   width: min-content;
+  max-width: 50cqw;
 }
 .table-fit-to-width .tiptap-editor .table-scroll-wrapper td img {
   max-width: 100%;
@@ -538,13 +547,14 @@
   word-break: break-word;
 }
 /* Same label-column sizing as the global fit scope above (#1780): the first
-   column sizes to its longest word, while other columns keep the #1182
-   anywhere-wrap that prevents overflow. */
+   column sizes to its longest word with a half-wrapper emergency cap, while
+   other columns keep the #1182 anywhere-wrap that prevents overflow. */
 .tiptap-editor .table-scroll-wrapper.table-fit-to-width th:first-child,
 .tiptap-editor .table-scroll-wrapper.table-fit-to-width td:first-child {
   overflow-wrap: break-word;
   word-break: normal;
   width: min-content;
+  max-width: 50cqw;
 }
 .tiptap-editor .table-scroll-wrapper.table-fit-to-width td img {
   max-width: 100%;
