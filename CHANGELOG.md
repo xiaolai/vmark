@@ -15,7 +15,7 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ### Security
 
-- Replaced the yanked `pin-project-lite` crate with its fixed release, and recorded why each newly published `node-tar` advisory is unreachable in the shipped app (they affect only the build-time packaging tool). There is no runtime dependency change.
+- Replaced the yanked `pin-project-lite` crate with its fixed patch release, and recorded why each newly published `node-tar` advisory is unreachable in the shipped app (they affect only the build-time packaging tool).
 
 ## [1.0.7] - 2026-12-02
 
