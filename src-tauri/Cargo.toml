@@ -1,6 +1,6 @@
 [package]
 name = "vmark"
-version = "1.0.7"
+version = "1.0.8"
 description = "The plain-text workspace where humans and AI collaborate"
 authors = ["Xiaolai"]
 license = "ISC"
