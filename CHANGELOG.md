@@ -11,6 +11,18 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-05
+
+### Fixed
+
+- Mermaid flowcharts with HTML labels no longer show inflated spacing or collapsed edges on Windows (WebView2), where the browser kept reporting the label's pre-resize size.
+- In fit-to-width table mode, the leftmost label column keeps ordinary words intact instead of squeezing them down to a few characters, while long tokens in other columns still cannot push the table past its width.
+- Closing and reopening the main window no longer leaves the built-in browser reporting the window as gone, and a rebuilt main window no longer inherits the previous window's tabs or file-access grants.
+
+### Security
+
+- Updated DOMPurify to 3.5.0.
+
 ## [1.0.8] - 2026-12-04
 
 ### Security
@@ -760,6 +772,7 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
 [Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.8...HEAD
+[1.0.9]: https://github.com/xiaolai/vmark/releases/tag/v1.0.9
 [1.0.8]: https://github.com/xiaolai/vmark/releases/tag/v1.0.8
 [1.0.7]: https://github.com/xiaolai/vmark/releases/tag/v1.0.7
 [1.0.6]: https://github.com/xiaolai/vmark/releases/tag/v1.0.6
