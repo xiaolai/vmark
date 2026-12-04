@@ -1,5 +1,6 @@
-//! Document/main window construction: cascade positioning, URL building,
-//! label allocation, and the macOS dock-reopen workspace pick.
+//! Document-window construction: cascade positioning, URL building, label
+//! allocation, and the macOS dock-reopen workspace pick. The fixed `main`
+//! label's rebuild lives in `main_window.rs`.
 //!
 //! Key decisions:
 //!   - Windows are created VISIBLE. This module and `lib.rs` both used to claim
@@ -25,9 +26,13 @@ use super::window_url::build_window_url;
 // Re-exported so `commands.rs` keeps importing the window surface from one
 // place; the builder itself lives in `window_url.rs` with its grammar.
 pub(super) use super::window_url::build_window_url_with_files;
-use super::{ensure_window, Ensured, QueueOwner};
 use std::sync::atomic::{AtomicU32, Ordering};
 use tauri::{AppHandle, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+
+// The fixed `main` label's rebuild sequence lives in its own module;
+// re-exported so the tests (a descendant module) and existing callers keep
+// the `document_windows` paths.
+pub(crate) use super::main_window::*;
 
 static WINDOW_COUNTER: AtomicU32 = AtomicU32::new(0);
 
@@ -81,7 +86,7 @@ fn initial_window_title(app_name: &str) -> String {
 /// size / title-bar / focus settings can't drift between call sites. `position`
 /// is `None` for the "main" window (it relies on saved window state / OS
 /// placement); document windows pass an explicit cascade position.
-fn build_document_window<R: Runtime>(
+pub(super) fn build_document_window<R: Runtime>(
     app: &AppHandle<R>,
     label: &str,
     url: String,
@@ -216,49 +221,6 @@ pub fn create_document_window<R: Runtime>(
     // sequence: the only thing this entry point adds is
     // turning its two optional arguments into a URL.
     create_document_window_with_url(app, build_window_url(file_path, workspace_root))
-}
-
-/// The first document window's label. It owns the process-wide cold-start
-/// queue; every document window can receive targeted hot opens.
-pub(crate) const MAIN_LABEL: &str = "main";
-
-/// Make sure a "main" window exists, building one when the original was
-/// destroyed (a file opened from Finder, the Dock icon, a second launch).
-///
-/// Check-and-build is one step (`ensure_window`): `main` is a fixed label that
-/// several paths ask for at once, and building it twice would put two windows
-/// on screen under one name. The caller is told which case it got.
-///
-/// `workspace_root` lets the dock-icon-reopen path restore the user's last
-/// workspace — without it the new window's WindowContext would explicitly
-/// clear any persisted workspace state. It applies only when this call builds.
-pub(crate) fn ensure_main_window<R: Runtime>(
-    app: &AppHandle<R>,
-    workspace_root: Option<&str>,
-) -> Result<Ensured<R>, tauri::Error> {
-    let url = build_window_url(None, workspace_root);
-    ensure_window(app, MAIN_LABEL, move |app, label| {
-        // A new main has not mounted yet: opens that arrive from here on are
-        // queued until its frontend drains them. Marked before the build, so
-        // the new window cannot drain first and then be marked booting again.
-        let store = super::file_open_state(app);
-        store.lock().owner = QueueOwner::Booting;
-        // No explicit position: the "main" window relies on saved window state
-        // / OS placement rather than the cascade offset used by doc windows.
-        let built = build_document_window(app, label, url, None);
-        if built.is_err() {
-            // Nothing is booting after all; do not leave opens waiting for it.
-            store.lock().owner = QueueOwner::Settled;
-        } else {
-            // An old main's release tombstoned the label in the journal.
-            // Reopened after the build, on this main-thread task, so a
-            // release that ran before or during the build is undone before
-            // the new page can capture; one that runs later sees this window
-            // and reopens it itself (`service::release_window_label`).
-            crate::agent_journal::service::reopen_window_label(app, label);
-        }
-        built
-    })
 }
 
 /// Pure decision function for `pick_reopen_workspace_root` — testable without

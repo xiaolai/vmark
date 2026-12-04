@@ -11,7 +11,7 @@
 
 use crate::browser::eval_outcome::EvalError;
 use crate::browser::native_failure::NativeSurfaceError;
-use tauri::AppHandle;
+use tauri::{AppHandle, Runtime};
 
 /// The one unsupported-platform failure, typed as the SAME class
 /// `surface_failure` classifies (`NativeSurfaceError::UnsupportedPlatform`), so
@@ -79,7 +79,7 @@ pub fn set_bounds(
 ) -> Result<(), NativeSurfaceError> {
     refuse()
 }
-pub fn destroy(_a: &AppHandle, _t: String) -> Result<(), NativeSurfaceError> {
+pub fn destroy<R: Runtime>(_a: &AppHandle<R>, _t: String) -> Result<(), NativeSurfaceError> {
     refuse()
 }
 pub fn assert_no_bridge(_a: &AppHandle, _t: String) -> Result<String, EvalError> {

@@ -17,6 +17,16 @@
 //! go the same way: they were mirrored from THAT window's store,
 //! which no longer exists to revoke them.
 //!
+//! A destroyed window is removed from the app BEFORE its `Destroyed` event is
+//! dispatched, so a live window found under the label is a REBUILD: its tabs
+//! and grants belong to the new window and must survive this teardown.
+//!
+//! But the rebuild can also happen BEFORE that event: then the old instance's
+//! tabs and grants are still registered under the label while no live window
+//! holds it. `ensure_main_window` calls `destroy_window` at rebuild time, where
+//! that condition holds, so the old state dies with the old window even though
+//! the late `Destroyed` will (rightly) leave the replacement's state alone.
+//!
 //! Every tab's state goes under ONE registry guard, the
 //! same way `BrowserSurface::forget_tab` does it for one tab. Removing the entries and
 //! then clearing each tab's one-shots, attachment and crash tracker with the guard
@@ -59,6 +69,38 @@ pub fn forget_window(state: &BrowserSurface, window_label: &str) -> Result<Vec<S
     Ok(tabs)
 }
 
+/// Clear the closed-window tombstone in `BrowserRegistry` when a window
+/// (specifically `"main"`) is rebuilt under the same label. Called BEFORE the
+/// replacement window is built: the label has no window while it is built, so
+/// no concurrent command can observe a live replacement still tombstoned and
+/// no tab can arrive from the destroyed window's already-dead webview. Safe to
+/// call when the browser feature has not been initialized in this process.
+pub fn reopen_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>, window_label: &str) {
+    let Some(state) = app.try_state::<BrowserSurface>() else {
+        return;
+    };
+    if let Some(mut reg) = lock_or_refuse(&state.registry, "the browser registry (window reopen)") {
+        reg.reopen_window_label(window_label);
+    };
+}
+
+/// Restore the closed-window tombstone after a rebuild under the same label
+/// FAILED. The rebuild clears it before building (see `reopen_window`), so a
+/// failure has to put the closed state back — otherwise a later
+/// `browser open` is admitted for a window that does not exist. Safe to call
+/// when the browser feature has not been initialized in this process.
+pub fn mark_window_closed<R: tauri::Runtime>(app: &tauri::AppHandle<R>, window_label: &str) {
+    let Some(state) = app.try_state::<BrowserSurface>() else {
+        return;
+    };
+    if let Some(mut reg) = lock_or_refuse(
+        &state.registry,
+        "the browser registry (window rebuild failed)",
+    ) {
+        reg.mark_window_closed(window_label);
+    };
+}
+
 /// Drop the standing grants `window_label` synced. Returns whether there were any.
 /// Other windows' slices are untouched — they were granted in stores that still exist.
 pub fn forget_window_grants(
@@ -71,12 +113,23 @@ pub fn forget_window_grants(
 /// Tear down every browser tab owned by `window_label`, and the window's grants. Safe
 /// to call for a window that never had either (the overwhelmingly common case) — it
 /// does nothing.
-pub fn destroy_window(app: &AppHandle, window_label: &str) {
+pub fn destroy_window<R: tauri::Runtime>(app: &AppHandle<R>, window_label: &str) {
     let Some(state) = app.try_state::<BrowserSurface>() else {
         return; // the browser feature was never initialised in this process
     };
 
-    // Grants first, and independently of whether the window had tabs: a window can
+    // A live window under the label means this `Destroyed` is the OLD window's,
+    // landing after its replacement was built (Tauri drops a destroyed window
+    // BEFORE dispatching `Destroyed`). Its tabs AND grants belong to the new
+    // window, so stop before touching either. The rebuild already dropped the
+    // old instance's state at build time (`ensure_main_window`), so nothing of
+    // the dead window is left for this handler to clean up. Mirrors
+    // `agent_journal::service::release_window_label`.
+    if app.get_webview_window(window_label).is_some() {
+        return;
+    }
+
+    // Grants next, and independently of whether the window had tabs: a window can
     // have synced grants and closed every browser tab before it went away.
     if let Some(mut grants) = lock_or_refuse(&state.grants, "the browser grants (window teardown)")
     {

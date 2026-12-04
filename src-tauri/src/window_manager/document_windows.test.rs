@@ -393,4 +393,217 @@ mod main_window {
         writer.register_window_base("main/t1@new", DocId::new(), ObservedRef::Genesis);
         assert!(writer.lock().window_bases.contains_key("main/t1@new"));
     }
+
+    /// #1770 — the browser registry's closed-window tombstone must be cleared
+    /// by the REBUILD, not by a caller of the registry. `destroy_window` with no
+    /// live window is what the app's `Destroyed` handler does for the old
+    /// `main`; unless `ensure_main_window` reopens the label, every tab the new
+    /// `main` tries to register is refused as `WindowClosed` and MCP
+    /// `browser open` reports `WINDOW_GONE`.
+    #[test]
+    fn rebuilding_main_after_its_browser_teardown_reopens_the_registry_label() {
+        use crate::browser::surface::BrowserSurface;
+        use crate::browser::teardown::destroy_window;
+        let app = mock_app();
+        app.manage(BrowserSurface::default());
+
+        // The window is already gone from the app when its `Destroyed` handler
+        // runs (Tauri drops it first), so teardown sees no live window.
+        destroy_window(app.handle(), MAIN_LABEL);
+        assert!(
+            label_closed(&app, MAIN_LABEL),
+            "the teardown tombstones the closed label"
+        );
+
+        let rebuilt = ensure_main_window(app.handle(), None).expect("rebuild");
+        assert!(matches!(rebuilt, Ensured::Created(_)), "main was rebuilt");
+        assert!(
+            !label_closed(&app, MAIN_LABEL),
+            "the rebuild must clear the tombstone before a tab can register"
+        );
+        assert!(
+            browser_registry(&app).create("t1", MAIN_LABEL).is_ok(),
+            "the rebuilt main can register a tab again"
+        );
+    }
+
+    /// The reversed order: the new `main` is built first and the old one's
+    /// `Destroyed` handler lands after it. Tauri has already dropped the old
+    /// window, so the teardown finds the LIVE rebuilt `main` under the label —
+    /// it must not re-tombstone the label or destroy the new window's tabs or
+    /// grants (the rebuild already dropped the old instance's state).
+    #[test]
+    fn a_browser_teardown_landing_after_main_was_rebuilt_leaves_the_label_open() {
+        use crate::browser::origin_guard::StandingGrant;
+        use crate::browser::surface::BrowserSurface;
+        use crate::browser::teardown::destroy_window;
+        let app = mock_app();
+        app.manage(BrowserSurface::default());
+
+        let built = ensure_main_window(app.handle(), None).expect("build");
+        assert!(matches!(built, Ensured::Created(_)));
+        browser_registry(&app)
+            .create("t1", MAIN_LABEL)
+            .expect("the rebuilt main registers its first tab");
+        app.state::<BrowserSurface>()
+            .grants
+            .lock()
+            .expect("lock grants")
+            .insert(
+                MAIN_LABEL.to_string(),
+                vec![StandingGrant {
+                    origin_pattern: "https://example.com".into(),
+                    operations: vec!["navigate".into()],
+                }],
+            );
+
+        // The late teardown of the OLD main: Tauri has dropped it, so this is
+        // indistinguishable from `Destroyed` arriving after the rebuild.
+        destroy_window(app.handle(), MAIN_LABEL);
+
+        let reg = browser_registry(&app);
+        assert!(
+            !reg.window_closed(MAIN_LABEL),
+            "a live window under the label keeps it open"
+        );
+        assert!(
+            reg.contains("t1"),
+            "the rebuilt main's tab must survive the old window's teardown"
+        );
+        assert!(
+            app.state::<BrowserSurface>()
+                .grants
+                .lock()
+                .expect("lock grants")
+                .contains_key(MAIN_LABEL),
+            "the replacement's standing authority must survive the old window's teardown"
+        );
+    }
+
+    /// A rebuild can run BEFORE the old window's `Destroyed` handler. At that
+    /// point no live window holds the label but the old instance's tabs and
+    /// grants are still registered under it, so the rebuild must tear them
+    /// down itself — the late `Destroyed` finds the live replacement and, by
+    /// design, leaves its tabs alone. Otherwise the old tabs and native
+    /// surfaces outlive the window that owned them.
+    ///
+    /// The mock runtime cannot drop a live window, so the race state is
+    /// modelled directly: the label carries the old instance's tab and grant
+    /// while no window exists under it, exactly as when the rebuild begins.
+    #[test]
+    fn a_rebuild_before_the_old_windows_destroyed_drops_the_old_browser_state() {
+        use crate::browser::origin_guard::StandingGrant;
+        use crate::browser::surface::BrowserSurface;
+        use crate::browser::teardown::destroy_window;
+        let app = mock_app();
+        app.manage(BrowserSurface::default());
+
+        {
+            let mut reg = browser_registry(&app);
+            reg.create("old-tab", MAIN_LABEL)
+                .expect("the old main registered a tab");
+            assert!(!reg.window_closed(MAIN_LABEL), "no teardown ran yet");
+        }
+        app.state::<BrowserSurface>()
+            .grants
+            .lock()
+            .expect("lock grants")
+            .insert(
+                MAIN_LABEL.to_string(),
+                vec![StandingGrant {
+                    origin_pattern: "https://old.example.com".into(),
+                    operations: vec!["navigate".into()],
+                }],
+            );
+
+        let rebuilt = ensure_main_window(app.handle(), None).expect("rebuild");
+        assert!(matches!(rebuilt, Ensured::Created(_)), "main was rebuilt");
+
+        {
+            let reg = browser_registry(&app);
+            assert!(
+                !reg.contains("old-tab"),
+                "the old instance's tab must not survive the rebuild"
+            );
+            assert!(
+                !reg.window_closed(MAIN_LABEL),
+                "the rebuild clears the tombstone for the replacement"
+            );
+        }
+        assert!(
+            !app.state::<BrowserSurface>()
+                .grants
+                .lock()
+                .expect("lock grants")
+                .contains_key(MAIN_LABEL),
+            "the old instance's standing authority must not survive the rebuild"
+        );
+
+        browser_registry(&app)
+            .create("new-tab", MAIN_LABEL)
+            .expect("the replacement registers a tab");
+        // The OLD window's late `Destroyed`: it must leave the replacement alone.
+        destroy_window(app.handle(), MAIN_LABEL);
+        assert!(
+            browser_registry(&app).contains("new-tab"),
+            "the replacement's tab must survive the old window's late teardown"
+        );
+    }
+
+    /// A rebuild that FAILS must leave the label closed: the tombstone was
+    /// cleared before the build so no command could observe a live replacement
+    /// still closed, and the failure path puts it back — otherwise a
+    /// subsequent `browser open` would be admitted for a window that does not
+    /// exist.
+    ///
+    /// Drives the real rebuild sequence with an injected failing builder.
+    /// `MockRuntime::create_window` is infallible, so `build_document_window`
+    /// cannot fail in a test; the sequence `ensure_main_window` runs is
+    /// `rebuild_main_window`, and its builder parameter is the seam.
+    #[test]
+    fn a_failed_rebuild_restores_the_browser_tombstone() {
+        use super::super::rebuild_main_window;
+        use crate::browser::registry::BrowserError;
+        use crate::browser::surface::BrowserSurface;
+        use crate::browser::teardown::destroy_window;
+        let app = mock_app();
+        app.manage(BrowserSurface::default());
+
+        destroy_window(app.handle(), MAIN_LABEL);
+        assert!(label_closed(&app, MAIN_LABEL), "closed by the teardown");
+
+        let failed = rebuild_main_window(app.handle(), "/".to_string(), |app, label, _url| {
+            assert_eq!(label, MAIN_LABEL);
+            assert!(
+                !label_closed(app, MAIN_LABEL),
+                "the tombstone is cleared before the build, so a published window \
+                 cannot reject browser opens"
+            );
+            Err(tauri::Error::FailedToReceiveMessage)
+        });
+        assert!(failed.is_err(), "the injected build failure is returned");
+        assert!(
+            label_closed(&app, MAIN_LABEL),
+            "a failed rebuild must restore the tombstone"
+        );
+        assert_eq!(
+            browser_registry(&app).create("t1", MAIN_LABEL),
+            Err(BrowserError::WindowClosed(MAIN_LABEL.into())),
+            "a tab cannot register against a window that was never built"
+        );
+    }
+
+    fn browser_registry<M: tauri::Manager<tauri::test::MockRuntime>>(
+        app: &M,
+    ) -> std::sync::MutexGuard<'_, crate::browser::registry::BrowserRegistry> {
+        app.state::<crate::browser::surface::BrowserSurface>()
+            .inner()
+            .registry
+            .lock()
+            .expect("the registry lock is never poisoned in this test")
+    }
+
+    fn label_closed<M: tauri::Manager<tauri::test::MockRuntime>>(app: &M, label: &str) -> bool {
+        browser_registry(app).window_closed(label)
+    }
 }

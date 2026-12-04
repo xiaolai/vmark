@@ -1,0 +1,92 @@
+//! The `main` window's fixed-label lifecycle: rebuilding it after the original
+//! was destroyed, and the teardown/queue/journal ordering around that build.
+//!
+//! Purpose: split out of `document_windows.rs`, which had reached the 300-line
+//! cap. The document-window builders and this rebuild share only
+//! `build_document_window`; keeping the fixed label's state transitions
+//! together leaves the document-window grammar in one place.
+//!
+//! @coordinates-with document_windows.rs — the only caller of its builder
+//! @module window_manager/main_window
+
+use super::document_windows::build_document_window;
+use super::window_url::build_window_url;
+use super::{ensure_window, Ensured, QueueOwner};
+use tauri::{AppHandle, Runtime, WebviewWindow};
+
+/// The first document window's label. It owns the process-wide cold-start
+/// queue; every document window can receive targeted hot opens.
+pub(crate) const MAIN_LABEL: &str = "main";
+
+/// Make sure a "main" window exists, building one when the original was
+/// destroyed (a file opened from Finder, the Dock icon, a second launch).
+///
+/// Check-and-build is one step (`ensure_window`): `main` is a fixed label that
+/// several paths ask for at once, and building it twice would put two windows
+/// on screen under one name. The caller is told which case it got.
+///
+/// `workspace_root` lets the dock-icon-reopen path restore the user's last
+/// workspace — without it the new window's WindowContext would explicitly
+/// clear any persisted workspace state. It applies only when this call builds.
+pub(crate) fn ensure_main_window<R: Runtime>(
+    app: &AppHandle<R>,
+    workspace_root: Option<&str>,
+) -> Result<Ensured<R>, tauri::Error> {
+    let url = build_window_url(None, workspace_root);
+    rebuild_main_window(app, url, |app, label, url| {
+        build_document_window(app, label, url, None)
+    })
+}
+
+/// The rebuild sequence `ensure_main_window` runs, with the window builder
+/// injected. Production passes `build_document_window`; the test that must
+/// drive a build FAILURE passes a builder that returns an error, because
+/// `MockRuntime`'s `create_window` is infallible.
+///
+/// `pub(crate)` only so `document_windows.test.rs` (a descendant module) can
+/// reach it through the re-export; nothing outside those tests calls it.
+pub(crate) fn rebuild_main_window<R, B>(
+    app: &AppHandle<R>,
+    url: String,
+    build: B,
+) -> Result<Ensured<R>, tauri::Error>
+where
+    R: Runtime,
+    B: FnOnce(&AppHandle<R>, &str, String) -> Result<WebviewWindow<R>, tauri::Error>
+        + Send
+        + 'static,
+{
+    ensure_window(app, MAIN_LABEL, move |app, label| {
+        // A new main has not mounted yet: opens that arrive from here on are
+        // queued until its frontend drains them. Marked before the build, so
+        // the new window cannot drain first and then be marked booting again.
+        let store = super::file_open_state(app);
+        store.lock().owner = QueueOwner::Booting;
+        // The OLD main's `Destroyed` handler may not have run yet: Tauri drops a
+        // destroyed window before dispatching the event, so at this point no
+        // live window holds the label while the old instance's tabs and grants
+        // are still registered under it. When that handler lands later it
+        // finds the replacement and must leave its tabs alone, so the old
+        // state has to be torn down HERE. No window holds the label (the
+        // builder only runs after `ensure_window` found none), so
+        // `destroy_window` takes the full teardown path; it forgets the old
+        // tabs/grants and marks the label closed, which `reopen_window` then
+        // clears for the replacement.
+        crate::browser::teardown::destroy_window(app, label);
+        crate::browser::teardown::reopen_window(app, label);
+        let built = build(app, label, url);
+        if built.is_err() {
+            // Nothing is booting after all; do not leave opens waiting for it.
+            store.lock().owner = QueueOwner::Settled;
+            crate::browser::teardown::mark_window_closed(app, label);
+        } else {
+            // An old main's release tombstoned the label in the journal.
+            // Reopened after the build, on this main-thread task, so a
+            // release that ran before or during the build is undone before
+            // the new page can capture; one that runs later sees this window
+            // and reopens it itself (`service::release_window_label`).
+            crate::agent_journal::service::reopen_window_label(app, label);
+        }
+        built
+    })
+}
