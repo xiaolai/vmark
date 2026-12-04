@@ -259,7 +259,8 @@
       "micromark-extension-gfm-autolink-literal@2.1.0": "patches/micromark-extension-gfm-autolink-literal@2.1.0.patch",
       "mdast-util-from-markdown@2.0.3": "patches/mdast-util-from-markdown@2.0.3.patch",
       "mdast-util-find-and-replace@3.0.2": "patches/mdast-util-find-and-replace@3.0.2.patch",
-      "prosemirror-view@1.42.8": "patches/prosemirror-view@1.42.8.patch"
+      "prosemirror-view@1.42.8": "patches/prosemirror-view@1.42.8.patch",
+      "mermaid@12.3.0": "patches/mermaid@12.3.0.patch"
     }
   },
   "devDependencies": {

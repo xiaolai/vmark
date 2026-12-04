@@ -104,6 +104,7 @@ Each script's header explains its rules and exemption markers.
 - VMark uses Mermaid v12. Validate diagrams with the `mermaid-validator` MCP tool (it tracks v11, so it is a lower bound).
 - Prefer `flowchart`, quote labels with special characters, no trailing semicolons.
 - `plugins/mermaid/constants.ts` `MERMAID_V11_RENDERING` pins `dagre` + `classic`; it is spread into both `initialize()` calls.
+- `patches/mermaid@12.3.0.patch` re-mounts a stale HTML-label `foreignObject` when WebView2 keeps its pre-resize bbox, which inflates flowchart spacing (#1775). A mermaid bump fails install until the patch is re-made (as with the parser patches); `src/plugins/mermaid/mermaid.patchParity.test.ts` pins both sites.
 
 ## Cross-platform
 
