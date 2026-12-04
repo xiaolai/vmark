@@ -11,6 +11,12 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-04
+
+### Security
+
+- Replaced the yanked `pin-project-lite` crate with its fixed patch release, and recorded why each newly published `node-tar` advisory is unreachable in the shipped app (they affect only the build-time packaging tool).
+
 ## [1.0.7] - 2026-12-02
 
 ### Added
@@ -753,7 +759,8 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
-[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.7...HEAD
+[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.8...HEAD
+[1.0.8]: https://github.com/xiaolai/vmark/releases/tag/v1.0.8
 [1.0.7]: https://github.com/xiaolai/vmark/releases/tag/v1.0.7
 [1.0.6]: https://github.com/xiaolai/vmark/releases/tag/v1.0.6
 [1.0.5]: https://github.com/xiaolai/vmark/releases/tag/v1.0.5
