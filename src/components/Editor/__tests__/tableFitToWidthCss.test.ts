@@ -14,6 +14,17 @@
  * `overflow-wrap: anywhere` is the spec-guaranteed way to let such tokens
  * break during intrinsic sizing (`overflow-wrap: break-word` does NOT
  * participate in min-content sizing), so the cells must carry it.
+ *
+ * `overflow-wrap: anywhere` also means a cell's min-content width is one
+ * character, so auto layout starves the leftmost (label) column down to the
+ * 3em floor and breaks ordinary words mid-word (issue #1780). The first
+ * column therefore switches to `break-word` in BOTH fit scopes, which sizes
+ * it by its longest word; `width: min-content` limits that column to the
+ * longest word, so a multiword label wraps between words instead of taking
+ * width from the content columns. The wrapper is a size container, and
+ * `max-width: 50cqw` is the emergency cap: a token too long for half the
+ * available width wraps instead of making the table scroll. Every other
+ * column keeps the anywhere-wrap that prevents the #1182 overflow.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
@@ -40,6 +51,15 @@ const FIT_CELL_SELECTORS = [
   ".tiptap-editor .table-scroll-wrapper.table-fit-to-width td,\n.tiptap-editor .table-scroll-wrapper.table-fit-to-width th",
 ];
 
+const FIT_FIRST_CELL_SELECTORS = [
+  ".table-fit-to-width .tiptap-editor .table-scroll-wrapper th:first-child,\n.table-fit-to-width .tiptap-editor .table-scroll-wrapper td:first-child",
+  ".tiptap-editor .table-scroll-wrapper.table-fit-to-width th:first-child,\n.tiptap-editor .table-scroll-wrapper.table-fit-to-width td:first-child",
+];
+
+const FIT_WRAPPER_SELECTORS = [
+  ".table-fit-to-width .tiptap-editor .table-scroll-wrapper,\n.tiptap-editor .table-scroll-wrapper.table-fit-to-width",
+];
+
 describe("fit-to-width table layout (issue #1182)", () => {
   it("never uses the equal-split fixed table layout anywhere in editor.css", () => {
     expect(css).not.toContain("table-layout: fixed");
@@ -56,6 +76,24 @@ describe("fit-to-width table layout (issue #1182)", () => {
     (selector) => {
       const body = declarationsOf(selector);
       expect(body).toContain("overflow-wrap: anywhere");
+    },
+  );
+
+  it.each(FIT_FIRST_CELL_SELECTORS)(
+    "the leftmost label column sizes to its longest word (%s)",
+    (selector) => {
+      const body = declarationsOf(selector);
+      expect(body).toContain("overflow-wrap: break-word");
+      expect(body).toContain("word-break: normal");
+      expect(body).toContain("width: min-content");
+      expect(body).toContain("max-width: 50cqw");
+    },
+  );
+
+  it.each(FIT_WRAPPER_SELECTORS)(
+    "the wrapper is the container the label cap is measured against (%s)",
+    (selector) => {
+      expect(declarationsOf(selector)).toContain("container-type: inline-size");
     },
   );
 });
