@@ -703,3 +703,19 @@ fn a_closed_window_refuses_every_new_registration_and_leaves_other_windows_alone
     );
     assert!(reg.create("t2", "main").is_ok());
 }
+
+#[test]
+fn reopen_window_label_clears_closed_tombstone_for_rebuilt_window() {
+    let mut reg = BrowserRegistry::default();
+    reg.mark_window_closed("main");
+    reg.mark_window_closed("doc-1");
+    assert_eq!(
+        reg.create("t1", "main"),
+        Err(BrowserError::WindowClosed("main".into()))
+    );
+
+    reg.reopen_window_label("main");
+    assert!(!reg.window_closed("main"));
+    assert!(reg.create("t1", "main").is_ok());
+    assert!(reg.window_closed("doc-1"));
+}

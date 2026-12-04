@@ -13,7 +13,8 @@
 //! | `file_open_state` | Finder/CLI open decisions, pending queue, workspace grouping |
 //! | `file_open_store` | That state as per-app managed state, behind one lock |
 //! | `finder_open_delivery` | Hot-open focus, targeted emit, and retry fallback |
-//! | `document_windows` | Document/main window construction, URLs, labels, dock-reopen pick |
+//! | `document_windows` | Document window construction, URLs, labels, dock-reopen pick |
+//! | `main_window` | The fixed `main` label's rebuild: teardown/queue/journal ordering around the build |
 //! | `path_validation` | Security gates for frontend-supplied paths / workspace roots |
 //! | `window_url` | The query string a document window opens on (the URL contract with the frontend router) |
 //! | `commands` | `open_*_in_new_window`, `close_window` (quitting is `crate::quit`) |
@@ -64,6 +65,7 @@ mod document_windows;
 mod file_open_state;
 mod file_open_store;
 mod finder_open_delivery;
+mod main_window;
 mod native_theme;
 pub(crate) mod navigation_guard;
 mod path_validation;
