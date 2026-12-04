@@ -25,6 +25,7 @@ use super::ai_guards::{
 use crate::browser::ai_policy::{validate_ai_navigation_url, AiSessionMode};
 use crate::browser::registry::{AiReservation, AiTabRequest, AutomationMode, TabStatus};
 use crate::browser::surface::{self, BrowserSurface};
+use crate::browser::window_instance::observe_invoking_window;
 use crate::command_error::CommandError;
 use tauri::{AppHandle, State};
 
@@ -157,9 +158,12 @@ pub async fn browser_ai_create(
             .map_err(|reason| invalid_profile_name(name, &reason))?;
     }
     // The window is the INVOKING one, taken from Tauri — never a caller's claim.
-    let window_label = webview.label().to_string();
+    // The observed generation is re-checked by the registry under its guard, so
+    // a replaced instance cannot reserve a tab either.
+    let (window_label, window_instance) = observe_invoking_window(&state, &webview)?;
     let request = AiTabRequest {
         window_label: &window_label,
+        window_instance,
         mode,
         url: &url,
         profile: profile.as_deref(),

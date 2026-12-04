@@ -27,6 +27,11 @@
 //! that condition holds, so the old state dies with the old window even though
 //! the late `Destroyed` will (rightly) leave the replacement's state alone.
 //!
+//! The label stays tombstoned until that replacement has actually been built.
+//! While the build runs there is no window instance under the label, so a late
+//! `browser_create` from the old instance must be refused rather than admitted
+//! under the reused name (#1784).
+//!
 //! Every tab's state goes under ONE registry guard, the
 //! same way `BrowserSurface::forget_tab` does it for one tab. Removing the entries and
 //! then clearing each tab's one-shots, attachment and crash tracker with the guard
@@ -69,11 +74,11 @@ pub fn forget_window(state: &BrowserSurface, window_label: &str) -> Result<Vec<S
     Ok(tabs)
 }
 
-/// Clear the closed-window tombstone in `BrowserRegistry` when a window
-/// (specifically `"main"`) is rebuilt under the same label. Called BEFORE the
-/// replacement window is built: the label has no window while it is built, so
-/// no concurrent command can observe a live replacement still tombstoned and
-/// no tab can arrive from the destroyed window's already-dead webview. Safe to
+/// Clear the closed-window tombstone in `BrowserRegistry` once a window
+/// (specifically `"main"`) has been rebuilt under the same label. Called AFTER
+/// the replacement is built, on the same main-thread task: its page cannot run
+/// until that task returns, so no legitimate open observes the label closed,
+/// while an open from the old instance is refused for the whole build. Safe to
 /// call when the browser feature has not been initialized in this process.
 pub fn reopen_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>, window_label: &str) {
     let Some(state) = app.try_state::<BrowserSurface>() else {
@@ -81,23 +86,6 @@ pub fn reopen_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>, window_label:
     };
     if let Some(mut reg) = lock_or_refuse(&state.registry, "the browser registry (window reopen)") {
         reg.reopen_window_label(window_label);
-    };
-}
-
-/// Restore the closed-window tombstone after a rebuild under the same label
-/// FAILED. The rebuild clears it before building (see `reopen_window`), so a
-/// failure has to put the closed state back — otherwise a later
-/// `browser open` is admitted for a window that does not exist. Safe to call
-/// when the browser feature has not been initialized in this process.
-pub fn mark_window_closed<R: tauri::Runtime>(app: &tauri::AppHandle<R>, window_label: &str) {
-    let Some(state) = app.try_state::<BrowserSurface>() else {
-        return;
-    };
-    if let Some(mut reg) = lock_or_refuse(
-        &state.registry,
-        "the browser registry (window rebuild failed)",
-    ) {
-        reg.mark_window_closed(window_label);
     };
 }
 

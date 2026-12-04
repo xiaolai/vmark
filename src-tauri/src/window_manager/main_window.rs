@@ -70,16 +70,27 @@ where
         // state has to be torn down HERE. No window holds the label (the
         // builder only runs after `ensure_window` found none), so
         // `destroy_window` takes the full teardown path; it forgets the old
-        // tabs/grants and marks the label closed, which `reopen_window` then
-        // clears for the replacement.
+        // tabs/grants and tombstones the label.
         crate::browser::teardown::destroy_window(app, label);
-        crate::browser::teardown::reopen_window(app, label);
+        // The label stays tombstoned for the whole build. Reusing `"main"`
+        // means the label exists while no window instance does, and a late
+        // `browser_create` from the dying instance must not be admitted into
+        // the replacement's lifetime. The label is reopened only once the
+        // build has produced the replacement (below); its page cannot run
+        // until this main-thread closure returns, so no legitimate open is
+        // refused.
         let built = build(app, label, url);
         if built.is_err() {
             // Nothing is booting after all; do not leave opens waiting for it.
             store.lock().owner = QueueOwner::Settled;
-            crate::browser::teardown::mark_window_closed(app, label);
+            // The label was never reopened. Drain anything that raced the
+            // teardown anyway, so a failed rebuild leaves no browser entry
+            // behind: with no window under the label this is the full path.
+            crate::browser::teardown::destroy_window(app, label);
         } else {
+            // The replacement exists, so admit tabs under a new window-instance
+            // generation (the teardown advanced it).
+            crate::browser::teardown::reopen_window(app, label);
             // An old main's release tombstoned the label in the journal.
             // Reopened after the build, on this main-thread task, so a
             // release that ran before or during the build is undone before
@@ -90,3 +101,7 @@ where
         built
     })
 }
+
+#[cfg(test)]
+#[path = "main_window.test.rs"]
+mod tests;

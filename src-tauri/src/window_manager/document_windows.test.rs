@@ -575,9 +575,9 @@ mod main_window {
         let failed = rebuild_main_window(app.handle(), "/".to_string(), |app, label, _url| {
             assert_eq!(label, MAIN_LABEL);
             assert!(
-                !label_closed(app, MAIN_LABEL),
-                "the tombstone is cleared before the build, so a published window \
-                 cannot reject browser opens"
+                label_closed(app, MAIN_LABEL),
+                "the label stays closed for the whole rebuild: no window holds it, \
+                 so a late open from the dying instance must be refused"
             );
             Err(tauri::Error::FailedToReceiveMessage)
         });

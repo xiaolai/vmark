@@ -719,3 +719,77 @@ fn reopen_window_label_clears_closed_tombstone_for_rebuilt_window() {
     assert!(reg.create("t1", "main").is_ok());
     assert!(reg.window_closed("doc-1"));
 }
+
+// #1784 — a tab is bound to the window INSTANCE it was admitted under, not just
+// the reused label. The generation advances when the instance is torn down, so
+// the replacement's tabs can never be confused with the dead instance's.
+
+#[test]
+fn a_tab_is_stamped_with_the_window_instance_generation_it_was_admitted_under() {
+    let mut reg = BrowserRegistry::default();
+    assert_eq!(reg.window_instance("main"), 0, "no instance has ended yet");
+    reg.create("old", "main").unwrap();
+    assert_eq!(reg.tab_window_instance("old"), Some(0));
+
+    reg.mark_window_closed("main");
+    let replacement = reg.window_instance("main");
+    assert!(
+        replacement > 0,
+        "the teardown ends the instance and advances the generation"
+    );
+    reg.reopen_window_label("main");
+    reg.create("new", "main").unwrap();
+    assert_eq!(reg.tab_window_instance("new"), Some(replacement));
+    assert_ne!(
+        reg.tab_window_instance("old"),
+        reg.tab_window_instance("new"),
+        "a surviving old-instance tab is distinguishable from the replacement's"
+    );
+    // Other labels are independent: closing main must not re-stamp doc-1.
+    reg.create("doc", "doc-1").unwrap();
+    assert_eq!(reg.tab_window_instance("doc"), Some(0));
+}
+
+#[test]
+fn reopening_a_label_drops_any_entry_from_the_previous_instance() {
+    // `forget_window` is the primary drain and normally leaves nothing behind,
+    // but a registration that beat the tombstone must not leak into the
+    // replacement's lifetime either. Reopening is the instance boundary.
+    let mut reg = BrowserRegistry::default();
+    reg.create("old", "main").unwrap();
+    reg.mark_window_closed("main");
+    reg.reopen_window_label("main");
+    assert!(
+        !reg.contains("old"),
+        "a tab from the previous window instance did not survive the reopen"
+    );
+    // A tab under another label is untouched.
+    reg.create("other", "doc-1").unwrap();
+    reg.mark_window_closed("main");
+    reg.reopen_window_label("main");
+    assert!(reg.contains("other"));
+}
+
+#[test]
+fn a_registration_observed_before_a_teardown_is_refused_after_the_reopen() {
+    // The command samples the generation, probes the invoking handle, then
+    // registers. A teardown in between must not let that open bind to the
+    // replacement: the generation it observed is no longer current, even though
+    // the label itself is open again.
+    let mut reg = BrowserRegistry::default();
+    let observed = reg.window_instance("main");
+    reg.mark_window_closed("main");
+    reg.reopen_window_label("main");
+    let current = reg.window_instance("main");
+    assert_ne!(observed, current);
+
+    assert_eq!(
+        reg.create_with_mode_at("late", "main", observed, AutomationMode::Human),
+        Err(BrowserError::WindowClosed("main".into())),
+        "the instance the caller observed is gone even though the label is open"
+    );
+    assert!(reg
+        .create_with_mode_at("new", "main", current, AutomationMode::Human)
+        .is_ok());
+    assert!(!reg.contains("late"));
+}
