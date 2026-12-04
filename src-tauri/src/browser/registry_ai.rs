@@ -9,6 +9,10 @@
 //! and a tab that had since navigated to Y answered a create for X with Y's
 //! ticket.
 //!
+//! The request also carries the window-instance generation the command
+//! observed; `reserve_ai_tab` re-checks it under the guard, so a request from a
+//! replaced instance cannot reserve a tab under the reused label.
+//!
 //! The entry now records the request that reserved it, and `reserve_ai_tab`
 //! honours a later create ONLY as that same request: an identical one resumes
 //! (no ticket yet) or is idempotent (its ticket is handed back, and only while
@@ -31,6 +35,11 @@ pub(super) struct AiCreation {
 pub struct AiTabRequest<'a> {
     /// The INVOKING window, taken from Tauri — never a caller's claim.
     pub window_label: &'a str,
+    /// The window-instance generation the caller OBSERVED before invoking. The
+    /// registry re-checks it under the guard, so a teardown between observation
+    /// and reservation refuses the request rather than binding it to the
+    /// replacement that now owns the reused label.
+    pub window_instance: u64,
     pub mode: AutomationMode,
     /// The validated destination.
     pub url: &'a str,
@@ -89,25 +98,30 @@ pub enum AiReservationRefusal {
     Terminal,
     /// The tab exists, but this is not the request that reserved it.
     Mismatch(AiRequestMismatch),
-    /// The window is being torn down: no reservation may land under it (the
-    /// dying window's own frontend re-creating a view after the native teardown —
-    /// journey 37).
+    /// The window is being torn down, or the request was observed under a
+    /// window instance that has since been replaced: no reservation may land
+    /// under it (the dying window's own frontend re-creating a view after the
+    /// native teardown — journey 37).
     WindowClosed,
 }
 
 impl BrowserRegistry {
     /// Reserve `tab_id` for `request`, or recognise `request` as the one that
-    /// already reserved it. One guard, one decision — see the module doc.
+    /// already reserved it. One guard, one decision — see the module doc. The
+    /// request carries the window-instance generation it observed, so a
+    /// teardown in between refuses it as `WindowClosed`.
     pub fn reserve_ai_tab(
         &mut self,
         tab_id: &str,
         request: &AiTabRequest<'_>,
     ) -> Result<AiReservation, AiReservationRefusal> {
-        if self.window_closed(request.window_label) {
+        if self.window_closed(request.window_label)
+            || self.window_instance(request.window_label) != request.window_instance
+        {
             return Err(AiReservationRefusal::WindowClosed);
         }
         let Some(entry) = self.tabs.get(tab_id) else {
-            let mut entry = Entry::new(request.window_label, request.mode);
+            let mut entry = Entry::new(request.window_label, request.window_instance, request.mode);
             entry.policy_epoch = request.policy_epoch;
             entry.ai_request = Some(AiCreation {
                 url: request.url.to_string(),

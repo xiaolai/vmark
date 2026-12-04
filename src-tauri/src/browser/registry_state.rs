@@ -18,6 +18,52 @@ pub struct TabStatus {
 }
 
 impl BrowserRegistry {
+    /// Test fixture: register a human tab stamped with the CURRENT instance
+    /// generation. Production callers observe a generation first and pass it to
+    /// `create_with_mode_at`.
+    #[cfg(test)]
+    pub fn create(&mut self, tab_id: &str, window_label: &str) -> Result<(), BrowserError> {
+        self.create_with_mode(tab_id, window_label, AutomationMode::Human)
+    }
+
+    /// Test fixture: register a tab with explicit provenance at the CURRENT
+    /// instance generation (`create` covers the human case).
+    #[cfg(test)]
+    pub fn create_with_mode(
+        &mut self,
+        tab_id: &str,
+        window_label: &str,
+        automation_mode: AutomationMode,
+    ) -> Result<(), BrowserError> {
+        let current = self.window_instance(window_label);
+        self.create_with_mode_at(tab_id, window_label, current, automation_mode)
+    }
+
+    /// Register a tab only while `window_label` is still the window instance the
+    /// caller OBSERVED. The command layer samples the generation before probing
+    /// the invoking handle and passes it here, so a teardown in between refuses
+    /// the registration instead of silently binding it to the replacement.
+    pub fn create_with_mode_at(
+        &mut self,
+        tab_id: &str,
+        window_label: &str,
+        window_instance: u64,
+        automation_mode: AutomationMode,
+    ) -> Result<(), BrowserError> {
+        if self.window_closed(window_label) || self.window_instance(window_label) != window_instance
+        {
+            return Err(BrowserError::WindowClosed(window_label.to_string()));
+        }
+        if self.tabs.contains_key(tab_id) {
+            return Err(BrowserError::DuplicateTab(tab_id.to_string()));
+        }
+        self.tabs.insert(
+            tab_id.to_string(),
+            Entry::new(window_label, window_instance, automation_mode),
+        );
+        Ok(())
+    }
+
     pub fn tab_status(&self, tab_id: &str) -> Option<TabStatus> {
         self.tabs.get(tab_id).map(|e| TabStatus {
             automation_mode: e.automation_mode,
@@ -187,17 +233,56 @@ impl BrowserRegistry {
     }
 
     /// Record that `window_label`'s teardown has begun. From this point every
-    /// registration under the label — human `create`, AI `reserve_ai_tab` — is
-    /// refused as `WindowClosed`, so a frontend still running in the dying window
-    /// cannot re-create a view the native teardown has already destroyed.
+    /// registration under the label — human `create_with_mode_at`, AI
+    /// `reserve_ai_tab` — is refused as `WindowClosed`, so a frontend still
+    /// running in the dying window cannot re-create a view the native teardown
+    /// has already destroyed.
+    ///
+    /// The label's window-instance generation advances here: this is the
+    /// boundary between the instance that is dying and any replacement, so every
+    /// entry admitted after the label reopens carries a newer generation than
+    /// anything the dead instance registered. Saturating on overflow is
+    /// deliberate — the counter is only ever compared for "newer", and a
+    /// process would need u64::MAX window closes to reach it.
     pub fn mark_window_closed(&mut self, window_label: &str) {
         self.closed_windows.insert(window_label.to_string());
+        let next = self
+            .window_instances
+            .entry(window_label.to_string())
+            .or_insert(0);
+        *next = next.saturating_add(1);
     }
 
     /// Clear the closed-window tombstone when `window_label` (e.g. `"main"`)
     /// is rebuilt under the same label.
+    ///
+    /// Also drops any entry still stamped with a previous window-instance
+    /// generation: `forget_window` normally drains those, but a registration
+    /// that raced the teardown must not survive into the replacement either.
+    /// Their native views are already gone, so only the registry rows move.
     pub fn reopen_window_label(&mut self, window_label: &str) {
         self.closed_windows.remove(window_label);
+        let current = self.window_instance(window_label);
+        self.tabs.retain(|_, entry| {
+            entry.window_label != window_label || entry.window_instance == current
+        });
+    }
+
+    /// The window-instance generation currently in force for `window_label`.
+    /// 0 until the label's first instance is torn down.
+    pub fn window_instance(&self, window_label: &str) -> u64 {
+        self.window_instances
+            .get(window_label)
+            .copied()
+            .unwrap_or(0)
+    }
+
+    /// The window-instance generation `tab_id` was admitted under, if the tab
+    /// is still registered. Observation seam for the binding tests; production
+    /// reads the entry through the typed queries above.
+    #[cfg(test)]
+    pub fn tab_window_instance(&self, tab_id: &str) -> Option<u64> {
+        self.tabs.get(tab_id).map(|entry| entry.window_instance)
     }
 
     pub fn window_closed(&self, window_label: &str) -> bool {

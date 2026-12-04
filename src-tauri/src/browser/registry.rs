@@ -50,9 +50,14 @@
 //! cleared, so the driver is granted nothing on a page that never loaded.
 //!
 //! A window that is being torn down is remembered in `closed_windows`:
-//! `create_with_mode` and `reserve_ai_tab` refuse a tab under
+//! `create_with_mode_at` and `reserve_ai_tab` refuse a tab under
 //! that label with `BrowserError::WindowClosed`, so a view registered around a
 //! teardown cannot outlive its window.
+//!
+//! A closed tombstone is not enough for a reused label (`"main"`): every entry
+//! also records the label's monotonic **window-instance generation**.
+//! `mark_window_closed` advances it and `reopen_window_label` drops entries
+//! still stamped with the previous one, so the replacement's tabs stay distinct.
 
 use std::collections::HashMap;
 
@@ -167,6 +172,9 @@ struct Entry {
     /// Read by `window_of`/`tabs_in_window`: event routing, per-window grants,
     /// dialog ownership, and window teardown.
     window_label: String,
+    /// The window-instance generation this tab was admitted under (see the
+    /// module docs: a reused label can host several instances over its life).
+    window_instance: u64,
     generation: u64,
     state: Lifecycle,
     /// The **committed** top-level URL (R7a) — the only origin the driver may act
@@ -193,10 +201,12 @@ struct Entry {
 }
 
 impl Entry {
-    /// A fresh entry: `Creating`, generation 0, nothing committed, nothing bound.
-    fn new(window_label: &str, automation_mode: AutomationMode) -> Self {
+    /// A fresh entry: `Creating`, navigation generation 0, nothing committed,
+    /// bound to the window instance it was admitted under.
+    fn new(window_label: &str, window_instance: u64, automation_mode: AutomationMode) -> Self {
         Entry {
             window_label: window_label.to_string(),
+            window_instance,
             generation: 0,
             state: Lifecycle::Creating,
             // Not the target URL: nothing is committed until the nav delegate
@@ -223,6 +233,9 @@ pub struct BrowserRegistry {
     /// window. Checked under this guard by every registration path, which is what
     /// makes teardown authoritative.
     closed_windows: std::collections::HashSet<String>,
+    /// Monotonic window-instance generation per label; absent means 0.
+    /// `mark_window_closed` advances it, and entries record the current value.
+    window_instances: HashMap<String, u64>,
 }
 
 #[path = "registry_navigation.rs"]
@@ -243,33 +256,6 @@ pub use ai::{AiRequestMismatch, AiReservation, AiReservationRefusal, AiTabReques
 pub mod same_document;
 
 impl BrowserRegistry {
-    /// Register a new browser tab in `Creating` state at generation 0.
-    pub fn create(&mut self, tab_id: &str, window_label: &str) -> Result<(), BrowserError> {
-        self.create_with_mode(tab_id, window_label, AutomationMode::Human)
-    }
-
-    /// Register a tab with explicit provenance. Human callers use `create`; the
-    /// AI command family reserves through `reserve_ai_tab`, which also records the
-    /// request the tab is bound to.
-    pub fn create_with_mode(
-        &mut self,
-        tab_id: &str,
-        window_label: &str,
-        automation_mode: AutomationMode,
-    ) -> Result<(), BrowserError> {
-        if self.window_closed(window_label) {
-            return Err(BrowserError::WindowClosed(window_label.to_string()));
-        }
-        if self.tabs.contains_key(tab_id) {
-            return Err(BrowserError::DuplicateTab(tab_id.to_string()));
-        }
-        self.tabs.insert(
-            tab_id.to_string(),
-            Entry::new(window_label, automation_mode),
-        );
-        Ok(())
-    }
-
     pub fn automation_mode(&self, tab_id: &str) -> Option<AutomationMode> {
         self.tabs.get(tab_id).map(|entry| entry.automation_mode)
     }

@@ -36,6 +36,7 @@ fn kind(err: &CommandError) -> String {
 fn request<'a>(window: &'a str, url: &'a str) -> AiTabRequest<'a> {
     AiTabRequest {
         window_label: window,
+        window_instance: 0,
         mode: AutomationMode::AiSandbox,
         url,
         profile: None,

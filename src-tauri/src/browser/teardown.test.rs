@@ -224,6 +224,7 @@ fn after_forget_window_nothing_can_be_registered_under_that_label_again() {
             "t3",
             &crate::browser::registry::AiTabRequest {
                 window_label: "doc-1",
+                window_instance: 0,
                 mode: crate::browser::registry::AutomationMode::AiSandbox,
                 url: "https://a.example/",
                 profile: None,

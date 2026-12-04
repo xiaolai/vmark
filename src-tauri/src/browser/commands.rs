@@ -15,6 +15,7 @@ use crate::browser::ai_guards::{lock_failure, require_browser_enabled, surface_f
 use crate::browser::eval_outcome::eval_error;
 use crate::browser::registry::{validate_navigation_url, AutomationMode, Lifecycle};
 use crate::browser::surface::{self, BrowserSurface};
+use crate::browser::window_instance::observe_invoking_window;
 use crate::command_error::CommandError;
 use tauri::{AppHandle, State};
 
@@ -50,12 +51,13 @@ pub async fn browser_create(
     // The window is the INVOKING one, taken from Tauri — not a caller-supplied
     // label. The old signature trusted a `window_label` argument, and the native
     // layer ignored it anyway and attached to `keyWindow()`, so a browser tab
-    // could land in the wrong window. Deriving it here fixes both.
-    let window_label = webview.label().to_string();
+    // could land in the wrong window. It also proves the instance is still live.
+    let (window_label, window_instance) = observe_invoking_window(&state, &webview)?;
     let url = validate_navigation_url(&url).map_err(CommandError::from)?;
     {
         let mut reg = state.registry.lock().map_err(lock_failure)?;
-        reg.create(&tab_id, &window_label)?;
+        let mode = AutomationMode::Human;
+        reg.create_with_mode_at(&tab_id, &window_label, window_instance, mode)?;
         reg.begin_navigation(&tab_id, &url)?;
     }
     if let Err(e) = surface::create(&app, tab_id.clone(), window_label, url) {

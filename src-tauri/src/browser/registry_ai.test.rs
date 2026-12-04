@@ -11,6 +11,7 @@ use crate::browser::registry::{AutomationMode, BrowserRegistry, Lifecycle};
 fn request<'a>(window: &'a str, url: &'a str) -> AiTabRequest<'a> {
     AiTabRequest {
         window_label: window,
+        window_instance: 0,
         mode: AutomationMode::AiSandbox,
         url,
         profile: None,
@@ -240,6 +241,29 @@ fn a_reservation_under_a_closing_window_is_refused_before_anything_is_recorded()
     assert!(reg.tab_status("t").is_none());
     assert_eq!(
         reg.reserve_ai_tab("t", &request("main", "https://a.example/")),
+        Ok(AiReservation::Reserved)
+    );
+}
+
+#[test]
+fn a_reservation_observed_before_a_teardown_is_refused_after_the_reopen() {
+    // Same rule as `create_with_mode_at`: the AI request carries the generation
+    // it observed, and the registry re-checks it under the guard. The label is
+    // open again, but the instance that issued this request is gone.
+    let mut reg = BrowserRegistry::default();
+    reg.mark_window_closed("main");
+    reg.reopen_window_label("main");
+    assert_eq!(
+        reg.reserve_ai_tab("t", &request("main", "https://a.example/")),
+        Err(AiReservationRefusal::WindowClosed),
+        "the helper request observed generation 0, which the teardown ended"
+    );
+    assert!(reg.tab_status("t").is_none());
+
+    let mut current = request("main", "https://a.example/");
+    current.window_instance = reg.window_instance("main");
+    assert_eq!(
+        reg.reserve_ai_tab("t", &current),
         Ok(AiReservation::Reserved)
     );
 }
