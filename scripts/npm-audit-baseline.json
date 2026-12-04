@@ -4,7 +4,7 @@
     "Two-way: an unlisted moderate+ advisory fails, and an entry whose advisory is",
     "gone fails so an acceptance cannot outlive its risk. Every entry needs a",
     "reason, and the reason must be why the code is UNREACHABLE in the shipped",
-    "desktop app or why no fix exists — never that upgrading is inconvenient.",
+    "desktop app or why no fix exists \u2014 never that upgrading is inconvenient.",
     "Added by audit 20260906 (C3), which found the gate disabled at",
     "continue-on-error for a pnpm-410 problem that no longer reproduces."
   ],
@@ -115,7 +115,7 @@
     },
     "GHSA-mpg7-vg3p-wc3m": {
       "module": "tar",
-      "reason": "node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery (path overwrite → npm postinstall RCE on Windows). Affected <8.0.0 against the locked tar@7.5.23; the only instance is server/mcp>@yao-pkg/pkg>tar (audit path server__mcp>@yao-pkg/pkg>tar), the build-time tool that compiles the MCP sidecar. @yao-pkg/pkg's latest release 6.26.1 declares tar ^7.5.7. Every listed fix is on the 8.x line, outside pkg's ^7.5.7 dependency range. Upstream patched range: >=8.0.0. Advisory: https://github.com/advisories/GHSA-mpg7-vg3p-wc3m. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar is in the desktop bundle."
+      "reason": "node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery (path overwrite \u2192 npm postinstall RCE on Windows). Affected <8.0.0 against the locked tar@7.5.23; the only instance is server/mcp>@yao-pkg/pkg>tar (audit path server__mcp>@yao-pkg/pkg>tar), the build-time tool that compiles the MCP sidecar. @yao-pkg/pkg's latest release 6.26.1 declares tar ^7.5.7. Every listed fix is on the 8.x line, outside pkg's ^7.5.7 dependency range. Upstream patched range: >=8.0.0. Advisory: https://github.com/advisories/GHSA-mpg7-vg3p-wc3m. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar is in the desktop bundle."
     },
     "GHSA-ffhw-4r4q-5cwv": {
       "module": "tar",
@@ -135,11 +135,15 @@
     },
     "GHSA-xm6h-2993-3ch9": {
       "module": "tar",
-      "reason": "node-tar PathReservations.getDirs() quadratic memory amplification via unbounded symlink linkpath depth — uncatchable OOM process kill. Affected <8.0.0 against the locked tar@7.5.23; the only instance is server/mcp>@yao-pkg/pkg>tar (audit path server__mcp>@yao-pkg/pkg>tar), the build-time tool that compiles the MCP sidecar. @yao-pkg/pkg's latest release 6.26.1 declares tar ^7.5.7. Every listed fix is on the 8.x line, outside pkg's ^7.5.7 dependency range. Upstream patched range: >=8.0.0. Advisory: https://github.com/advisories/GHSA-xm6h-2993-3ch9. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar is in the desktop bundle."
+      "reason": "node-tar PathReservations.getDirs() quadratic memory amplification via unbounded symlink linkpath depth \u2014 uncatchable OOM process kill. Affected <8.0.0 against the locked tar@7.5.23; the only instance is server/mcp>@yao-pkg/pkg>tar (audit path server__mcp>@yao-pkg/pkg>tar), the build-time tool that compiles the MCP sidecar. @yao-pkg/pkg's latest release 6.26.1 declares tar ^7.5.7. Every listed fix is on the 8.x line, outside pkg's ^7.5.7 dependency range. Upstream patched range: >=8.0.0. Advisory: https://github.com/advisories/GHSA-xm6h-2993-3ch9. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar is in the desktop bundle."
     },
     "GHSA-9hmx-4f52-v64x": {
       "module": "tar",
       "reason": "node-tar: Decompression within the ratio limit is buffered in memory without backpressure, and zero-size entries queue without bound. Affected <8.0.0 against the locked tar@7.5.23; the only instance is server/mcp>@yao-pkg/pkg>tar (audit path server__mcp>@yao-pkg/pkg>tar), the build-time tool that compiles the MCP sidecar. @yao-pkg/pkg's latest release 6.26.1 declares tar ^7.5.7. Every listed fix is on the 8.x line, outside pkg's ^7.5.7 dependency range. Upstream patched range: >=8.0.0. Advisory: https://github.com/advisories/GHSA-9hmx-4f52-v64x. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar is in the desktop bundle."
+    },
+    "GHSA-m6qr-m48x-3xhh": {
+      "module": "cross-spawn",
+      "reason": "cross-spawn: Argument injection on Windows via backslashes before a double quote. Affected >=7.0.0 <7.1.0 against locked cross-spawn@7.0.6. Instances are devDependencies (eslint, execa, foreground-child, @hypothesi/tauri-mcp-server) plus @modelcontextprotocol/sdk (server/mcp runs StdioServerTransport in production; StdioClientTransport is only used in integration test server/mcp/__tests__/integration/sdkBoundary.test.ts, so cross-spawn is not invoked at runtime). Upstream fix cross-spawn@7.1.0 was published 2026-11-28T18:48:48Z and is inside the repo's 7-day minimumReleaseAge cooldown until 2026-12-05T18:48Z; re-check after cooldown. Advisory: https://github.com/advisories/GHSA-m6qr-m48x-3xhh."
     }
   }
 }
