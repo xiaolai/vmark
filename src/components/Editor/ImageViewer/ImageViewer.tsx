@@ -11,15 +11,19 @@
  *   - Rendered inside the editor tree (`TiptapEditor`), not `document.body`:
  *     project rule for editor chrome. `position: fixed` still fills the window.
  *   - Fit never upscales; opening defaults to Fit once natural dimensions are
- *     known, so a screenshot is immediately readable as a whole.
+ *     known, so a screenshot is immediately readable as a whole. Fit may fall
+ *     below the wheel floor so an enormous image is not clipped.
  *   - The dialog is keyed by the store's `openId`, so a rapid reopen remounts
  *     it and starts at Fit instead of inheriting the previous pan. Resetting
  *     through a key keeps state out of an effect.
- *   - Focus moves to the close button and returns to the triggering image. The
- *     node views make their `<img>` programmatically focusable (`tabIndex -1`)
- *     without adding it to the Tab order.
+ *   - Focus moves to the close button, Tab/Shift+Tab wrap inside this
+ *     `aria-modal` dialog, and focus returns to the triggering image on close.
+ *     The node views make their `<img>` programmatically focusable
+ *     (`tabIndex -1`) without adding it to the Tab order.
  *   - The wheel listener is native and non-passive: React's delegated wheel is
  *     passive in this app, and `preventDefault` must stop the page scrolling.
+ *     Wheel zoom keeps the pointer anchor only while it leaves the image on
+ *     screen; the pan bounds re-centre a fitting image otherwise.
  *   - Reduced motion is CSS-only; the global collapse in index.css owns it.
  *   - An image that fails to load keeps the dialog open with an alert and a
  *     working close path — never a throw.
@@ -37,7 +41,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useImageViewerStore } from "@/stores/imageViewerStore";
-import { isImeKeyEvent } from "@/utils/imeGuard";
 import {
   fitScale,
   panBy,
@@ -48,6 +51,7 @@ import {
   type ZoomState,
 } from "@/utils/imageZoom";
 import { ImageViewerToolbar } from "./ImageViewerToolbar";
+import { useImageViewerDialogFocus } from "./useImageViewerDialogFocus";
 import "./ImageViewer.css";
 
 const EMPTY_SIZE: Size = { width: 0, height: 0 };
@@ -112,6 +116,7 @@ function ImageViewerDialog({
   const [preset, setPreset] = useState<ZoomPreset | null>("fit");
   const [errored, setErrored] = useState(false);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -134,30 +139,7 @@ function ImageViewerDialog({
     setPreset("fit");
   }, []);
 
-  // Focus management + Escape.
-  useEffect(() => {
-    const previous =
-      trigger ??
-      (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-    const raf = requestAnimationFrame(() => closeRef.current?.focus());
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isImeKeyEvent(event)) {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("keydown", onKeyDown);
-      // A detached node cannot take focus and would throw in some engines.
-      if (previous?.isConnected && typeof previous.focus === "function") {
-        previous.focus();
-      }
-    };
-  }, [trigger, onClose]);
+  useImageViewerDialogFocus(trigger, dialogRef, closeRef, onClose);
 
   // Non-passive wheel: preventDefault must stop the document from scrolling.
   useEffect(() => {
@@ -177,6 +159,8 @@ function ImageViewerDialog({
           event.deltaY,
           { x: event.clientX, y: event.clientY },
           centre,
+          natural ?? EMPTY_SIZE,
+          { width: rect.width, height: rect.height },
         ),
       );
       setPreset(null);
@@ -184,7 +168,7 @@ function ImageViewerDialog({
 
     stage.addEventListener("wheel", onWheel, { passive: false });
     return () => stage.removeEventListener("wheel", onWheel);
-  }, []);
+  }, [natural]);
 
   // A cached image can be complete before React attaches onLoad.
   useEffect(() => {
@@ -255,6 +239,7 @@ function ImageViewerDialog({
   return (
     <div className="vm-overlay vm-overlay--center image-viewer-backdrop" onClick={onClose}>
       <div
+        ref={dialogRef}
         className="vm-overlay__panel image-viewer-panel"
         role="dialog"
         aria-modal="true"

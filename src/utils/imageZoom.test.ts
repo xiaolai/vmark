@@ -22,6 +22,7 @@ import {
   presetScale,
   wheelZoom,
   zoomAtPoint,
+  type Size,
   type ZoomState,
 } from "./imageZoom";
 
@@ -66,13 +67,30 @@ describe("fitScale", () => {
     ["zero viewport width", SIZE(100, 100), SIZE(0, 500)],
     ["zero viewport height", SIZE(100, 100), SIZE(500, 0)],
     ["both empty", SIZE(0, 0), SIZE(0, 0)],
+    ["an infinite natural width", SIZE(Number.POSITIVE_INFINITY, 100), SIZE(500, 500)],
   ])("returns 1 when %s is unmeasurable", (_label, natural, viewport) => {
     expect(fitScale(natural, viewport)).toBe(1);
   });
 
-  it("keeps a million-pixel image inside the stage floor", () => {
-    // Wide enough to fall below MIN_SCALE before clamping; the clamp wins.
-    expect(fitScale(SIZE(1_000_000, 1_000_000), SIZE(1000, 1000))).toBe(MIN_SCALE);
+  it("lets Fit fall below the wheel-zoom floor", () => {
+    // 100,000 px into a 1000×800 stage needs 0.008 — below MIN_SCALE. The
+    // floor bounds user zoom, not Fit: clipping here would hide the image's
+    // bottom 200 px.
+    const scale = fitScale(SIZE(100_000, 100_000), SIZE(1000, 800));
+    expect(scale).toBeCloseTo(0.008);
+    expect(scale).toBeLessThan(MIN_SCALE);
+  });
+
+  it.each([
+    ["just below the floor on one axis", SIZE(120_000, 100)],
+    ["enormous in both axes", SIZE(100_000, 100_000)],
+  ])("fits %s within both stage dimensions", (_label, natural) => {
+    const viewport = SIZE(1000, 800);
+    const scale = fitScale(natural, viewport);
+    expect(Number.isFinite(scale)).toBe(true);
+    expect(scale).toBeGreaterThan(0);
+    expect(natural.width * scale).toBeLessThanOrEqual(viewport.width + 1e-9);
+    expect(natural.height * scale).toBeLessThanOrEqual(viewport.height + 1e-9);
   });
 });
 
@@ -91,6 +109,12 @@ describe("presetScale", () => {
   it("resolves Fit from the stage instead of the preset table", () => {
     expect(presetScale("fit", natural, viewport)).toBe(0.5);
     expect(presetScale("fit", SIZE(100, 100), viewport)).toBe(1);
+  });
+
+  it("resolves Fit below the wheel floor for an enormous image", () => {
+    expect(presetScale("fit", SIZE(100_000, 100_000), SIZE(1000, 800))).toBeCloseTo(
+      0.008,
+    );
   });
 });
 
@@ -169,35 +193,124 @@ describe("zoomAtPoint — pointer anchoring", () => {
 });
 
 describe("wheelZoom", () => {
-  const center = { x: 500, y: 500 };
+  const centre = { x: 500, y: 400 };
+  const viewport = SIZE(1000, 800);
+  const image = SIZE(2000, 2000);
 
   it("scrolling up zooms in", () => {
     const state: ZoomState = { scale: 1, offsetX: 0, offsetY: 0 };
-    expect(wheelZoom(state, -100, center, center).scale).toBeGreaterThan(1);
+    expect(wheelZoom(state, -100, centre, centre, image, viewport).scale).toBeGreaterThan(
+      1,
+    );
   });
 
   it("scrolling down zooms out", () => {
     const state: ZoomState = { scale: 1, offsetX: 0, offsetY: 0 };
-    expect(wheelZoom(state, 100, center, center).scale).toBeLessThan(1);
+    expect(wheelZoom(state, 100, centre, centre, image, viewport).scale).toBeLessThan(1);
   });
 
   it("a zero delta changes nothing", () => {
     const state: ZoomState = { scale: 1.25, offsetX: 3, offsetY: 4 };
-    expect(wheelZoom(state, 0, { x: 410, y: 420 }, center)).toEqual(state);
+    expect(wheelZoom(state, 0, { x: 410, y: 420 }, centre, image, viewport)).toEqual(
+      state,
+    );
   });
 
-  it("anchors the pointer like zoomAtPoint", () => {
+  it("anchors the pointer like zoomAtPoint when the anchor stays in bounds", () => {
     const state: ZoomState = { scale: 1, offsetX: 0, offsetY: 0 };
     const pointer = { x: 400, y: 400 };
-    const next = wheelZoom(state, -100, pointer, center);
-    const qx = (pointer.x - center.x) / state.scale;
-    expect(center.x + next.offsetX + qx * next.scale).toBeCloseTo(pointer.x);
+    const next = wheelZoom(state, -100, pointer, centre, image, viewport);
+    const qx = (pointer.x - centre.x) / state.scale;
+    const qy = (pointer.y - centre.y) / state.scale;
+    expect(centre.x + next.offsetX + qx * next.scale).toBeCloseTo(pointer.x);
+    expect(centre.y + next.offsetY + qy * next.scale).toBeCloseTo(pointer.y);
   });
 
   it("stops at the zoom bounds for large deltas", () => {
     const state: ZoomState = { scale: 1, offsetX: 0, offsetY: 0 };
-    expect(wheelZoom(state, -10_000, center, center).scale).toBe(MAX_SCALE);
-    expect(wheelZoom(state, 10_000, center, center).scale).toBe(MIN_SCALE);
+    expect(wheelZoom(state, -10_000, centre, centre, image, viewport).scale).toBe(MAX_SCALE);
+    expect(wheelZoom(state, 10_000, centre, centre, image, viewport).scale).toBe(MIN_SCALE);
+  });
+});
+
+describe("wheelZoom bounds", () => {
+  const centre = { x: 500, y: 400 };
+  const viewport = SIZE(1000, 800);
+
+  /** The rendered image rectangle in screen coordinates, origin top-left. */
+  const renderedRect = (state: ZoomState, natural: Size) => {
+    const width = natural.width * state.scale;
+    const height = natural.height * state.scale;
+    const left = centre.x + state.offsetX - width / 2;
+    const top = centre.y + state.offsetY - height / 2;
+    return { left, top, right: left + width, bottom: top + height };
+  };
+  const intersectsStage = (rect: ReturnType<typeof renderedRect>): boolean =>
+    rect.right > 0 &&
+    rect.left < viewport.width &&
+    rect.bottom > 0 &&
+    rect.top < viewport.height;
+
+  it.each([
+    ["far to the right", { x: 990, y: 400 }],
+    ["far below centre", { x: 500, y: 790 }],
+    ["far bottom-right", { x: 990, y: 790 }],
+  ])(
+    "keeps a small image visible when wheel-zooming at a pointer %s",
+    (_label, pointer) => {
+      const natural = SIZE(100, 100);
+      // The defect: 100 px at 1× zoomed to 4× with the pointer 490 px right
+      // shifted the centred image 1,470 px off screen.
+      const next = wheelZoom(
+        { scale: 1, offsetX: 0, offsetY: 0 },
+        -924,
+        pointer,
+        centre,
+        natural,
+        viewport,
+      );
+      expect(Number.isFinite(next.offsetX)).toBe(true);
+      expect(Number.isFinite(next.offsetY)).toBe(true);
+      expect(intersectsStage(renderedRect(next, natural))).toBe(true);
+      // At ~4× a 100 px image still fits, so the pan rule re-centres it.
+      expect(next.offsetX).toBe(0);
+      expect(next.offsetY).toBe(0);
+    },
+  );
+
+  it("keeps a stage-sized image visible when zooming out from a corner", () => {
+    const natural = SIZE(1000, 800);
+    const next = wheelZoom(
+      { scale: 2, offsetX: 0, offsetY: 0 },
+      100,
+      { x: 990, y: 790 },
+      centre,
+      natural,
+      viewport,
+    );
+    expect(Number.isFinite(next.offsetX)).toBe(true);
+    expect(Number.isFinite(next.offsetY)).toBe(true);
+    expect(intersectsStage(renderedRect(next, natural))).toBe(true);
+  });
+
+  it("pins the offset when the image or stage is unmeasurable", () => {
+    const state: ZoomState = { scale: 1, offsetX: 0, offsetY: 0 };
+    expect(
+      wheelZoom(state, -100, { x: 990, y: 790 }, centre, SIZE(0, 0), viewport),
+    ).toEqual({ scale: expect.any(Number), offsetX: 0, offsetY: 0 });
+    expect(
+      wheelZoom(state, -100, { x: 990, y: 790 }, centre, SIZE(100, 100), SIZE(0, 0)),
+    ).toEqual({ scale: expect.any(Number), offsetX: 0, offsetY: 0 });
+  });
+
+  it("snaps a sub-floor Fit to the wheel floor on the first user zoom", () => {
+    const natural = SIZE(100_000, 100_000);
+    const fit = fitScale(natural, viewport);
+    expect(fit).toBeLessThan(MIN_SCALE);
+    const next = wheelZoom({ scale: fit, offsetX: 0, offsetY: 0 }, -100, centre, centre, natural, viewport);
+    // Fit itself is unbounded below; an explicit wheel step is user zoom and
+    // takes the MIN_SCALE floor (documented in the module header).
+    expect(next.scale).toBe(MIN_SCALE);
   });
 });
 

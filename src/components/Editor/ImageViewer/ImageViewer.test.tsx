@@ -56,6 +56,46 @@ function scaleOf(img: HTMLImageElement): number {
   return match ? Number(match[1]) : Number.NaN;
 }
 
+function offsetsOf(img: HTMLImageElement): { x: number; y: number } {
+  // CSS serializes `translate(0px, 0px)` as `translate(0px)`, dropping a
+  // zero Y component; both spellings must parse.
+  const match = /translate\((-?[\d.]+)px(?:, (-?[\d.]+)px)?\)/.exec(img.style.transform);
+  if (!match) return { x: NaN, y: NaN };
+  return { x: Number(match[1]), y: match[2] === undefined ? 0 : Number(match[2]) };
+}
+
+/** The rendered image rectangle in the 1000×800 stage's coordinates. */
+function renderedRect(img: HTMLImageElement, stage = { width: 1000, height: 800 }) {
+  const scale = scaleOf(img);
+  const { x, y } = offsetsOf(img);
+  const width = Number.parseFloat(img.style.width) * scale;
+  const height = Number.parseFloat(img.style.height) * scale;
+  const left = stage.width / 2 + x - width / 2;
+  const top = stage.height / 2 + y - height / 2;
+  return { left, top, right: left + width, bottom: top + height, width, height };
+}
+
+function intersectsStage(
+  rect: ReturnType<typeof renderedRect>,
+  stage = { width: 1000, height: 800 },
+): boolean {
+  return (
+    rect.right > 0 &&
+    rect.left < stage.width &&
+    rect.bottom > 0 &&
+    rect.top < stage.height
+  );
+}
+
+/** An app control outside the dialog, standing in for the editor surface. */
+function mountUnderlyingControl(): HTMLButtonElement {
+  const control = document.createElement("button");
+  control.type = "button";
+  control.textContent = "underlying editor control";
+  document.body.appendChild(control);
+  return control;
+}
+
 describe("ImageViewer", () => {
   beforeEach(reset);
 
@@ -109,6 +149,52 @@ describe("ImageViewer", () => {
     });
     expect(trigger).toHaveFocus();
     trigger.remove();
+  });
+
+  it("traps Tab: from the last control it wraps to the first", async () => {
+    const user = userEvent.setup();
+    const underlying = mountUnderlyingControl();
+
+    render(<ImageViewer />);
+    openViewer();
+    const close = screen.getByRole("button", { name: "Close" });
+    const first = screen.getByRole("button", { name: "100%" });
+    await waitFor(() => expect(close).toHaveFocus());
+
+    await user.tab();
+
+    expect(first).toHaveFocus();
+    expect(underlying).not.toHaveFocus();
+    underlying.remove();
+  });
+
+  it("traps Shift+Tab: from the first control it wraps to the last", async () => {
+    const user = userEvent.setup();
+    const underlying = mountUnderlyingControl();
+
+    render(<ImageViewer />);
+    openViewer();
+    const close = screen.getByRole("button", { name: "Close" });
+    const first = screen.getByRole("button", { name: "100%" });
+    await waitFor(() => expect(close).toHaveFocus());
+
+    first.focus();
+    await user.tab({ shift: true });
+
+    expect(close).toHaveFocus();
+    expect(underlying).not.toHaveFocus();
+    underlying.remove();
+  });
+
+  it("leaves Tab alone during IME composition", () => {
+    render(<ImageViewer />);
+    openViewer();
+    const first = screen.getByRole("button", { name: "100%" });
+    first.focus();
+
+    fireEvent.keyDown(first, { key: "Tab", shiftKey: true, isComposing: true });
+
+    expect(first).toHaveFocus();
   });
 
   it("closes on Escape", async () => {
@@ -172,12 +258,18 @@ describe("ImageViewer", () => {
     expect(scaleOf(img)).toBe(1);
   });
 
-  it("fits a huge image into the stage without overflowing the scale floor", () => {
+  it("fits a huge image below the wheel floor instead of clipping it", () => {
     const { container } = render(<ImageViewer />);
     openViewer();
     setStageSize(container.querySelector(".image-viewer-stage") as HTMLElement, 1000, 800);
     const img = loadImage(100_000, 100_000);
-    expect(scaleOf(img)).toBe(0.01);
+
+    // 100,000 px into a 1000×800 stage needs 0.008; the old 1% floor
+    // rendered it 1000×1000 and clipped 200 px off the bottom.
+    expect(scaleOf(img)).toBeCloseTo(0.008);
+    const rect = renderedRect(img);
+    expect(rect.width).toBeLessThanOrEqual(1000);
+    expect(rect.height).toBeLessThanOrEqual(800);
   });
 
   it("wheel zoom is continuous and anchored at the pointer", () => {
@@ -196,6 +288,31 @@ describe("ImageViewer", () => {
     fireEvent.wheel(stage, { deltaY: 100, clientX: 500, clientY: 400 });
     expect(scaleOf(img)).toBeCloseTo(1);
   });
+
+  it.each([
+    ["over the image", 800, 600, { x: 890, y: 690 }],
+    ["over the empty stage", 100, 100, { x: 990, y: 790 }],
+  ])(
+    "keeps the image on screen when wheel-zooming %s far from centre",
+    (_label, naturalWidth, naturalHeight, pointer) => {
+      const { container } = render(<ImageViewer />);
+      openViewer();
+      const stage = container.querySelector(".image-viewer-stage") as HTMLElement;
+      setStageSize(stage, 1000, 800);
+      const img = loadImage(naturalWidth, naturalHeight);
+      expect(scaleOf(img)).toBe(1);
+
+      // Far right and far below centre. Without bounds this anchored 1×→4×
+      // zoom pushed a small image off screen; a large one stopped hard at the
+      // stage edge instead of easing there.
+      fireEvent.wheel(stage, { deltaY: -924, clientX: pointer.x, clientY: pointer.y });
+
+      const offsets = offsetsOf(img);
+      expect(Number.isFinite(offsets.x)).toBe(true);
+      expect(Number.isFinite(offsets.y)).toBe(true);
+      expect(intersectsStage(renderedRect(img))).toBe(true);
+    },
+  );
 
   it("drags to pan when zoomed", () => {
     const { container } = render(<ImageViewer />);
