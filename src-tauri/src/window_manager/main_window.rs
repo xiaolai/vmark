@@ -6,12 +6,19 @@
 //! `build_document_window`; keeping the fixed label's state transitions
 //! together leaves the document-window grammar in one place.
 //!
+//! `main` is a fixed label rebuilt into a TOMBSTONED slot: the old window's
+//! teardown closes the label in the browser registry and the agent journal, and
+//! only a successful build may clear it. [`finish_main_rebuild`] is the one
+//! place that clears both, called by the one private rebuild path
+//! ([`rebuild_main`]). A success that skipped it would leave `main`
+//! permanently tombstoned and silently refuse every browser open.
+//!
 //! @coordinates-with document_windows.rs — the only caller of its builder
 //! @module window_manager/main_window
 
 use super::document_windows::build_document_window;
 use super::window_url::build_window_url;
-use super::{ensure_window, Ensured, QueueOwner};
+use super::{ensure_window, Ensured, FileOpenStore, QueueOwner};
 use tauri::{AppHandle, Runtime, WebviewWindow};
 
 /// The first document window's label. It owns the process-wide cold-start
@@ -33,7 +40,7 @@ pub(crate) fn ensure_main_window<R: Runtime>(
     workspace_root: Option<&str>,
 ) -> Result<Ensured<R>, tauri::Error> {
     let url = build_window_url(None, workspace_root);
-    rebuild_main_window(app, url, |app, label, url| {
+    rebuild_main(app, url, |app, label, url| {
         build_document_window(app, label, url, None)
     })
 }
@@ -43,13 +50,30 @@ pub(crate) fn ensure_main_window<R: Runtime>(
 /// drive a build FAILURE passes a builder that returns an error, because
 /// `MockRuntime`'s `create_window` is infallible.
 ///
+/// TEST-ONLY so production has exactly ONE rebuild entry point
+/// ([`rebuild_main`], private to this module): a new production caller cannot
+/// hand this sequence a builder that skips [`finish_main_rebuild`]. Kept
 /// `pub(crate)` only so `document_windows.test.rs` (a descendant module) can
-/// reach it through the re-export; nothing outside those tests calls it.
+/// reach it through the re-export.
+#[cfg(test)]
 pub(crate) fn rebuild_main_window<R, B>(
     app: &AppHandle<R>,
     url: String,
     build: B,
 ) -> Result<Ensured<R>, tauri::Error>
+where
+    R: Runtime,
+    B: FnOnce(&AppHandle<R>, &str, String) -> Result<WebviewWindow<R>, tauri::Error>
+        + Send
+        + 'static,
+{
+    rebuild_main(app, url, build)
+}
+
+/// Build `main`, tearing the old instance's state down first and finishing
+/// every outcome through [`finish_main_rebuild`]. Private: every rebuild must
+/// come through here so no successful build can skip the label reopen.
+fn rebuild_main<R, B>(app: &AppHandle<R>, url: String, build: B) -> Result<Ensured<R>, tauri::Error>
 where
     R: Runtime,
     B: FnOnce(&AppHandle<R>, &str, String) -> Result<WebviewWindow<R>, tauri::Error>
@@ -80,26 +104,45 @@ where
         // until this main-thread closure returns, so no legitimate open is
         // refused.
         let built = build(app, label, url);
-        if built.is_err() {
-            // Nothing is booting after all; do not leave opens waiting for it.
-            store.lock().owner = QueueOwner::Settled;
-            // The label was never reopened. Drain anything that raced the
-            // teardown anyway, so a failed rebuild leaves no browser entry
-            // behind: with no window under the label this is the full path.
-            crate::browser::teardown::destroy_window(app, label);
-        } else {
-            // The replacement exists, so admit tabs under a new window-instance
-            // generation (the teardown advanced it).
-            crate::browser::teardown::reopen_window(app, label);
-            // An old main's release tombstoned the label in the journal.
-            // Reopened after the build, on this main-thread task, so a
-            // release that ran before or during the build is undone before
-            // the new page can capture; one that runs later sees this window
-            // and reopens it itself (`service::release_window_label`).
-            crate::agent_journal::service::reopen_window_label(app, label);
-        }
+        finish_main_rebuild(app, &store, label, &built);
         built
     })
+}
+
+/// Close out one attempt to build `main` — the ONE place both tombstones a
+/// rebuild creates are cleared, and only once the build has succeeded.
+///
+/// The label must stay tombstoned for the whole build: no window instance
+/// holds it, so a late open from the dying instance must be refused. The
+/// replacement exists only on success, so this is the only branch that may
+/// admit it. Both reopens run here, on the main-thread build task, before it
+/// returns and the new page can capture. Every successful rebuild must reach
+/// this function; one that skipped it would leave `main` permanently
+/// tombstoned and silently refuse every browser open.
+fn finish_main_rebuild<R: Runtime>(
+    app: &AppHandle<R>,
+    store: &FileOpenStore,
+    label: &str,
+    built: &Result<WebviewWindow<R>, tauri::Error>,
+) {
+    if built.is_err() {
+        // Nothing is booting after all; do not leave opens waiting for it.
+        store.lock().owner = QueueOwner::Settled;
+        // The label was never reopened. Drain anything that raced the
+        // teardown anyway, so a failed rebuild leaves no browser entry
+        // behind: with no window under the label this is the full path.
+        crate::browser::teardown::destroy_window(app, label);
+        return;
+    }
+    // The replacement exists, so admit tabs under a new window-instance
+    // generation (the teardown advanced it).
+    crate::browser::teardown::reopen_window(app, label);
+    // An old main's release tombstoned the label in the journal. Reopened
+    // after the build, on this main-thread task, so a release that ran before
+    // or during the build is undone before the new page can capture; one that
+    // runs later sees this window and reopens it itself
+    // (`service::release_window_label`).
+    crate::agent_journal::service::reopen_window_label(app, label);
 }
 
 #[cfg(test)]
