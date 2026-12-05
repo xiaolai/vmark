@@ -74,3 +74,48 @@ fn a_tab_open_during_a_successful_rebuild_is_refused_until_the_replacement_exist
         .create("new", MAIN_LABEL)
         .expect("the replacement can register a tab");
 }
+
+/// The rebuild's single success branch must clear BOTH tombstones. Removing
+/// either reopen fails here: without the browser one the replacement's tabs
+/// are refused as `WindowClosed`; without the journal one every base it
+/// registers is refused, so its text becomes collectable.
+///
+/// Drives the production path (`ensure_main_window`), not the injected
+/// builder, so a caller of the shared rebuild helper is what is pinned.
+#[test]
+fn a_successful_rebuild_reopens_the_browser_and_journal_labels() {
+    use crate::agent_journal::ids::DocId;
+    use crate::agent_journal::record::ObservedRef;
+    use crate::agent_journal::service::{self, start, AgentJournalState};
+
+    let app = mock_app();
+    app.manage(BrowserSurface::default());
+    let data = tempfile::tempdir().expect("tempdir");
+    let state = AgentJournalState::default();
+    state.finish(Ok(start(data.path()).expect("the journal starts")));
+    app.manage(state);
+    let writer = app
+        .state::<AgentJournalState>()
+        .writer()
+        .expect("the journal is ready");
+
+    // The old main is gone: no window holds the label, so its teardown closes
+    // the label in both places, exactly as the app's `Destroyed` handler does.
+    destroy_window(app.handle(), MAIN_LABEL);
+    service::release_window_label(app.handle(), MAIN_LABEL);
+    assert!(label_closed(&app, MAIN_LABEL), "browser label tombstoned");
+    let base_admitted = || {
+        writer.register_window_base("main/t1@new", DocId::new(), ObservedRef::Genesis);
+        writer.lock().window_bases.contains_key("main/t1@new")
+    };
+    assert!(!base_admitted(), "journal label tombstoned");
+
+    let rebuilt = ensure_main_window(app.handle(), None).expect("the rebuild succeeds");
+    assert!(matches!(rebuilt, Ensured::Created(_)));
+
+    assert!(
+        !label_closed(&app, MAIN_LABEL),
+        "the replacement can register a tab"
+    );
+    assert!(base_admitted(), "the replacement can register a base again");
+}
