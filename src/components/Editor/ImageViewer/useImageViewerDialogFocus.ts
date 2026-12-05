@@ -30,7 +30,7 @@ const FOCUSABLE_SELECTOR = [
 ].join(", ");
 
 /** The dialog's Tab-order elements, in DOM order. */
-export function getFocusableElements(container: HTMLElement | null): HTMLElement[] {
+function getFocusableElements(container: HTMLElement | null): HTMLElement[] {
   if (!container) return [];
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
 }
@@ -42,7 +42,7 @@ export function getFocusableElements(container: HTMLElement | null): HTMLElement
  * focuses the last. If focus has escaped the dialog, the next Tab brings it
  * back to the first (or last when shifted) control.
  */
-export function trapTabFocus(
+function trapTabFocus(
   event: Pick<KeyboardEvent, "key" | "shiftKey" | "preventDefault">,
   container: HTMLElement | null,
 ): boolean {
