@@ -11,6 +11,20 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.10] - 2026-12-06
+
+### Changed
+
+- Updated the GitHub Actions pinned in the CI, release and maintenance workflows to their latest patch releases; there is no change to the app.
+
+### Fixed
+
+- Hardened the rebuilt main window's browser tab ownership: a browser open that races the rebuild can no longer be registered under the replacement's reused window label, and a failed rebuild leaves no stale entry behind.
+
+### Security
+
+- Re-reviewed two newly published npm advisories — `glob` in the developer-only content server and `tar` in the build-time MCP packager — and recorded that both are outside the shipped desktop app and have no resolvable upgrade.
+
 ## [1.0.9] - 2026-12-05
 
 ### Fixed
@@ -771,7 +785,8 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
-[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.8...HEAD
+[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.9...HEAD
+[1.0.10]: https://github.com/xiaolai/vmark/releases/tag/v1.0.10
 [1.0.9]: https://github.com/xiaolai/vmark/releases/tag/v1.0.9
 [1.0.8]: https://github.com/xiaolai/vmark/releases/tag/v1.0.8
 [1.0.7]: https://github.com/xiaolai/vmark/releases/tag/v1.0.7
