@@ -18,9 +18,11 @@
  *     actually requires, so a 100,000 px image in a 1,000 × 800 stage renders
  *     at 0.008 instead of clipping at 1%. `MIN_SCALE`/`MAX_SCALE` bound wheel
  *     and explicit presets — user zoom — not Fit.
- *   - The first wheel step from a sub-floor Fit is user zoom, so it snaps to
- *     `MIN_SCALE` and continues from there. Fit itself is never silently
- *     changed; it stays sub-floor until the user zooms.
+ *   - The first wheel step from a sub-floor Fit is user zoom: scrolling UP
+ *     snaps to `MIN_SCALE` and continues from there, while scrolling DOWN
+ *     leaves the state untouched — a zoom-out request below the floor would
+ *     otherwise be clamped up and read as a zoom-in. Fit itself is never
+ *     silently changed; it stays sub-floor until the user zooms in.
  *   - Pointer-anchored zoom works in screen coordinates, so the same formula
  *     serves wheel zoom at any corner. The offset is then clamped by the same
  *     rule as drag pan: an image that fits is centred, and a zoomed one stops
@@ -156,8 +158,16 @@ export function wheelZoom(
 ): ZoomState {
   if (!Number.isFinite(deltaY) || deltaY === 0) return current;
   const factor = Math.exp(-deltaY * WHEEL_ZOOM_SENSITIVITY);
+  const requested = current.scale * factor;
+  // A sub-floor Fit (an enormous image) sits below the wheel floor. Scrolling
+  // DOWN asks for an even smaller scale; `clampScale` would raise that request
+  // to MIN_SCALE, turning a zoom-out into a zoom-in. Stay on Fit instead.
+  // Scrolling UP is user zoom and still snaps to the floor.
+  if (current.scale > 0 && current.scale < MIN_SCALE && requested < current.scale) {
+    return current;
+  }
   return clampPan(
-    zoomAtPoint(current, current.scale * factor, pointer, centre),
+    zoomAtPoint(current, requested, pointer, centre),
     natural,
     viewport,
   );

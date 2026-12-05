@@ -231,6 +231,14 @@ describe("wheelZoom", () => {
     expect(wheelZoom(state, -10_000, centre, centre, image, viewport).scale).toBe(MAX_SCALE);
     expect(wheelZoom(state, 10_000, centre, centre, image, viewport).scale).toBe(MIN_SCALE);
   });
+
+  it("scrolling up at the ceiling does not jump the scale down", () => {
+    const state: ZoomState = { scale: MAX_SCALE, offsetX: 12, offsetY: -8 };
+    const next = wheelZoom(state, -100, centre, centre, image, viewport);
+    expect(next.scale).toBe(MAX_SCALE);
+    expect(next.offsetX).toBe(state.offsetX);
+    expect(next.offsetY).toBe(state.offsetY);
+  });
 });
 
 describe("wheelZoom bounds", () => {
@@ -311,6 +319,17 @@ describe("wheelZoom bounds", () => {
     // Fit itself is unbounded below; an explicit wheel step is user zoom and
     // takes the MIN_SCALE floor (documented in the module header).
     expect(next.scale).toBe(MIN_SCALE);
+  });
+
+  it("keeps a sub-floor Fit when the user scrolls down", () => {
+    const natural = SIZE(100_000, 100_000);
+    const fit = fitScale(natural, viewport);
+    expect(fit).toBeLessThan(MIN_SCALE);
+    const state: ZoomState = { scale: fit, offsetX: 0, offsetY: 0 };
+    const next = wheelZoom(state, 100, centre, centre, natural, viewport);
+    // A zoom-out request from Fit would clamp UP to MIN_SCALE, so scroll-down
+    // must not move at all rather than jumping into a zoom-in.
+    expect(next).toEqual(state);
   });
 });
 
