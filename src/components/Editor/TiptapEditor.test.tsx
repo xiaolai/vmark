@@ -222,7 +222,8 @@ describe("TiptapEditorInner", () => {
     openImageMenu();
     const { getByRole, getAllByRole } = render(<TiptapEditorInner hidden={false} />);
     expect(getByRole("menu")).toBeInTheDocument();
-    fireEvent.click(getAllByRole("menuitem")[0]);
+    // "View Image…" is the first item; "Change Image…" is next.
+    fireEvent.click(getAllByRole("menuitem")[1]);
     expect(handleAction).toHaveBeenCalledWith("change");
     // Activating an item closes the menu.
     expect(useImageContextMenuStore.getState().isOpen).toBe(false);

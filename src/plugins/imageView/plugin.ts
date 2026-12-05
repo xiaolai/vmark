@@ -8,6 +8,8 @@
  *   - Path resolution lives in `resolveSrc.ts`, not here: it is the only part
  *     with branching logic, and it was untestable inside a NodeView
  *   - Click selects the image node, double-click opens the image editing popup
+ *   - Alt/Option-click asks the host to open the read-only image viewer; a
+ *     plain click stays inert so selection/editing is unchanged
  *   - Right-click and click ask the HOST to open chrome, through `hostPopups`,
  *     rather than reaching the app's popup stores (ADR-015)
  *   - `decoding = "async"`, as block images: decode off the main thread
@@ -30,6 +32,7 @@ import type { NodeView } from "@tiptap/pm/view";
 import { hostPopups } from "@/plugins/shared/hostPopups";
 import { isExternalUrl } from "../shared/mediaSecurity";
 import { loadImageNearViewport } from "../shared/loadImageNearViewport";
+import { requestImageMenu, requestImageViewer } from "../shared/imageNodeViewChrome";
 import { imageViewWarn } from "@/utils/debug";
 import { resolveImageSrc, snapshotActiveFilePath } from "./resolveSrc";
 
@@ -67,6 +70,7 @@ export class ImageNodeView implements NodeView {
     this.dom = document.createElement("img");
     this.dom.className = "inline-image";
     this.dom.decoding = "async"; // decode off the main thread, as block images do
+    this.dom.tabIndex = -1; // focus restore target; not in the Tab order
     this.dom.alt = node.attrs.alt ?? "";
     this.dom.title = node.attrs.title ?? "";
 
@@ -78,21 +82,25 @@ export class ImageNodeView implements NodeView {
 
     // Add click handler for popup
     this.dom.addEventListener("dblclick", this.handleClick);
+    this.dom.addEventListener("click", this.handleAltClick);
   }
 
   private handleContextMenu = (e: MouseEvent) => {
     e.preventDefault();
     const pos = this.getPos();
     if (pos === undefined) return;
-
-    hostPopups.openImageMenu({
-      position: { x: e.clientX, y: e.clientY },
-      imageSrc: this.originalSrc,
-      imageNodePos: pos,
-    });
+    requestImageMenu(e, this.originalSrc, pos);
   };
 
-  private handleClick = (_e: MouseEvent) => {
+  /** Alt/Option-click: open the read-only viewer, never the editing popup. */
+  private handleAltClick = (e: MouseEvent) => {
+    if (!e.altKey || !requestImageViewer(this.dom)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  private handleClick = (e: MouseEvent) => {
+    if (e.altKey) return;
     const pos = this.getPos();
     if (pos === undefined) return;
 
@@ -254,6 +262,7 @@ export class ImageNodeView implements NodeView {
     this.cleanupLoadHandlers();
     this.dom.removeEventListener("contextmenu", this.handleContextMenu);
     this.dom.removeEventListener("dblclick", this.handleClick);
+    this.dom.removeEventListener("click", this.handleAltClick);
   }
 
   /**

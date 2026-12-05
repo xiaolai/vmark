@@ -519,6 +519,18 @@ describe("the search and media bindings", () => {
     useImageContextMenuStore.getState().closeMenu();
   });
 
+  it("opens the read-only image viewer", async () => {
+    const { useImageViewerStore } = await import("@/stores/imageViewerStore");
+    const trigger = document.createElement("img");
+    hostPopups.openImageViewer({ src: "asset://b.png", alt: "b", trigger });
+    const state = useImageViewerStore.getState();
+    expect(state.isOpen).toBe(true);
+    expect(state.src).toBe("asset://b.png");
+    expect(state.alt).toBe("b");
+    expect(state.trigger).toBe(trigger);
+    state.close();
+  });
+
   it("opens the footnote popup with its label, content and positions", async () => {
     const { useFootnotePopupStore } = await import("@/stores/footnotePopupStore");
     hostPopups.openFootnotePopup({

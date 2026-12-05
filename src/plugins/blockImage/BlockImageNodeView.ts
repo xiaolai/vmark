@@ -21,6 +21,8 @@
  *   - A local `src` is resolved, and any `src` assigned, only as the image
  *     nears the viewport (`loadImageNearViewport`): an image-heavy document
  *     resolved, fetched and decoded every image at open (#1565)
+ *   - Alt/Option-click opens the read-only image viewer through `hostPopups`;
+ *     a plain click stays inert, double-click keeps the editing popup
  *
  * @coordinates-with tiptap.ts — registers this NodeView for the block_image node type
  * @coordinates-with plugins/shared/hostMedia.ts — media path resolution (the host binds services/media/resolveMediaSrc.ts)
@@ -35,6 +37,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import type { NodeView } from "@tiptap/pm/view";
 import { isExternalUrl } from "@/plugins/shared/mediaSecurity";
 import { loadImageNearViewport } from "@/plugins/shared/loadImageNearViewport";
+import { requestImageMenu, requestImageViewer } from "@/plugins/shared/imageNodeViewChrome";
 import { hostMedia } from "@/plugins/shared/hostMedia";
 import {
   attachMediaLoadHandlers,
@@ -87,6 +90,7 @@ export class BlockImageNodeView implements NodeView {
     // Decode off the main thread: a full-page scan scrolled into view was a
     // synchronous decode on the frame that showed it.
     this.img.decoding = "async";
+    this.img.tabIndex = -1; // focus restore target; not in the Tab order
     this.img.alt = String(node.attrs.alt ?? "");
     this.img.title = String(node.attrs.title ?? "");
 
@@ -94,6 +98,8 @@ export class BlockImageNodeView implements NodeView {
 
     this.img.addEventListener("contextmenu", this.handleContextMenu);
     this.dom.addEventListener("dblclick", this.handleClick);
+    // Alt/Option-click opens the read-only viewer; a plain click stays inert.
+    this.dom.addEventListener("click", this.handleAltClick);
 
     this.dom.appendChild(this.img);
   }
@@ -102,15 +108,18 @@ export class BlockImageNodeView implements NodeView {
     e.preventDefault();
     const pos = this.getPos();
     if (pos === undefined) return;
-
-    hostPopups.openImageMenu({
-      position: { x: e.clientX, y: e.clientY },
-      imageSrc: this.originalSrc,
-      imageNodePos: pos,
-    });
+    requestImageMenu(e, this.originalSrc, pos);
   };
 
-  private handleClick = (_e: MouseEvent) => {
+  /** Alt/Option-click: open the read-only viewer, never the editing popup. */
+  private handleAltClick = (e: MouseEvent) => {
+    if (!e.altKey || !requestImageViewer(this.img)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  private handleClick = (e: MouseEvent) => {
+    if (e.altKey) return;
     selectMediaNode(this.editor, this.getPos);
 
     const pos = this.getPos();
@@ -249,6 +258,7 @@ export class BlockImageNodeView implements NodeView {
     this.cleanupHandlers?.();
     this.img.removeEventListener("contextmenu", this.handleContextMenu);
     this.dom.removeEventListener("dblclick", this.handleClick);
+    this.dom.removeEventListener("click", this.handleAltClick);
   }
 
   stopEvent(event: Event): boolean {
