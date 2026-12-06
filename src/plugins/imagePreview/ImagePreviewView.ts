@@ -7,15 +7,16 @@
  *
  * Key decisions:
  *   - Singleton pattern (getImagePreviewView) to avoid duplicate preview elements
- *   - Resolves relative paths against the document's directory using Tauri path API
- *   - Supports external URLs, absolute paths, and relative paths
- *   - Renders `<img>`, `<video>`, or `<audio>` based on media type parameter
- *   - Video/audio use native controls with `preload="metadata"`
+ *   - Resolves external, absolute and relative paths; video/audio use native
+ *     controls with `preload="metadata"`
+ *   - An optional activation turns an IMAGE preview into a labelled, focusable
+ *     button (click / Enter / Space) — Source mode's entry to the image viewer.
+ *     Audio/video keep their native controls and are never activatable.
  *   - Positioned using the shared popup positioning system
  *   - Windows path normalization for convertFileSrc compatibility
  *
  * @coordinates-with codemirror/sourceImagePreview.ts — Source mode cursor tracking
- * @coordinates-with utils/mediaPathDetection.ts — media type detection
+ * @coordinates-with imagePreview/activation.ts — the button affordance
  * @module plugins/imagePreview/ImagePreviewView
  */
 
@@ -35,6 +36,7 @@ import {
   resolveImageSrc,
   type MediaType,
 } from "./resolveSrc";
+import { PreviewActivation, type ImagePreviewActivation } from "./activation";
 import "./image-preview.css";
 
 export class ImagePreviewView {
@@ -50,7 +52,10 @@ export class ImagePreviewView {
   private host: HTMLElement | null = null;
   /** Current media type being displayed. */
   private mediaType: MediaType = "image";
-  // Store anchor rect for repositioning after media loads
+  /** Clickable-button affordance for an image; inert for other media types. */
+  private readonly activation: PreviewActivation;
+  /** Source as resolved for the webview; empty until resolution succeeds. */
+  private resolvedSrc = "";
   private lastAnchorRect: AnchorRect | null = null;
 
   constructor() {
@@ -62,9 +67,16 @@ export class ImagePreviewView {
     this.errorEl = refs.errorEl;
     this.loadingEl = refs.loadingEl;
     // Container will be appended to host in show()
+    this.activation = new PreviewActivation(this.container, () => this.resolvedSrc);
   }
 
-  show(src: string, anchorRect: AnchorRect, editorDom?: HTMLElement, type: MediaType = "image") {
+  show(
+    src: string,
+    anchorRect: AnchorRect,
+    editorDom?: HTMLElement,
+    type: MediaType = "image",
+    activation: ImagePreviewActivation | null = null,
+  ) {
     this.editorDom = editorDom ?? null;
     this.lastAnchorRect = anchorRect;
     this.mediaType = type;
@@ -81,8 +93,7 @@ export class ImagePreviewView {
     this.container.style.display = "flex";
     this.visible = true;
 
-    // Enable pointer events for audio/video controls
-    this.container.classList.toggle("image-preview-popup--interactive", type !== "image");
+    this.activation.apply(activation, type);
 
     // Reset state — hide all media elements
     this.imageEl.style.display = "none";
@@ -127,11 +138,14 @@ export class ImagePreviewView {
     }
   }
 
-  updateContent(src: string, anchorRect?: AnchorRect, type?: MediaType) {
-    if (type) {
-      this.mediaType = type;
-      this.container.classList.toggle("image-preview-popup--interactive", type !== "image");
-    }
+  updateContent(
+    src: string,
+    anchorRect?: AnchorRect,
+    type?: MediaType,
+    activation: ImagePreviewActivation | null = null,
+  ) {
+    if (type) this.mediaType = type;
+    this.activation.apply(activation, this.mediaType);
     if (anchorRect) {
       this.lastAnchorRect = anchorRect;
       this.updatePosition(anchorRect);
@@ -145,6 +159,8 @@ export class ImagePreviewView {
     this.editorDom = null;
     this.host = null;
     this.lastAnchorRect = null;
+    this.resolvedSrc = "";
+    this.activation.apply(null, this.mediaType);
     // Cancel any pending loads
     this.resolveToken++;
     // Pause media to stop playback when hidden
@@ -169,6 +185,7 @@ export class ImagePreviewView {
 
   private loadMedia(src: string, type: MediaType) {
     const trimmed = src.trim();
+    this.resolvedSrc = "";
 
     if (!trimmed) {
       this.showError(i18n.t("editor:preview.noMediaPath"));
@@ -181,6 +198,7 @@ export class ImagePreviewView {
     resolveImageSrc(trimmed)
       .then((resolvedSrc) => {
         if (currentToken !== this.resolveToken) return;
+        this.resolvedSrc = resolvedSrc;
 
         if (type === "image") {
           this.loadImageElement(resolvedSrc, currentToken);
@@ -256,6 +274,7 @@ export class ImagePreviewView {
   }
 
   destroy() {
+    this.activation.destroy();
     this.container.remove();
   }
 }

@@ -132,6 +132,7 @@ describe("sourceImagePreview popup-open guard", () => {
       expect.objectContaining({ top: 100, left: 50, bottom: 120, right: 200 }),
       activeView!.dom,
       "image",
+      expect.any(Object),
     );
     expect(mockUpdateContent).not.toHaveBeenCalled();
   });
@@ -240,6 +241,7 @@ describe("sourceImagePreview audio/video support", () => {
       expect.objectContaining({ top: 100, left: 50 }),
       activeView!.dom,
       "video",
+      null,
     );
   });
 
@@ -255,6 +257,7 @@ describe("sourceImagePreview audio/video support", () => {
       expect.objectContaining({ top: 100, left: 50 }),
       activeView!.dom,
       "audio",
+      null,
     );
   });
 
@@ -282,6 +285,7 @@ describe("sourceImagePreview audio/video support", () => {
       expect.any(Object),
       activeView!.dom,
       "image",
+      expect.any(Object),
     );
   });
 
@@ -293,7 +297,7 @@ describe("sourceImagePreview audio/video support", () => {
 
     await flushRaf();
 
-    expect(mockUpdateContent).toHaveBeenCalledWith("clip.mp4", expect.any(Object), "video");
+    expect(mockUpdateContent).toHaveBeenCalledWith("clip.mp4", expect.any(Object), "video", null);
   });
 });
 
@@ -315,6 +319,8 @@ describe("sourceImagePreview findMediaAtCursor edge cases", () => {
   });
 
   beforeEach(() => {
+    // Only the plugin's grace timer; CodeMirror's animation frames stay real.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     mockIsOpen = false;
     subscribers.clear();
     mockHide.mockClear();
@@ -331,6 +337,7 @@ describe("sourceImagePreview findMediaAtCursor edge cases", () => {
   afterEach(() => {
     activeView?.destroy();
     activeView = null;
+    vi.useRealTimers();
   });
 
   it("detects angle-bracket path syntax ![alt](<path with spaces>)", async () => {
@@ -344,6 +351,7 @@ describe("sourceImagePreview findMediaAtCursor edge cases", () => {
       expect.any(Object),
       activeView!.dom,
       "image",
+      expect.any(Object),
     );
   });
 
@@ -358,6 +366,7 @@ describe("sourceImagePreview findMediaAtCursor edge cases", () => {
       expect.any(Object),
       activeView!.dom,
       "image",
+      expect.any(Object),
     );
   });
 
@@ -397,6 +406,7 @@ describe("sourceImagePreview findMediaAtCursor edge cases", () => {
       expect.any(Object),
       activeView!.dom,
       "image",
+      expect.any(Object),
     );
   });
 
@@ -412,6 +422,7 @@ describe("sourceImagePreview findMediaAtCursor edge cases", () => {
       expect.any(Object),
       activeView!.dom,
       "image",
+      expect.any(Object),
     );
   });
 
@@ -466,6 +477,7 @@ describe("sourceImagePreview findMediaAtCursor edge cases", () => {
       expect.any(Object),
       activeView!.dom,
       "image",
+      expect.any(Object),
     );
 
     posAtCoordsSpy.mockRestore();
@@ -570,7 +582,9 @@ describe("sourceImagePreview findMediaAtCursor edge cases", () => {
       clientX: 5, clientY: 10, bubbles: true,
     }));
 
-    // Should clear hover preview
+    // Should clear hover preview after the pointer-exit grace period
+    expect(mockHideImagePreview).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(250);
     expect(mockHideImagePreview).toHaveBeenCalled();
 
     posAtCoordsSpy.mockRestore();
@@ -595,7 +609,9 @@ describe("sourceImagePreview findMediaAtCursor edge cases", () => {
     // Mouse leave
     activeView.dom.dispatchEvent(new MouseEvent("mouseleave", { bubbles: true }));
 
-    // clearHoverPreview should hide since hoverImageRange is set and no currentImageRange
+    // The grace period lets the pointer reach the clickable preview first.
+    expect(mockHideImagePreview).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(250);
     expect(mockHideImagePreview).toHaveBeenCalled();
 
     posAtCoordsSpy.mockRestore();

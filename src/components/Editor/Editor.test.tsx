@@ -1,6 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Editor } from "./Editor";
+import { useImageViewerStore } from "@/stores/imageViewerStore";
 import { WindowProvider } from "@/contexts/WindowContext";
 import {
   bootstrapFormats,
@@ -130,6 +131,28 @@ describe("Editor", () => {
       },
       { timeout: SURFACE_LOAD_TIMEOUT_MS },
     );
+  });
+
+  it("mounts the image viewer in Source mode so the source preview can open it", async () => {
+    useUIStore.setState({ sourceMode: true });
+    renderWithProvider(<Editor />);
+
+    await waitFor(
+      () => {
+        expect(document.querySelector(".editor-container")).toBeInTheDocument();
+      },
+      { timeout: SURFACE_LOAD_TIMEOUT_MS },
+    );
+
+    act(() => {
+      useImageViewerStore
+        .getState()
+        .open({ src: "asset://localhost/img.png", alt: "img" });
+    });
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+    act(() => useImageViewerStore.getState().close());
   });
 
   it("renders the Welcome screen when activeTabId points at a tab that no longer exists", () => {
