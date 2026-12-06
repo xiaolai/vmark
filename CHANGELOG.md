@@ -11,6 +11,12 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.11] - 2026-12-07
+
+### Added
+
+- A read-only image viewer, opened from an image with `Alt`/`Option`+click or its “View Image…” context-menu item: zoom to 100 %, 200 %, 400 % or Fit, zoom continuously with the pointer-anchored wheel, and drag to pan. Esc, a backdrop click or the close button dismisses it.
+
 ## [1.0.10] - 2026-12-06
 
 ### Changed
@@ -785,7 +791,8 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
-[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.9...HEAD
+[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.11...HEAD
+[1.0.11]: https://github.com/xiaolai/vmark/releases/tag/v1.0.11
 [1.0.10]: https://github.com/xiaolai/vmark/releases/tag/v1.0.10
 [1.0.9]: https://github.com/xiaolai/vmark/releases/tag/v1.0.9
 [1.0.8]: https://github.com/xiaolai/vmark/releases/tag/v1.0.8
