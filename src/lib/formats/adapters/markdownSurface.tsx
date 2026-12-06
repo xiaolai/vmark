@@ -25,6 +25,7 @@
  *
  * @coordinates-with lib/formats/adapters/markdown.tsx — declares the thunk that loads this
  * @coordinates-with components/Editor/FormatSurface.tsx — mounts it behind Suspense
+ * @coordinates-with components/Editor/ImageViewer/ImageViewer.tsx — one viewer for both modes
  * @module lib/formats/adapters/markdownSurface
  */
 import { lazy, Suspense } from "react";
@@ -37,6 +38,7 @@ import { TiptapEditorInner } from "@/components/Editor/TiptapEditor";
 import { MarkdownSplitView } from "@/components/Editor/MarkdownSplitView";
 import { HeadingPicker } from "@/components/Editor/HeadingPicker";
 import { DropZoneIndicator } from "@/components/Editor/DropZoneIndicator";
+import { ImageViewer } from "@/components/Editor/ImageViewer/ImageViewer";
 // The engine flag and its lazy panel live behind this slot, which has a
 // test. The surface no longer knows the workflow engine exists.
 import { WorkflowEngineSlot } from "@/components/Editor/WorkflowPanel/WorkflowEngineSlot";
@@ -114,6 +116,8 @@ export function MarkdownEditorSurface({ tabId }: { tabId: string }) {
       <WorkflowEngineSlot tabId={tabId} />
       <HeadingPicker />
       <DropZoneIndicator />
+      {/* One viewer for the whole document, so Source mode can open it too. */}
+      <ImageViewer />
     </div>
   );
 }

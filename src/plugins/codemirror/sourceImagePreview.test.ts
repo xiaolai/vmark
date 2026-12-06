@@ -101,6 +101,8 @@ function createView(content: string, cursorPos?: number): EditorView {
 }
 
 beforeEach(() => {
+  // Only the plugin's grace timer; requestAnimationFrame is intercepted below.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   vi.clearAllMocks();
   mockMediaPopupIsOpen = false;
   mockMediaPopupSubscribers.length = 0;
@@ -117,6 +119,7 @@ afterEach(() => {
   });
   viewInstances.length = 0;
   releaseRaf();
+  vi.useRealTimers();
 });
 
 describe("createSourceImagePreviewPlugin", () => {
@@ -413,7 +416,7 @@ describe("createSourceImagePreviewPlugin", () => {
     expect(mockImagePreview.show).not.toHaveBeenCalled();
   });
 
-  it("hover: clears preview on mouseleave when hoverImageRange is set", () => {
+  it("hover: clears preview on mouseleave when hoverImageRange is set", async () => {
     const view = createView("text ![alt](image.png) end", 2);
     flushRaf();
 
@@ -429,14 +432,16 @@ describe("createSourceImagePreviewPlugin", () => {
     view.dom.dispatchEvent(mouseMove);
     vi.mocked(hideImagePreview).mockClear();
 
-    // Leave
+    // Leave — the preview stays briefly so the pointer can reach it.
     const mouseLeave = new MouseEvent("mouseleave", { bubbles: true });
     view.dom.dispatchEvent(mouseLeave);
+    expect(hideImagePreview).not.toHaveBeenCalled();
 
+    await vi.advanceTimersByTimeAsync(250);
     expect(hideImagePreview).toHaveBeenCalled();
   });
 
-  it("hover: clears preview when moving to non-image area", () => {
+  it("hover: clears preview when moving to non-image area", async () => {
     const view = createView("text ![alt](image.png)", 0);
     flushRaf();
 
@@ -460,7 +465,9 @@ describe("createSourceImagePreviewPlugin", () => {
       clientY: 60,
     });
     view.dom.dispatchEvent(moveToText);
+    expect(hideImagePreview).not.toHaveBeenCalled();
 
+    await vi.advanceTimersByTimeAsync(250);
     expect(hideImagePreview).toHaveBeenCalled();
   });
 

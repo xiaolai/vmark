@@ -24,6 +24,18 @@
   pointer-events: auto;
 }
 
+/* Source-mode images are a button: pointer events so the click can land,
+   and a focus ring for keyboard activation. */
+.image-preview-popup.image-preview-popup--clickable {
+  pointer-events: auto;
+  cursor: var(--cursor-interactive, default);
+}
+
+.image-preview-popup--clickable:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
 
 .image-preview-img {
   max-width: 200px;

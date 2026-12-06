@@ -103,6 +103,8 @@ En el modo Fuente, hacer clic en la sintaxis de imagen `![alt](path)` abre el mi
 
 El modo Fuente también muestra una **vista previa** flotante del medio — una imagen, o un reproductor de vídeo o audio con controles de reproducción nativos. Aparece mientras el cursor está dentro de `![alt](path)` (sin texto seleccionado), y cuando el ratón pasa por encima de la sintaxis; la vista previa del cursor tiene prioridad sobre la del ratón. La ruta debe terminar en una extensión reconocida de imagen, vídeo o audio (o ser una URL `data:image/`). La vista previa se oculta mientras el popup de medios está abierto.
 
+En las imágenes, la vista previa también es un botón: haz clic en ella, o enfócala y pulsa `Enter` / `Space`, para abrir el visor de imágenes de solo lectura. Un breve periodo de gracia mantiene la vista previa visible mientras el puntero pasa de la sintaxis a ella.
+
 ## Menú Contextual de Imagen
 
 Al hacer clic derecho en una imagen en el modo WYSIWYG se abre un menú contextual con acciones rápidas (separado del popup de edición de doble clic).
@@ -113,6 +115,7 @@ Al hacer clic derecho en una imagen en el modo WYSIWYG se abre un menú contextu
 | Acción | Descripción |
 |--------|-------------|
 | Cambiar Imagen | Abre un selector de archivos para reemplazar la imagen |
+| Ver imagen… | Abrir la imagen en el visor de zoom de solo lectura |
 | Eliminar Imagen | Elimina la imagen del documento |
 | Copiar Ruta | Copia la ruta de origen de la imagen al portapapeles |
 | Revelar en Finder | Abre la ubicación del archivo de imagen en el administrador de archivos (la etiqueta se adapta según la plataforma) |

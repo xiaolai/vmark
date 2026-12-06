@@ -8,93 +8,36 @@
  * Key decisions:
  *   - Reuses the ImagePreviewView singleton from the WYSIWYG imagePreview plugin
  *     to avoid duplicating media loading and rendering logic
- *   - Detects media type via getMediaType() — supports image, video, and audio extensions
+ *   - Detection lives in `sourceMediaRange.ts` — supports image, video, and
+ *     audio extensions plus title/angle-bracket syntax.
+ *   - An image preview is clickable and keyboard-activatable; it opens the
+ *     read-only viewer through `hostPopups.openImageViewer`. The pointer gets a
+ *     short grace period on exit so it can cross the gap into the preview.
  *   - Hides preview when media popup is open (avoid visual conflict)
  *   - Debounces cursor position checks to avoid excessive preview updates
  *
  * @coordinates-with imagePreview/ImagePreviewView.ts — shared preview rendering singleton
+ * @coordinates-with codemirror/sourceMediaRange.ts — media detection
+ * @coordinates-with plugins/shared/hostPopups.ts — opens the read-only viewer
  * @coordinates-with plugins/shared/popupPorts.ts — the media state, injected
- * @coordinates-with utils/mediaPathDetection.ts — media type detection
  * @module plugins/codemirror/sourceImagePreview
  */
 
 import { EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
 import { getImagePreviewView, hideImagePreview } from "@/plugins/imagePreview/ImagePreviewView";
+import type { ImagePreviewActivation } from "@/plugins/imagePreview/activation";
 import type { StoreApi } from "zustand";
 import type { MediaPopupState } from "@/plugins/shared/popupPorts";
-import { getMediaType } from "@/utils/mediaPathDetection";
-
-/** Media type for preview rendering. */
-type MediaType = "image" | "video" | "audio";
-
-/**
- * Media markdown range result.
- */
-interface MediaRange {
-  /** Start position of full image markdown (from ![) */
-  from: number;
-  /** End position of full image markdown (to `)`) */
-  to: number;
-  /** The media path/URL */
-  path: string;
-  /** The alt text */
-  alt: string;
-  /** Detected media type */
-  type: MediaType;
-}
+import { findMediaAtCursor, type MediaRange } from "./sourceMediaRange";
+import { hostPopups } from "@/plugins/shared/hostPopups";
+import i18n from "@/i18n";
 
 /**
- * Find media markdown at cursor position.
- * Detects: ![alt](path) or ![alt](path "title") or ![alt](<path with spaces>)
- *
- * Returns null if:
- * - Not inside an image markdown
- * - Path has no recognized media extension (skip non-media links)
+ * Grace period for moving the pointer from the editor into the floating
+ * preview. Longer than the few pixels of gap, short enough to feel immediate
+ * when the pointer is not heading for the preview.
  */
-function findMediaAtCursor(view: EditorView, pos: number): MediaRange | null {
-  const doc = view.state.doc;
-  const line = doc.lineAt(pos);
-  const lineText = line.text;
-  const lineStart = line.from;
-
-  // Regex to match image syntax:
-  // - ![alt](path) or ![alt](path "title")
-  // - ![alt](<path with spaces>) - angle bracket syntax
-  // Captures: [1] = alt, [2] = angle bracket path, [3] = regular path
-  const imageRegex = /!\[([^\]]*)\]\((?:<([^>]+)>|([^)\s"]+))(?:\s+"[^"]*")?\)/g;
-
-  let match;
-  while ((match = imageRegex.exec(lineText)) !== null) {
-    const matchStart = lineStart + match.index;
-    const matchEnd = matchStart + match[0].length;
-
-    // Check if cursor is inside this image markdown
-    if (pos >= matchStart && pos < matchEnd) {
-      const alt = match[1];
-      // Group 2 is angle-bracket path, Group 3 is regular path
-      const path = match[2] || match[3];
-
-      // data:image/ URLs are always treated as image
-      if (path.startsWith("data:image/")) {
-        return { from: matchStart, to: matchEnd, path, alt, type: "image" };
-      }
-
-      // Detect media type — skip paths with no recognized extension
-      const mediaType = getMediaType(path);
-      if (!mediaType) continue;
-
-      return {
-        from: matchStart,
-        to: matchEnd,
-        path,
-        alt,
-        type: mediaType,
-      };
-    }
-  }
-
-  return null;
-}
+const HOVER_EXIT_GRACE_MS = 200;
 
 class SourceImagePreviewPlugin {
   private view: EditorView;
@@ -106,6 +49,8 @@ class SourceImagePreviewPlugin {
   /** Cached popup-open state — updated via store subscription. */
   private popupOpen = false;
   private unsubPopup: (() => void) | null = null;
+  /** Pending hide while the pointer may be moving into the preview. */
+  private hideTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(view: EditorView, mediaPopup: StoreApi<MediaPopupState>) {
     this.view = view;
@@ -143,6 +88,10 @@ class SourceImagePreviewPlugin {
   private handleMouseMove(e: MouseEvent) {
     if (this.isPopupSuppressing()) return;
 
+    // The pointer came back into the editor, so it is not on its way into the
+    // preview after all.
+    this.cancelScheduledHide();
+
     // Get position from mouse coordinates
     const pos = this.view.posAtCoords({ x: e.clientX, y: e.clientY });
     if (pos === null) {
@@ -177,13 +126,35 @@ class SourceImagePreviewPlugin {
   }
 
   private handleMouseLeave() {
+    // A cursor-based preview does not depend on the pointer; leave it alone.
+    if (this.currentImageRange) return;
     this.clearHoverPreview();
   }
 
+  /**
+   * Retire a hover preview after a short grace period so the pointer can cross
+   * the gap into the preview and click it. Entering the preview cancels this.
+   */
   private clearHoverPreview() {
     if (this.hoverImageRange && !this.currentImageRange) {
-      this.hoverImageRange = null;
-      hideImagePreview();
+      this.scheduleHide();
+    }
+  }
+
+  private scheduleHide() {
+    this.cancelScheduledHide();
+    this.hideTimer = setTimeout(() => {
+      this.hideTimer = null;
+      /* v8 ignore next -- @preserve cursor re-entered during the grace period */
+      if (this.currentImageRange) return;
+      this.hidePreview();
+    }, HOVER_EXIT_GRACE_MS);
+  }
+
+  private cancelScheduledHide() {
+    if (this.hideTimer !== null) {
+      clearTimeout(this.hideTimer);
+      this.hideTimer = null;
     }
   }
 
@@ -240,13 +211,45 @@ class SourceImagePreviewPlugin {
       right: Math.max(toCoords.right, fromCoords.right),
     };
 
+    const activation = this.buildActivation(imageRange);
+
     if (preview.isVisible()) {
       // Update existing preview
-      preview.updateContent(imageRange.path, anchorRect, imageRange.type);
+      preview.updateContent(imageRange.path, anchorRect, imageRange.type, activation);
     } else {
       // Show new preview
-      preview.show(imageRange.path, anchorRect, this.view.dom, imageRange.type);
+      preview.show(imageRange.path, anchorRect, this.view.dom, imageRange.type, activation);
     }
+  }
+
+  /**
+   * A clickable image preview opens the read-only viewer. The preview is the
+   * Source-mode stand-in for the WYSIWYG image surface; video and audio keep
+   * their own native controls and are not activatable.
+   */
+  private buildActivation(imageRange: MediaRange): ImagePreviewActivation | null {
+    if (imageRange.type !== "image") return null;
+    return {
+      label: i18n.t("editor:imageMenu.viewImage"),
+      onActivate: (resolvedSrc) => this.openViewer(resolvedSrc, imageRange.alt),
+      onPointerEnter: () => this.cancelScheduledHide(),
+      // Retire a hover preview only. A cursor-triggered preview does not depend
+      // on the pointer, so this is the same path as the editor's own mouseleave
+      // rather than hidePreview(), which would also clear a live cursor range.
+      onPointerLeave: () => this.clearHoverPreview(),
+    };
+  }
+
+  private openViewer(resolvedSrc: string, alt: string) {
+    this.cancelScheduledHide();
+    // Hide first so the floating preview cannot sit over the modal (and a
+    // second rapid click has no surface left to activate).
+    this.hidePreview();
+    hostPopups.openImageViewer({
+      src: resolvedSrc,
+      alt,
+      trigger: this.view.contentDOM,
+    });
   }
 
   private showPreview() {
@@ -256,12 +259,14 @@ class SourceImagePreviewPlugin {
   }
 
   private hidePreview() {
+    this.cancelScheduledHide();
     this.currentImageRange = null;
     this.hoverImageRange = null;
     hideImagePreview();
   }
 
   destroy() {
+    this.cancelScheduledHide();
     this.unsubPopup?.();
     this.view.dom.removeEventListener("mousemove", this.boundMouseMove);
     this.view.dom.removeEventListener("mouseleave", this.boundMouseLeave);

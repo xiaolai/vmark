@@ -103,6 +103,8 @@ No modo Fonte, clicar na sintaxe de imagem `![alt](path)` abre o mesmo popup de 
 
 O modo Fonte também mostra uma **prévia** flutuante da mídia — uma imagem, ou um player de vídeo ou áudio com controles nativos de reprodução. Ela aparece enquanto o cursor está dentro de `![alt](path)` (sem texto selecionado) e quando o mouse passa sobre a sintaxe; a prévia do cursor prevalece sobre a do mouse. O caminho deve terminar em uma extensão reconhecida de imagem, vídeo ou áudio (ou ser uma URL `data:image/`). A prévia some enquanto o popup de mídia está aberto.
 
+Para imagens, a prévia também é um botão: clique nela, ou foque-a e pressione `Enter` / `Space`, para abrir o visualizador de imagens somente leitura. Um breve período de tolerância mantém a prévia visível enquanto o ponteiro passa da sintaxe para ela.
+
 ## Menu de Contexto de Imagem
 
 Clicando com o botão direito em uma imagem no modo WYSIWYG abre um menu de contexto com ações rápidas (separado do popup de edição de duplo clique).
@@ -113,6 +115,7 @@ Clicando com o botão direito em uma imagem no modo WYSIWYG abre um menu de cont
 | Ação | Descrição |
 |------|-----------|
 | Alterar Imagem | Abrir um seletor de arquivo para substituir a imagem |
+| Ver imagem… | Abrir a imagem no visualizador de zoom somente leitura |
 | Excluir Imagem | Remover a imagem do documento |
 | Copiar Caminho | Copiar o caminho da fonte da imagem para a área de transferência |
 | Revelar no Finder | Abrir a localização do arquivo de imagem no gerenciador de arquivos (o rótulo se adapta por plataforma) |
