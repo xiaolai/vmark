@@ -31,7 +31,7 @@ export interface ImagePreviewActivation {
   onActivate: (resolvedSrc: string) => void;
   /** Pointer entered the preview; the owner cancels a pending hide. */
   onPointerEnter?: () => void;
-  /** Pointer left the preview; the owner hides it. */
+  /** Pointer left the preview; the owner decides whether to dismiss it. */
   onPointerLeave?: () => void;
 }
 

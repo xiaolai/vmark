@@ -233,7 +233,10 @@ class SourceImagePreviewPlugin {
       label: i18n.t("editor:imageMenu.viewImage"),
       onActivate: (resolvedSrc) => this.openViewer(resolvedSrc, imageRange.alt),
       onPointerEnter: () => this.cancelScheduledHide(),
-      onPointerLeave: () => this.hidePreview(),
+      // Retire a hover preview only. A cursor-triggered preview does not depend
+      // on the pointer, so this is the same path as the editor's own mouseleave
+      // rather than hidePreview(), which would also clear a live cursor range.
+      onPointerLeave: () => this.clearHoverPreview(),
     };
   }
 

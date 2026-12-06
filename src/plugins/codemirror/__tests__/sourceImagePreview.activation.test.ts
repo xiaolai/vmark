@@ -195,9 +195,45 @@ describe("sourceImagePreview click-to-viewer entry", () => {
     await vi.advanceTimersByTimeAsync(250);
     expect(mockHideImagePreview).not.toHaveBeenCalled();
 
-    // Leaving the preview hides it without waiting for another grace period.
+    // Leaving a hover-only preview retires it after the grace period, so the
+    // pointer can still bounce back into it.
     activation.onPointerLeave();
+    expect(mockHideImagePreview).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(250);
     expect(mockHideImagePreview).toHaveBeenCalled();
+
+    posAtCoordsSpy.mockRestore();
+  });
+
+  it("keeps the cursor-based preview when the pointer leaves the floating preview", async () => {
+    activeView = createView("![alt text](image.png)", 5);
+    await flushRaf();
+    expect(mockShow).toHaveBeenCalled();
+
+    const activation = mockShow.mock.calls[0]![4] as {
+      onPointerEnter: () => void;
+      onPointerLeave: () => void;
+    };
+    mockHideImagePreview.mockClear();
+    mockShow.mockClear();
+    mockUpdateContent.mockClear();
+
+    activation.onPointerEnter();
+    activation.onPointerLeave();
+
+    // A cursor preview does not depend on the pointer; it survives the exit.
+    expect(mockHideImagePreview).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(250);
+    expect(mockHideImagePreview).not.toHaveBeenCalled();
+
+    // And the cursor range is still intact: hovering another position does not
+    // take the preview over.
+    const posAtCoordsSpy = vi.spyOn(activeView, "posAtCoords").mockReturnValue(5);
+    activeView.dom.dispatchEvent(new MouseEvent("mousemove", {
+      clientX: 50, clientY: 10, bubbles: true,
+    }));
+    expect(mockShow).not.toHaveBeenCalled();
+    expect(mockUpdateContent).not.toHaveBeenCalled();
 
     posAtCoordsSpy.mockRestore();
   });
