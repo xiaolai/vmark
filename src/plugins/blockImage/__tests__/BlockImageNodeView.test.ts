@@ -27,6 +27,7 @@ const mockIsExternalUrl = vi.fn();
 // (ADR-015). Binding the seam to the same spies keeps the assertions.
 const mockOpenPopup = vi.fn();
 const mockOpenMenu = vi.fn();
+const mockOpenImageViewer = vi.fn();
 const mockSelectMediaNode = vi.fn();
 const mockAttachMediaLoadHandlers = vi.fn(
   (_img: unknown, _dom: unknown, _config: unknown, _onLoad: () => void, _onError: () => void): (() => void) => vi.fn(),
@@ -83,7 +84,11 @@ function createMockEditor() {
   } as unknown as import("@tiptap/core").Editor;
 }
 
-bindHostPopups({ openMediaPopup: mockOpenPopup, openImageMenu: mockOpenMenu });
+bindHostPopups({
+  openMediaPopup: mockOpenPopup,
+  openImageMenu: mockOpenMenu,
+  openImageViewer: mockOpenImageViewer,
+});
 
 describe("BlockImageNodeView", () => {
   let nodeView: BlockImageNodeView;
@@ -348,11 +353,12 @@ describe("BlockImageNodeView", () => {
       expect(spy).toHaveBeenCalledWith("contextmenu", expect.any(Function));
     });
 
-    it("removes dblclick listener from dom", () => {
+    it("removes dblclick and click listeners from dom", () => {
       createNodeView();
       const spy = vi.spyOn(nodeView.dom, "removeEventListener");
       nodeView.destroy();
       expect(spy).toHaveBeenCalledWith("dblclick", expect.any(Function));
+      expect(spy).toHaveBeenCalledWith("click", expect.any(Function));
     });
 
     it("calls cleanup handlers", () => {
@@ -426,6 +432,44 @@ describe("BlockImageNodeView", () => {
       } as unknown as Selection);
       nodeView.selectNode();
       expect(removeAllRanges).toHaveBeenCalled();
+    });
+  });
+
+  describe("Alt-click viewer", () => {
+    it("opens the viewer with the rendered source and alt text", () => {
+      mockIsExternalUrl.mockReturnValue(true);
+      createNodeView({ src: "https://example.com/block.png", alt: "図の説明" });
+      const img = nodeView.dom.querySelector("img")!;
+
+      nodeView.dom.dispatchEvent(new MouseEvent("click", { altKey: true, bubbles: true }));
+
+      expect(mockOpenImageViewer).toHaveBeenCalledWith({
+        src: "https://example.com/block.png",
+        alt: "図の説明",
+        trigger: img,
+      });
+    });
+
+    it("does not open the viewer on a plain click", () => {
+      mockIsExternalUrl.mockReturnValue(true);
+      createNodeView({ src: "https://example.com/block.png" });
+
+      nodeView.dom.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+      expect(mockOpenImageViewer).not.toHaveBeenCalled();
+    });
+
+    it("stays inert when the image has no source", () => {
+      createNodeView({ src: "" });
+
+      nodeView.dom.dispatchEvent(new MouseEvent("click", { altKey: true, bubbles: true }));
+
+      expect(mockOpenImageViewer).not.toHaveBeenCalled();
+    });
+
+    it("makes the image programmatically focusable for focus restore", () => {
+      createNodeView();
+      expect(nodeView.dom.querySelector("img")!.tabIndex).toBe(-1);
     });
   });
 

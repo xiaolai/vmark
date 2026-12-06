@@ -32,6 +32,10 @@ describe("an unbound host silently offers no chrome", () => {
       hostPopups.openImageMenu({ position: { x: 1, y: 2 }, imageSrc: "a.png", imageNodePos: 3 })
     ).not.toThrow();
   });
+
+  it("does not throw when asked for the image viewer", () => {
+    expect(() => hostPopups.openImageViewer({ src: "a.png" })).not.toThrow();
+  });
 });
 
 describe("binding routes the request to the host", () => {
@@ -48,6 +52,14 @@ describe("binding routes the request to the host", () => {
     bindHostPopups({ openImageMenu: open });
     hostPopups.openImageMenu(menu);
     expect(open).toHaveBeenCalledWith(menu);
+  });
+
+  it("passes the image-viewer request through untouched", () => {
+    const open = vi.fn();
+    const request = { src: "asset://a.png", alt: "a", trigger: null };
+    bindHostPopups({ openImageViewer: open });
+    hostPopups.openImageViewer(request);
+    expect(open).toHaveBeenCalledWith(request);
   });
 
   it("leaves unbound entries at their no-op default", () => {

@@ -45,6 +45,7 @@ vi.mock("@/utils/debug", async (importOriginal) => ({
 
 import { useImageContextMenu } from "./useImageContextMenu";
 import { useImageContextMenuStore } from "@/stores/imageContextMenuStore";
+import { useImageViewerStore } from "@/stores/imageViewerStore";
 import { useTabStore } from "@/stores/tabStore";
 import { useDocumentStore } from "@/stores/documentStore";
 import { WindowContext } from "@/contexts/WindowContext";
@@ -101,8 +102,18 @@ function makeEditorView(overrides: Record<string, unknown> = {}) {
       },
     },
     dispatch: vi.fn(),
+    // ProseMirror hands back the NodeView's DOM for the position.
+    nodeDOM: vi.fn<() => Node | null>(() => null),
     ...overrides,
   };
+}
+
+/** A rendered image element, as nodeDOM returns for inline/block images. */
+function renderedImage(src: string, alt = "photo"): HTMLImageElement {
+  const img = document.createElement("img");
+  if (src) img.src = src;
+  img.alt = alt;
+  return img;
 }
 
 describe("useImageContextMenu", () => {
@@ -115,6 +126,7 @@ describe("useImageContextMenu", () => {
       imageSrc: "assets/photo.png",
       imageNodePos: 5,
     });
+    useImageViewerStore.setState(useImageViewerStore.getInitialState(), true);
     // Mock clipboard
     Object.assign(navigator, {
       clipboard: {
@@ -187,6 +199,114 @@ describe("useImageContextMenu", () => {
       });
 
       expect(view.dispatch).not.toHaveBeenCalled();
+    });
+  });
+
+  // --- View Image action ---
+
+  describe("viewImage action", () => {
+    it("opens the viewer with the rendered src, alt and trigger", async () => {
+      const img = renderedImage("https://example.com/pic.png", "A photo");
+      const view = makeEditorView({ nodeDOM: vi.fn(() => img) });
+      const getView = () => view as never;
+      const { result } = renderMenu(getView);
+
+      await act(async () => {
+        await result.current("viewImage");
+      });
+
+      const state = useImageViewerStore.getState();
+      expect(state.isOpen).toBe(true);
+      expect(state.src).toBe("https://example.com/pic.png");
+      expect(state.alt).toBe("A photo");
+      expect(state.trigger).toBe(img);
+      // Viewing is read-only: the document is untouched.
+      expect(view.dispatch).not.toHaveBeenCalled();
+    });
+
+    it("falls back to the node's alt text when the image has none", async () => {
+      const img = renderedImage("https://example.com/pic.png", "");
+      const view = makeEditorView({
+        nodeDOM: vi.fn(() => img),
+      });
+      view.state.doc.nodeAt.mockImplementation(() => ({
+        type: { name: "image" },
+        attrs: { src: "pic.png", alt: "Node alt" },
+        nodeSize: 1,
+      }));
+      const getView = () => view as never;
+      const { result } = renderMenu(getView);
+
+      await act(async () => {
+        await result.current("viewImage");
+      });
+
+      expect(useImageViewerStore.getState().alt).toBe("Node alt");
+    });
+
+    it("finds the img inside a block image's figure", async () => {
+      const figure = document.createElement("figure");
+      const img = renderedImage("https://example.com/block.png", "Block");
+      figure.appendChild(img);
+      const view = makeEditorView({
+        nodeDOM: vi.fn(() => figure),
+      });
+      view.state.doc.nodeAt.mockImplementation(() => ({
+        type: { name: "block_image" },
+        attrs: { src: "block.png", alt: "Block" },
+        nodeSize: 1,
+      }));
+      const getView = () => view as never;
+      const { result } = renderMenu(getView);
+
+      await act(async () => {
+        await result.current("viewImage");
+      });
+
+      expect(useImageViewerStore.getState().src).toBe("https://example.com/block.png");
+      expect(useImageViewerStore.getState().trigger).toBe(img);
+    });
+
+    it("stays inert when no rendered image is available", async () => {
+      const view = makeEditorView();
+      const getView = () => view as never;
+      const { result } = renderMenu(getView);
+
+      await act(async () => {
+        await result.current("viewImage");
+      });
+
+      expect(useImageViewerStore.getState().isOpen).toBe(false);
+    });
+
+    it("stays inert when the rendered image has no source", async () => {
+      const img = renderedImage("", "");
+      const view = makeEditorView({ nodeDOM: vi.fn(() => img) });
+      const getView = () => view as never;
+      const { result } = renderMenu(getView);
+
+      await act(async () => {
+        await result.current("viewImage");
+      });
+
+      expect(useImageViewerStore.getState().isOpen).toBe(false);
+    });
+
+    it("does nothing when the node at the position is not an image", async () => {
+      const view = makeEditorView({ nodeDOM: vi.fn(() => renderedImage("https://example.com/pic.png")) });
+      view.state.doc.nodeAt.mockImplementation(() => ({
+        type: { name: "paragraph" },
+        attrs: {},
+        nodeSize: 1,
+      }));
+      const getView = () => view as never;
+      const { result } = renderMenu(getView);
+
+      await act(async () => {
+        await result.current("viewImage");
+      });
+
+      expect(useImageViewerStore.getState().isOpen).toBe(false);
     });
   });
 

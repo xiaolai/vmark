@@ -2,7 +2,8 @@
  * Image Context Menu
  *
  * Context menu shown when right-clicking on an image.
- * Provides actions: Change Image, Delete, Copy Path, Reveal in file manager.
+ * Provides actions: View Image, Change Image, Delete, Copy Path, Reveal in
+ * file manager.
  *
  * User interactions:
  *   - Arrow keys navigate menu items; Home/End jump to first/last
@@ -23,7 +24,7 @@ import {
   useCallback,
   useMemo,
 } from "react";
-import { ImagePlus, Trash2, Copy, FolderOpen } from "lucide-react";
+import { ImagePlus, Trash2, Copy, FolderOpen, ZoomIn } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useImageContextMenuStore } from "@/stores/imageContextMenuStore";
 import "@/components/Sidebar/FileExplorer/ContextMenu.css";
@@ -43,11 +44,13 @@ interface MenuItem {
 
 function buildMenuItems(
   revealLabel: string,
+  viewLabel: string,
   changeLabel: string,
   deleteLabel: string,
   copyLabel: string
 ): MenuItem[] {
   return [
+    { id: "viewImage", label: viewLabel, icon: <ZoomIn size={14} /> },
     { id: "change", label: changeLabel, icon: <ImagePlus size={14} /> },
     {
       id: "delete",
@@ -80,6 +83,7 @@ export function ImageContextMenu({ onAction }: ImageContextMenuProps) {
     () =>
       buildMenuItems(
         revealLabel,
+        t("imageMenu.viewImage"),
         t("imageMenu.changeImage"),
         t("imageMenu.deleteImage"),
         t("imageMenu.copyPath")

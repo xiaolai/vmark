@@ -54,6 +54,15 @@ export interface ImageMenuRequest {
   imageNodePos: number;
 }
 
+/** What the read-only image viewer needs. */
+export interface ImageViewerRequest {
+  /** The rendered source (asset URL or external URL). */
+  src: string;
+  alt?: string;
+  /** Element that opened the viewer; focus returns here on close. */
+  trigger?: HTMLElement | null;
+}
+
 /** What the footnote popup needs to edit a footnote. */
 export interface FootnotePopupRequest {
   label: string;
@@ -129,6 +138,8 @@ type ImagePasteToastRequest = SingleImagePasteToast | MultiImagePasteToast;
 export interface HostPopups {
   openMediaPopup: (request: MediaPopupRequest) => void;
   openImageMenu: (request: ImageMenuRequest) => void;
+  /** Open the read-only image viewer (Alt-click on an image). */
+  openImageViewer: (request: ImageViewerRequest) => void;
   /**
    * Open the footnote editor.
    *
@@ -187,6 +198,7 @@ export interface HostPopups {
 const DEFAULTS: HostPopups = {
   openMediaPopup: () => {},
   openImageMenu: () => {},
+  openImageViewer: () => {},
   openFootnotePopup: () => {},
   // No toolbar to close, so Escape was NOT consumed — falling through is the
   // correct standalone behaviour, and `true` here would swallow the key.
@@ -217,6 +229,7 @@ export function resetHostPopups(): void {
 export const hostPopups: HostPopups = {
   openMediaPopup: (request) => bound.openMediaPopup(request),
   openImageMenu: (request) => bound.openImageMenu(request),
+  openImageViewer: (request) => bound.openImageViewer(request),
   openFootnotePopup: (request) => bound.openFootnotePopup(request),
   dismissUniversalToolbar: () => bound.dismissUniversalToolbar(),
   openLinkPopup: (request) => bound.openLinkPopup(request),

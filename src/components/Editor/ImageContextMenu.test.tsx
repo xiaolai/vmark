@@ -66,9 +66,10 @@ describe("ImageContextMenu", () => {
 
   // ── Rendering ────────────────────────────────────────────────────
 
-  it("renders all four menu items when open", () => {
+  it("renders all five menu items when open", () => {
     render(<ImageContextMenu onAction={onAction} />);
 
+    expect(screen.getByText("View Image…")).toBeInTheDocument();
     expect(screen.getByText("Change Image…")).toBeInTheDocument();
     expect(screen.getByText("Delete Image")).toBeInTheDocument();
     expect(screen.getByText("Copy Image Path")).toBeInTheDocument();
@@ -118,6 +119,13 @@ describe("ImageContextMenu", () => {
   });
 
   // ── Menu item clicks ────────────────────────────────────────────
+
+  it("calls onAction with 'viewImage' on View Image click", () => {
+    render(<ImageContextMenu onAction={onAction} />);
+    fireEvent.click(screen.getByText("View Image…"));
+    expect(onAction).toHaveBeenCalledWith("viewImage");
+    expect(mocks.closeMenu).toHaveBeenCalled();
+  });
 
   it("calls onAction with 'change' and closes menu on Change Image click", () => {
     render(<ImageContextMenu onAction={onAction} />);
@@ -268,7 +276,7 @@ describe("ImageContextMenu", () => {
   it("renders each item as a button with role=menuitem", () => {
     render(<ImageContextMenu onAction={onAction} />);
     const items = screen.getAllByRole("menuitem");
-    expect(items).toHaveLength(4);
+    expect(items).toHaveLength(5);
     for (const item of items) {
       expect(item.tagName).toBe("BUTTON");
       expect(item).toHaveAttribute("type", "button");
@@ -279,7 +287,7 @@ describe("ImageContextMenu", () => {
 
   it("focuses the first item when the menu opens", () => {
     render(<ImageContextMenu onAction={onAction} />);
-    expect(screen.getByText("Change Image…").closest("button")).toHaveFocus();
+    expect(screen.getByText("View Image…").closest("button")).toHaveFocus();
   });
 
   it("uses a roving tabindex (focused item = 0, others = -1)", () => {
@@ -289,6 +297,7 @@ describe("ImageContextMenu", () => {
     expect(items[1]).toHaveAttribute("tabindex", "-1");
     expect(items[2]).toHaveAttribute("tabindex", "-1");
     expect(items[3]).toHaveAttribute("tabindex", "-1");
+    expect(items[4]).toHaveAttribute("tabindex", "-1");
   });
 
   it("moves focus to the next item on ArrowDown", async () => {
@@ -297,7 +306,7 @@ describe("ImageContextMenu", () => {
     // The first item is focused on open; keys dispatch to it and bubble
     // to the container's onKeyDown handler.
     await user.keyboard("{ArrowDown}");
-    expect(screen.getByText("Delete Image").closest("button")).toHaveFocus();
+    expect(screen.getByText("Change Image…").closest("button")).toHaveFocus();
   });
 
   it("moves focus to the previous item on ArrowUp (wraps to last)", async () => {
@@ -324,10 +333,10 @@ describe("ImageContextMenu", () => {
   it("activates the focused item with Enter", async () => {
     const user = userEvent.setup();
     render(<ImageContextMenu onAction={onAction} />);
-    // Move to the Delete item, then activate via Enter.
+    // Move to Change Image, then activate via Enter.
     await user.keyboard("{ArrowDown}");
     await user.keyboard("{Enter}");
-    expect(onAction).toHaveBeenCalledWith("delete");
+    expect(onAction).toHaveBeenCalledWith("change");
     expect(mocks.closeMenu).toHaveBeenCalled();
   });
 
@@ -336,7 +345,7 @@ describe("ImageContextMenu", () => {
     render(<ImageContextMenu onAction={onAction} />);
     // First item is focused on open; Space activates it.
     await user.keyboard("[Space]");
-    expect(onAction).toHaveBeenCalledWith("change");
+    expect(onAction).toHaveBeenCalledWith("viewImage");
     expect(mocks.closeMenu).toHaveBeenCalled();
   });
 

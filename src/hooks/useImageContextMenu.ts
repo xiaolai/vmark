@@ -1,15 +1,19 @@
 /**
  * Image Context Menu Hook
  *
- * Purpose: Handles actions from the image context menu — Change Image,
- *   Delete Image, Copy Image Path, and Reveal (Finder / Explorer / file manager).
+ * Purpose: Handles actions from the image context menu — View Image, Change
+ *   Image, Delete Image, Copy Image Path, and Reveal (Finder / Explorer / file
+ *   manager).
  *
  * Key decisions:
  *   - Change Image replaces the src attribute without removing/reinserting node
  *   - Copy path resolves to absolute path (relative → absolute via document dir)
  *   - Reveal uses Tauri's revealItemInDir; its failure message names the platform's file manager
+ *   - View Image reads the RENDERED element via `nodeDOM`, so it opens the
+ *     resolved asset URL rather than the document's portable relative path
  *
  * @coordinates-with imageContextMenuStore.ts — reads menu state (position, nodePos)
+ * @coordinates-with stores/imageViewerStore.ts — read-only viewer state
  * @coordinates-with services/media/imageOperations.ts — copyImageToAssets for new images
  * @module hooks/useImageContextMenu
  */
@@ -21,6 +25,7 @@ import { dirname, join } from "@tauri-apps/api/path";
 import { imeToast as toast } from "@/services/ime/imeToast";
 import type { EditorView } from "@tiptap/pm/view";
 import { useImageContextMenuStore } from "@/stores/imageContextMenuStore";
+import { useImageViewerStore } from "@/stores/imageViewerStore";
 import { copyImageToAssets } from "@/services/media/imageOperations";
 import { useDocumentFilePath } from "@/hooks/useDocumentState";
 import { imageContextMenuWarn, imageContextMenuError } from "@/utils/debug";
@@ -72,6 +77,37 @@ export function useImageContextMenu(getEditorView: GetEditorView) {
       }
 
       switch (action) {
+        case "viewImage": {
+          const node = view.state.doc.nodeAt(imageNodePos);
+          if (!node || (node.type.name !== "image" && node.type.name !== "block_image")) {
+            imageContextMenuWarn("No image node at position");
+            return;
+          }
+          // The rendered element carries the RESOLVED source (asset:// for a
+          // relative path); the node attribute is the portable text.
+          const nodeDom = view.nodeDOM(imageNodePos);
+          const img =
+            nodeDom instanceof HTMLImageElement
+              ? nodeDom
+              : nodeDom instanceof HTMLElement
+                ? nodeDom.querySelector("img")
+                : null;
+          if (!img) {
+            imageContextMenuWarn("No rendered image for node");
+            return;
+          }
+          // `img.src` resolves an empty attribute to the document URL; the
+          // attribute keeps "nothing rendered" distinguishable.
+          const src = img.currentSrc || img.getAttribute("src") || "";
+          if (!src) return;
+          useImageViewerStore.getState().open({
+            src,
+            alt: img.alt || String(node.attrs.alt ?? ""),
+            trigger: img,
+          });
+          break;
+        }
+
         case "change": {
           if (isChangingImage) return;
           isChangingImage = true;

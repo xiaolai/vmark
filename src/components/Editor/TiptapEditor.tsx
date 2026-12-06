@@ -59,7 +59,7 @@ import { useFocusedPaneTiptapRegistration } from "@/hooks/useFocusedPaneTiptapRe
 import { useFocusedPaneState } from "@/hooks/useIsFocusedPane";
 import { extractTiptapContext } from "@/plugins/formatToolbar/tiptapContext";
 import { useImageDragDrop } from "@/hooks/useImageDragDrop";
-import { ImageContextMenu } from "./ImageContextMenu";
+import { ImageChrome } from "./ImageViewer/ImageChrome";
 import { useTiptapContentSync } from "./useTiptapContentSync";
 import { useTiptapFlush } from "./useTiptapFlush";
 import { useWysiwygScrollMemory } from "./useWysiwygScrollMemory";
@@ -357,7 +357,7 @@ export function TiptapEditorInner({ hidden = false, readOnly = false, preview = 
       <div ref={editorContainerRef} className="tiptap-editor" style={hidden ? { display: "none" } : undefined}>
         <EditorContent editor={editor} />
       </div>
-      {!hidden && <ImageContextMenu onAction={(action) => void handleImageContextMenuAction(action)} />}
+      {!hidden && <ImageChrome onAction={(action) => void handleImageContextMenuAction(action)} />}
     </>
   );
 }

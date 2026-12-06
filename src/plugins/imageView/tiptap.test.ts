@@ -7,6 +7,10 @@ import { installFakeIntersectionObserver, onlyObserver } from "@/test/fakeInters
 import { installFakeAnimationFrames } from "@/test/fakeAnimationFrames";
 import { resetNearViewportForTest } from "@/plugins/shared/nearViewport";
 import { bindHostDocument, resetHostDocument } from "@/plugins/shared/hostDocument";
+import { bindHostPopups } from "@/plugins/shared/hostPopups";
+
+const mockOpenImageViewer = vi.fn();
+bindHostPopups({ openImageViewer: mockOpenImageViewer });
 
 // Mock dependencies before imports
 vi.mock("@tauri-apps/api/core", () => ({
@@ -393,6 +397,55 @@ describe("ImageNodeView", () => {
     expect(nodeView.dom.classList.contains("ProseMirror-selectednode")).toBe(false);
   });
 
+  it("opens the read-only viewer on Alt+click", () => {
+    const node = {
+      attrs: { src: "https://example.com/image.png", alt: "图片説明", title: "" },
+      type: { name: "image" },
+    } as never;
+    nodeView = new ImageNodeView(node, () => 0, mockEditor);
+
+    nodeView.dom.dispatchEvent(new MouseEvent("click", { altKey: true, bubbles: true }));
+
+    expect(mockOpenImageViewer).toHaveBeenCalledWith({
+      src: "https://example.com/image.png",
+      alt: "图片説明",
+      trigger: nodeView.dom,
+    });
+  });
+
+  it("does not open the viewer on a plain click", () => {
+    const node = {
+      attrs: { src: "https://example.com/image.png", alt: "", title: "" },
+      type: { name: "image" },
+    } as never;
+    nodeView = new ImageNodeView(node, () => 0, mockEditor);
+
+    nodeView.dom.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+    expect(mockOpenImageViewer).not.toHaveBeenCalled();
+  });
+
+  it("stays inert on Alt+click when no source has rendered", () => {
+    const node = {
+      attrs: { src: "", alt: "", title: "" },
+      type: { name: "image" },
+    } as never;
+    nodeView = new ImageNodeView(node, () => 0, mockEditor);
+
+    nodeView.dom.dispatchEvent(new MouseEvent("click", { altKey: true, bubbles: true }));
+
+    expect(mockOpenImageViewer).not.toHaveBeenCalled();
+  });
+
+  it("makes the image programmatically focusable for focus restore", () => {
+    const node = {
+      attrs: { src: "https://example.com/image.png", alt: "", title: "" },
+      type: { name: "image" },
+    } as never;
+    nodeView = new ImageNodeView(node, () => 0, mockEditor);
+    expect(nodeView.dom.tabIndex).toBe(-1);
+  });
+
   it("destroy cleans up event listeners", () => {
     const node = {
       attrs: { src: "https://example.com/image.png", alt: "", title: "" },
@@ -404,6 +457,7 @@ describe("ImageNodeView", () => {
     nodeView.destroy();
     expect(removeEventListenerSpy).toHaveBeenCalledWith("contextmenu", expect.any(Function));
     expect(removeEventListenerSpy).toHaveBeenCalledWith("dblclick", expect.any(Function));
+    expect(removeEventListenerSpy).toHaveBeenCalledWith("click", expect.any(Function));
   });
 
   it("handles data: URLs as external", () => {

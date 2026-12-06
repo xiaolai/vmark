@@ -20,6 +20,7 @@ import {
   bindHostPopups,
   type MediaPopupRequest,
   type ImageMenuRequest,
+  type ImageViewerRequest,
   type FootnotePopupRequest,
 } from "@/plugins/shared/hostPopups";
 import { useSettingsStore, useShortcutsStore } from "@/stores/settingsStore";
@@ -54,6 +55,7 @@ import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { useFootnotePopupStore } from "@/stores/footnotePopupStore";
 import { useMediaPopupStore } from "@/stores/mediaPopupStore";
 import { useImageContextMenuStore } from "@/stores/imageContextMenuStore";
+import { useImageViewerStore } from "@/stores/imageViewerStore";
 import { useLinkPopupStore } from "@/stores/linkPopupStore";
 import { useLinkCreatePopupStore } from "@/stores/linkCreatePopupStore";
 import { useWikiLinkPopupStore } from "@/stores/wikiLinkPopupStore";
@@ -179,6 +181,8 @@ export function bindPluginHostSettings(): void {
       useMediaPopupStore.getState().openPopup(request),
     openImageMenu: (request: ImageMenuRequest) =>
       useImageContextMenuStore.getState().openMenu(request),
+    openImageViewer: (request: ImageViewerRequest) =>
+      useImageViewerStore.getState().open(request),
     openFootnotePopup: (r: FootnotePopupRequest) =>
       useFootnotePopupStore
         .getState()
