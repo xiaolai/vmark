@@ -222,6 +222,7 @@ Umfassende Bildunterstützung:
 - Automatisch in den Projektasset-Ordner kopieren
 - Doppelklick zum Bearbeiten des Quellpfads und Alt-Texts — die Abmessungen des Bildes werden schreibgeschützt angezeigt
 - Rechtsklick für Bild ändern, Bild löschen, Pfad kopieren und Im Finder anzeigen (Im Explorer anzeigen unter Windows, Im Dateimanager anzeigen unter Linux)
+- Einen schreibgeschützten Bildbetrachter öffnen — `Alt`/`Option` + Klick auf ein Bild, **Bild anzeigen…** im Rechtsklickmenü wählen oder im Quellmodus die schwebende Vorschau des Bildes anklicken; der Betrachter bietet die Voreinstellungen 100 %, 200 %, 400 % und Einpassen, zeigerverankertes Mausrad-Zoomen und Ziehen zum Verschieben und ändert das Dokument nie
 - Zwischen Inline- und Block-Anzeige wechseln
 
 ## Video & Audio

@@ -222,6 +222,7 @@ Soporte integral de imágenes:
 - Copia automática a la carpeta de recursos del proyecto
 - Doble clic para editar la ruta de origen y el texto alternativo — las dimensiones de la imagen se muestran en solo lectura
 - Clic derecho para Cambiar imagen, Eliminar imagen, Copiar ruta de imagen y Mostrar en Finder (Mostrar en Explorador en Windows, Mostrar en gestor de archivos en Linux)
+- Abrir un visor de imágenes de solo lectura — `Alt`/`Option` + clic en una imagen, elegir **Ver imagen…** en su menú contextual, o hacer clic en la vista previa flotante de la imagen en el modo Fuente; el visor ofrece los preajustes 100 %, 200 %, 400 % y Ajustar, zoom con la rueda anclado al puntero y arrastre para desplazar, y nunca modifica el documento
 - Alternar entre visualización en línea y en bloque
 
 ## Vídeo y Audio

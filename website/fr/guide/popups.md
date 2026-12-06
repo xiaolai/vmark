@@ -109,6 +109,8 @@ En mode Source, cliquer sur la syntaxe d'image `![alt](path)` ouvre la même fen
 
 Le mode Source affiche aussi une **prévisualisation** flottante du média — une image, ou un lecteur vidéo ou audio avec des contrôles de lecture natifs. Elle apparaît tant que le curseur se trouve dans `![alt](path)` (sans texte sélectionné), et lorsque la souris survole la syntaxe ; la prévisualisation du curseur l'emporte sur celle du survol. Le chemin doit se terminer par une extension d'image, de vidéo ou d'audio reconnue (ou être une URL `data:image/`). La prévisualisation est masquée tant que la fenêtre contextuelle multimédia est ouverte.
 
+Pour les images, la prévisualisation est aussi un bouton : cliquez dessus, ou focalisez-la et appuyez sur `Enter` / `Space`, pour ouvrir la visionneuse d'images en lecture seule. Un bref délai de grâce maintient la prévisualisation visible pendant que le pointeur passe de la syntaxe à celle-ci.
+
 ## Menu contextuel d'image
 
 Un clic droit sur une image en mode WYSIWYG ouvre un menu contextuel avec des actions rapides (séparé de la fenêtre contextuelle de modification par double-clic).
@@ -120,6 +122,7 @@ Un clic droit sur une image en mode WYSIWYG ouvre un menu contextuel avec des ac
 | Action | Description |
 |--------|-------------|
 | Changer l'image | Ouvrir un sélecteur de fichiers pour remplacer l'image |
+| Afficher l'image… | Ouvrir l'image dans la visionneuse zoom en lecture seule |
 | Supprimer l'image | Supprimer l'image du document |
 | Copier le chemin | Copier le chemin source de l'image dans le presse-papiers |
 | Révéler dans le Finder | Ouvrir l'emplacement du fichier image dans votre gestionnaire de fichiers (le libellé s'adapte selon la plateforme) |

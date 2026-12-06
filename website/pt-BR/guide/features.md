@@ -223,6 +223,7 @@ Suporte abrangente a imagens:
 - Copiar automaticamente para a pasta de ativos do projeto
 - Duplo clique para editar o caminho da fonte e o texto alternativo — as dimensões da imagem são exibidas somente para leitura
 - Clique com o botão direito para Alterar imagem, Excluir imagem, Copiar caminho e Mostrar no Finder (Mostrar no Explorador no Windows, Mostrar no gerenciador de arquivos no Linux)
+- Abrir um visualizador de imagens somente leitura — `Alt`/`Option` + clique em uma imagem, escolha **Ver imagem…** no menu de contexto, ou clique na prévia flutuante da imagem no modo Fonte; o visualizador oferece os predefinidos 100 %, 200 %, 400 % e Ajustar, zoom com a roda ancorado no ponteiro e arrastar para deslocar, e nunca altera o documento
 - Alternar entre exibição inline e em bloco
 
 ## Vídeo e Áudio

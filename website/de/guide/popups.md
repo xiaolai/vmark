@@ -103,6 +103,8 @@ Im Quellmodus öffnet das Klicken auf Bildsyntax `![alt](path)` dasselbe Medien-
 
 Der Quellmodus zeigt außerdem eine schwebende **Vorschau** des Mediums — ein Bild oder einen Video- bzw. Audioplayer mit nativen Wiedergabe-Steuerelementen. Sie erscheint, solange der Cursor innerhalb von `![alt](path)` steht (ohne ausgewählten Text), und wenn die Maus über der Syntax schwebt; die Vorschau des Cursors hat Vorrang vor der Hover-Vorschau. Der Pfad muss auf eine erkannte Bild-, Video- oder Audioendung enden (oder eine `data:image/`-URL sein). Die Vorschau wird ausgeblendet, solange das Medien-Popup geöffnet ist.
 
+Bei Bildern ist die Vorschau zugleich eine Schaltfläche: Klicken Sie darauf oder fokussieren Sie sie und drücken Sie `Enter` / `Space`, um den schreibgeschützten Bildbetrachter zu öffnen. Eine kurze Kulanzzeit hält die Vorschau sichtbar, während der Zeiger von der Syntax in sie hineinwandert.
+
 ## Bild-Kontextmenü
 
 Rechtsklick auf ein Bild im WYSIWYG-Modus öffnet ein Kontextmenü mit Schnellaktionen (getrennt vom Doppelklick-Bearbeitungs-Popup).
@@ -113,6 +115,7 @@ Rechtsklick auf ein Bild im WYSIWYG-Modus öffnet ein Kontextmenü mit Schnellak
 | Aktion | Beschreibung |
 |--------|--------------|
 | Bild ändern | Dateiauswahl öffnen, um das Bild zu ersetzen |
+| Bild anzeigen… | Das Bild im schreibgeschützten Zoom-Betrachter öffnen |
 | Bild löschen | Das Bild aus dem Dokument entfernen |
 | Pfad kopieren | Den Quellpfad des Bildes in die Zwischenablage kopieren |
 | Im Finder anzeigen | Den Speicherort der Bilddatei im Dateimanager öffnen (Beschriftung passt sich je nach Plattform an) |

@@ -222,6 +222,7 @@ Supporto completo per le immagini:
 - Copia automatica nella cartella delle risorse del progetto
 - Doppio clic per modificare il percorso sorgente e il testo alternativo — le dimensioni dell'immagine sono mostrate in sola lettura
 - Clic destro per Cambia immagine, Elimina immagine, Copia percorso e Mostra nel Finder (Mostra in Esplora risorse su Windows, Mostra nel gestore file su Linux)
+- Apri un visualizzatore di immagini in sola lettura — `Alt`/`Option` + clic su un'immagine, scegli **Visualizza immagine…** dal suo menu contestuale, oppure fai clic sull'anteprima fluttuante dell'immagine in modalità Sorgente; il visualizzatore offre i preset 100 %, 200 %, 400 % e Adatta, zoom con la rotella ancorato al puntatore e trascinamento per spostarsi, e non modifica mai il documento
 - Alterna tra visualizzazione inline e a blocco
 
 ## Video e Audio

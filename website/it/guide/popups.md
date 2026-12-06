@@ -103,6 +103,8 @@ In modalità Sorgente, facendo clic sulla sintassi dell'immagine `![alt](path)` 
 
 La modalità Sorgente mostra anche un'**anteprima** fluttuante del media — un'immagine, oppure un lettore video o audio con controlli di riproduzione nativi. Compare mentre il cursore si trova all'interno di `![alt](path)` (senza testo selezionato) e quando il mouse passa sopra la sintassi; l'anteprima del cursore ha la precedenza su quella al passaggio del mouse. Il percorso deve terminare con un'estensione di immagine, video o audio riconosciuta (oppure essere un URL `data:image/`). L'anteprima si nasconde mentre il popup media è aperto.
 
+Per le immagini, l'anteprima è anche un pulsante: fai clic su di essa, oppure portala a fuoco e premi `Enter` / `Space`, per aprire il visualizzatore di immagini in sola lettura. Un breve periodo di tolleranza mantiene l'anteprima visibile mentre il puntatore passa dalla sintassi a essa.
+
 ## Menu Contestuale Immagine
 
 Cliccando con il tasto destro su un'immagine in modalità WYSIWYG si apre un menu contestuale con azioni rapide (separato dal popup di modifica con doppio clic).
@@ -113,6 +115,7 @@ Cliccando con il tasto destro su un'immagine in modalità WYSIWYG si apre un men
 | Azione | Descrizione |
 |--------|-------------|
 | Cambia Immagine | Apri un selettore di file per sostituire l'immagine |
+| Visualizza immagine… | Apri l'immagine nel visualizzatore zoom in sola lettura |
 | Elimina Immagine | Rimuovi l'immagine dal documento |
 | Copia Percorso | Copia il percorso sorgente dell'immagine negli appunti |
 | Mostra nel Finder | Apri la posizione del file immagine nel gestore file (l'etichetta si adatta in base alla piattaforma) |

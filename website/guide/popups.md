@@ -103,6 +103,8 @@ In Source mode, clicking on image syntax `![alt](path)` opens the same media pop
 
 Source mode also shows a floating **preview** of the media — an image, or a video or audio player with native playback controls. It appears while the cursor is inside `![alt](path)` (with no text selected), and when the mouse hovers over the syntax; the cursor's preview wins over the hover one. The path must end in a recognized image, video or audio extension (or be a `data:image/` URL). The preview hides while the media popup is open.
 
+For images, the preview is also a button: click it, or focus it and press `Enter` / `Space`, to open the read-only image viewer. A short grace period keeps the preview visible while the pointer moves from the syntax into it.
+
 ## Image Context Menu
 
 Right-clicking on an image in WYSIWYG mode opens a context menu with quick actions (separate from the double-click edit popup).
@@ -113,6 +115,7 @@ Right-clicking on an image in WYSIWYG mode opens a context menu with quick actio
 | Action | Description |
 |--------|-------------|
 | Change Image | Open a file picker to replace the image |
+| View Image… | Open the image in the read-only zoom viewer |
 | Delete Image | Remove the image from the document |
 | Copy Path | Copy the image source path to clipboard |
 | Reveal in Finder | Open the image file location in your file manager (label adapts per platform) |

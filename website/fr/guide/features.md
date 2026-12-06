@@ -223,6 +223,7 @@ Prise en charge complète des images :
 - Copie automatique dans le dossier des ressources du projet
 - Double-clic pour modifier le chemin source et le texte alternatif — les dimensions de l'image sont affichées en lecture seule
 - Clic droit pour Changer l'image, Supprimer l'image, Copier le chemin et Afficher dans le Finder (Afficher dans l'Explorateur sous Windows, Afficher dans le gestionnaire de fichiers sous Linux)
+- Ouvrir une visionneuse d'images en lecture seule — `Alt`/`Option` + clic sur une image, choisir **Afficher l'image…** dans son menu contextuel, ou cliquer sur la prévisualisation flottante de l'image en mode Source ; la visionneuse propose les préréglages 100 %, 200 %, 400 % et Ajuster, un zoom à la molette ancré sur le pointeur et un déplacement par glisser, et ne modifie jamais le document
 - Basculer entre l'affichage en ligne et en bloc
 
 ## Vidéo et audio

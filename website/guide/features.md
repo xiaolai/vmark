@@ -223,6 +223,7 @@ Comprehensive image support:
 - Auto-copy to project assets folder
 - Double-click to edit the source path and alt text — the image's dimensions are shown read-only
 - Right-click for Change Image, Delete Image, Copy Path and Reveal in Finder (Show in Explorer on Windows, Show in File Manager on Linux)
+- Open a read-only image viewer — `Alt`/`Option` + click an image, choose **View Image…** from its right-click menu, or click the image's floating preview in Source mode; the viewer offers 100 %, 200 %, 400 % and Fit presets, pointer-anchored wheel zoom and drag-to-pan, and never changes the document
 - Toggle between inline and block display
 
 ## Video & Audio
