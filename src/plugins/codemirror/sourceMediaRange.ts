@@ -19,7 +19,7 @@ import type { EditorView } from "@codemirror/view";
 import { getMediaType } from "@/utils/mediaPathDetection";
 
 /** Media type for preview rendering. */
-export type MediaType = "image" | "video" | "audio";
+type MediaType = "image" | "video" | "audio";
 
 /** A media markdown range and the data the preview needs. */
 export interface MediaRange {
