@@ -2,19 +2,21 @@
 //!
 //! Purpose: Detect Pandoc installation and export markdown via Pandoc CLI.
 //! Uses stdin piping to avoid temp files. Runs blocking I/O on a dedicated
-//! thread with a timeout to avoid stalling the async runtime.
+//! thread with a timeout to avoid stalling the async runtime. An explicit
+//! Settings Detect re-reads the login PATH before probing; the mount-time
+//! probe uses the cached one.
 //!
 //! @coordinates-with export_target/mod.rs — the save-panel choice `export_via_pandoc` may write to
 //! @coordinates-with pandoc/run.rs — run_pandoc() blocking subprocess execution
 //! @coordinates-with ai_provider/spawn.rs — build_command() for cross-platform spawn
-//! @coordinates-with ai_provider/login_path.rs — login_shell_path() for PATH resolution; ai_provider/spawn.rs — which_command()
+//! @coordinates-with ai_provider/login_path.rs — login_shell_path() for PATH resolution, refresh_login_shell_path() for an explicit Detect; ai_provider/spawn.rs — which_command()
 
 use std::time::Duration;
 use tauri::command;
 
 use crate::ai_provider::{
     build_command, capture_stdout_with_timeout, first_spawnable_path, login_shell_path,
-    which_command,
+    refresh_login_shell_path, which_command,
 };
 
 /// Allowed output extensions (strict allowlist).
@@ -80,12 +82,18 @@ pub struct PandocInfo {
 
 /// Detect whether Pandoc is installed and return its absolute path + version.
 ///
+/// `refresh` re-reads the login shell / registry PATH before searching: the
+/// Settings Detect button passes `true` so a tool installed while VMark was
+/// running is found without a restart (#1799). The mount-time probe passes
+/// `false` and stays cheap — it does not spawn a shell.
+///
 /// `async` + `spawn_blocking` because detection spawns subprocesses
 /// (`which pandoc`, `pandoc --version`) — a sync command would run them on
 /// the main thread and beachball the UI.
 #[command]
-pub async fn detect_pandoc() -> PandocInfo {
-    tokio::task::spawn_blocking(detect_pandoc_blocking)
+pub async fn detect_pandoc(refresh: Option<bool>) -> PandocInfo {
+    let refresh = refresh.unwrap_or(false);
+    tokio::task::spawn_blocking(move || detect_pandoc_blocking(refresh))
         .await
         .unwrap_or_else(|e| {
             log::warn!("[pandoc] detection task failed: {e}");
@@ -97,8 +105,27 @@ pub async fn detect_pandoc() -> PandocInfo {
         })
 }
 
+/// Run detection, re-reading the PATH first when `refresh` is set. Both
+/// closures are injected so the order is testable without spawning a shell or
+/// touching the process-wide PATH cache.
+fn detect_pandoc_with<P, D>(refresh: bool, refresh_path: P, probe: D) -> PandocInfo
+where
+    P: FnOnce(),
+    D: FnOnce() -> PandocInfo,
+{
+    if refresh {
+        refresh_path();
+    }
+    probe()
+}
+
 /// Blocking body of `detect_pandoc` (runs on the blocking thread pool).
-fn detect_pandoc_blocking() -> PandocInfo {
+fn detect_pandoc_blocking(refresh: bool) -> PandocInfo {
+    detect_pandoc_with(refresh, refresh_login_shell_path, probe_installed_pandoc)
+}
+
+/// Resolve Pandoc and read its version from the current PATH.
+fn probe_installed_pandoc() -> PandocInfo {
     let path = match resolve_pandoc_path() {
         Some(p) => p,
         None => {

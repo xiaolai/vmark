@@ -6,7 +6,8 @@
 //! suppressed — issue #1091), the `build_command` constructor (which never
 //! puts a shell in front of the program, so a Windows `.cmd` shim gets the
 //! standard library's batch-file argument escaping), the PATH-hijack-safe
-//! `where.exe` / `which` lookup, and the PowerShell `$PROFILE` PATH probe.
+//! `where.exe` / `which` lookup, and the PowerShell PATH probe that composes
+//! the current registry PATH with the inherited one and `$PROFILE` additions.
 
 use std::process::Command;
 
@@ -200,12 +201,56 @@ pub(crate) fn parse_sentinel(raw: &str, start: &str, end: &str) -> Option<String
 // Windows PowerShell PATH Probe
 // ============================================================================
 
-/// Spawn PowerShell to get the full PATH including `$PROFILE` additions.
+/// Sentinels around the probed PATH, shared by the script builder and the
+/// parser so the two cannot drift. Compiled for tests on every platform (the
+/// script builder is unit-tested there); outside tests only Windows uses them.
+#[cfg(any(target_os = "windows", test))]
+pub(crate) const WINDOWS_PATH_START: &str = "__VMARK_PATH_START__";
+#[cfg(any(target_os = "windows", test))]
+pub(crate) const WINDOWS_PATH_END: &str = "__VMARK_PATH_END__";
+
+/// The PowerShell command the Windows PATH probe runs.
+///
+/// `$env:Path` is the environment block VMark inherited when it started, plus
+/// whatever the PowerShell profile prepended to it. A process that predates a
+/// PATH edit (an auto-update, a long-running instance) keeps that stale block,
+/// so the CURRENT Machine and User values are read from the registry too —
+/// **appended as fallbacks**. The inherited path stays first so every lookup
+/// that worked before (including a profile's preferred shim) keeps its
+/// precedence; the registry entries only add directories nobody could see yet.
+/// Empty or missing sources are dropped before the join — a missing value must
+/// not become a bare `;;` entry. The values are used exactly as
+/// `GetEnvironmentVariable` returns them: it has already expanded a
+/// `REG_EXPAND_SZ` value and left a `REG_SZ` literal alone, and `$env:Path` is
+/// the OS-built environment block. Expanding again would rewrite a directory
+/// whose name literally contains `%NAME%`.
+///
+/// Pure string construction, so it is testable on every CI platform; only
+/// [`windows_profile_path`] is Windows-only, so outside tests this exists only
+/// where it is called.
+#[cfg(any(target_os = "windows", test))]
+pub(crate) fn windows_path_probe_script() -> String {
+    format!(
+        "$machine = [Environment]::GetEnvironmentVariable('Path','Machine'); \
+         $user = [Environment]::GetEnvironmentVariable('Path','User'); \
+         $parts = @($env:Path, $machine, $user) | \
+         Where-Object {{ -not [string]::IsNullOrEmpty($_) }}; \
+         Write-Output '{start}'; \
+         Write-Output ($parts -join ';'); \
+         Write-Output '{end}'",
+        start = WINDOWS_PATH_START,
+        end = WINDOWS_PATH_END,
+    )
+}
+
+/// Spawn PowerShell to get the full, CURRENT PATH.
 ///
 /// Many Windows CLI tools (claude, codex, fnm, volta, etc.) add themselves
 /// to PATH via the PowerShell profile rather than the system environment
-/// variables.  This mirrors the macOS approach where we spawn a login shell
-/// to source `.zshrc`/`.bashrc`.
+/// variables, so the probe keeps `$env:Path`. The registry's Machine and User
+/// values are read as well, because no process can see a PATH edit made after
+/// it started (#1799). This mirrors the macOS approach where we spawn a login
+/// shell to source `.zshrc`/`.bashrc`.
 ///
 /// Returns `None` if PowerShell is unavailable, times out (3s), or produces
 /// empty output.
@@ -213,17 +258,13 @@ pub(crate) fn parse_sentinel(raw: &str, start: &str, end: &str) -> Option<String
 pub(crate) fn windows_profile_path() -> Result<String, Option<CaptureFailure>> {
     use super::capture::capture_stdout_detailed;
 
-    const START: &str = "__VMARK_PATH_START__";
-    const END: &str = "__VMARK_PATH_END__";
-
+    let script = windows_path_probe_script();
     // Try pwsh (PowerShell 7+) first, then powershell.exe (Windows PowerShell 5.x)
     let shells = ["pwsh.exe", "powershell.exe"];
     let mut last_failure = None;
     for shell in &shells {
-        let cmd_str =
-            format!("Write-Output '{START}'; Write-Output $env:Path; Write-Output '{END}'");
         let mut command = Command::new(shell);
-        command.args(["-NoLogo", "-NonInteractive", "-Command", &cmd_str]);
+        command.args(["-NoLogo", "-NonInteractive", "-Command", script.as_str()]);
         let raw = match capture_stdout_detailed(
             command,
             std::time::Duration::from_secs(3),
@@ -237,7 +278,9 @@ pub(crate) fn windows_profile_path() -> Result<String, Option<CaptureFailure>> {
         };
         // parse_sentinel only matches END after START, so profile startup
         // noise containing the END marker can't panic or corrupt the value.
-        if let Some(path) = parse_sentinel(&raw, START, END).filter(|p| !p.is_empty()) {
+        if let Some(path) =
+            parse_sentinel(&raw, WINDOWS_PATH_START, WINDOWS_PATH_END).filter(|p| !p.is_empty())
+        {
             return Ok(path);
         }
         last_failure = None;

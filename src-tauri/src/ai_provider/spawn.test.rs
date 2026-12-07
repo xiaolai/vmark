@@ -361,6 +361,110 @@ fn every_which_caller_picks_through_the_shared_rule() {
     );
 }
 
+// ---------------------------------------------------------------------------
+// Windows PATH probe composes the CURRENT registry PATH (#1799)
+// ---------------------------------------------------------------------------
+
+/// A process that inherited its environment before a PATH edit (auto-update,
+/// a long-running instance) keeps the old block: `$env:Path` alone can never
+/// find a directory added since. The probe must ask the registry too.
+#[test]
+fn the_windows_probe_reads_the_registry_paths_as_appended_fallbacks() {
+    let script = windows_path_probe_script();
+    assert!(
+        script.contains("GetEnvironmentVariable('Path','Machine')"),
+        "the probe must read the machine PATH from the registry: {script}"
+    );
+    assert!(
+        script.contains("GetEnvironmentVariable('Path','User')"),
+        "the probe must read the user PATH from the registry: {script}"
+    );
+}
+
+/// Lookup precedence is unchanged for tools that already resolve: the
+/// inherited path (`$env:Path`, including what a PowerShell profile put in
+/// front of it) stays first, and the registry values are only appended as
+/// fallbacks. An executable a profile deliberately prefers, and one already on
+/// the inherited path, therefore keep their position; a directory only the
+/// registry knows about is still found at the end.
+///
+/// The merge itself runs inside PowerShell, which this harness cannot execute
+/// off Windows, so the policy is pinned here as the order of the one array it
+/// joins.
+#[test]
+fn an_executable_already_on_the_inherited_path_keeps_its_precedence() {
+    let script = windows_path_probe_script();
+    let parts = &script[script
+        .find("@(")
+        .expect("the probe must build one parts array")..];
+    let inherited = parts
+        .find("$env:Path")
+        .expect("the inherited PATH must be in the parts array");
+    let machine = parts
+        .find("$machine")
+        .expect("the machine PATH must be in the parts array");
+    let user = parts
+        .find("$user")
+        .expect("the user PATH must be in the parts array");
+    assert!(
+        inherited < machine && machine < user,
+        "the inherited PATH must come first and the registry values after it: {script}"
+    );
+}
+
+/// A missing user or machine PATH must not become an empty entry (a bare
+/// `;;`) or a failed PowerShell method call: empty sources are dropped before
+/// the surviving entries are joined.
+#[test]
+fn the_windows_probe_drops_empty_path_sources_before_joining() {
+    let script = windows_path_probe_script();
+    assert!(
+        script.contains("IsNullOrEmpty"),
+        "empty registry values must be filtered out: {script}"
+    );
+    assert!(
+        script.contains("Where-Object"),
+        "the filter must run before the join: {script}"
+    );
+    assert!(
+        script.contains("-join ';'"),
+        "entries must be joined with one separator: {script}"
+    );
+    assert!(
+        !script.contains("+ ';' +"),
+        "concatenation would emit a bare `;;` for a missing source: {script}"
+    );
+}
+
+/// No value is expanded a second time. `GetEnvironmentVariable` already
+/// expands a `REG_EXPAND_SZ` value and leaves a `REG_SZ` literal alone, and
+/// `$env:Path` is the OS-built environment block; expanding any of them again
+/// would rewrite a valid directory such as `C:\Tools\%NAME%\bin`.
+#[test]
+fn the_windows_probe_does_not_expand_the_path_values_again() {
+    let script = windows_path_probe_script();
+    assert!(
+        !script.contains("ExpandEnvironmentVariables"),
+        "the values must be used exactly as GetEnvironmentVariable returns them: {script}"
+    );
+}
+
+/// The PATH itself is written only between the sentinels, so profile startup
+/// noise cannot be mistaken for it (`parse_sentinel` keeps the existing rule).
+#[test]
+fn the_windows_probe_prints_the_path_between_the_sentinels() {
+    let script = windows_path_probe_script();
+    assert!(script.contains("Write-Output '__VMARK_PATH_START__'"));
+    assert!(script.contains("Write-Output '__VMARK_PATH_END__'"));
+    let start = script.find("__VMARK_PATH_START__").unwrap();
+    let value = script.find("-join ';'").unwrap();
+    let end = script.find("__VMARK_PATH_END__").unwrap();
+    assert!(
+        start < value && value < end,
+        "the joined PATH must sit between the markers: {script}"
+    );
+}
+
 #[test]
 fn executable_names_try_each_spawnable_suffix_only_on_windows() {
     assert_eq!(executable_names("actionlint", false), ["actionlint"]);

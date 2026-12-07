@@ -226,6 +226,45 @@ fn resolve_pandoc_path_returns_option() {
     }
 }
 
+// ---- Explicit Detect re-reads the login PATH (#1799) ----
+
+fn unavailable() -> PandocInfo {
+    PandocInfo {
+        available: false,
+        path: None,
+        version: None,
+    }
+}
+
+/// A PATH entry added while VMark is running only helps if Detect re-reads
+/// the login shell/registry PATH BEFORE it searches it.
+#[test]
+fn an_explicit_detect_re_reads_the_login_path_before_probing() {
+    let order = std::cell::RefCell::new(Vec::new());
+    let info = detect_pandoc_with(
+        true,
+        || order.borrow_mut().push("refresh-path"),
+        || {
+            order.borrow_mut().push("probe");
+            unavailable()
+        },
+    );
+
+    assert_eq!(*order.borrow(), ["refresh-path", "probe"]);
+    assert!(!info.available);
+}
+
+/// Mount-time detection must stay cheap: it must not spawn the login shell.
+#[test]
+fn a_mount_time_detect_leaves_the_cached_login_path_alone() {
+    let info = detect_pandoc_with(
+        false,
+        || panic!("mount-time detection must not re-read the login PATH"),
+        unavailable,
+    );
+    assert!(!info.available);
+}
+
 // ---- PANDOC_TIMEOUT constant ----
 
 #[test]

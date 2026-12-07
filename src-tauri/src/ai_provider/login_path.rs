@@ -250,8 +250,9 @@ pub(crate) fn login_shell_path() -> String {
 }
 
 /// Read the login shell's PATH again. Blocks on the shell for up to its bound,
-/// so call it off the IPC thread.
-pub(super) fn refresh_login_shell_path() {
+/// so call it off the IPC thread. Both explicit Detect surfaces — AI providers
+/// and Document tools — use this.
+pub(crate) fn refresh_login_shell_path() {
     LOGIN_PATH.refresh(probe_login_path, inherited_path);
 }
 

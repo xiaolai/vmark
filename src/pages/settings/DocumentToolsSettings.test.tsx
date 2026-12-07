@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 const mockInvoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({
@@ -75,5 +76,31 @@ describe("DocumentToolsSettings — stale-completion guard", () => {
     // Resolving after unmount must not throw or attempt a state update.
     mount.resolve({ available: true, path: "/bin/pandoc", version: "3.0" });
     await expect(Promise.resolve().then(() => mount.promise)).resolves.toBeDefined();
+  });
+
+  it("mount-time detection does not ask the backend to re-read the login PATH", async () => {
+    mockInvoke.mockResolvedValueOnce({ available: false, path: null, version: null });
+    render(<DocumentToolsSettings />);
+
+    await waitFor(() =>
+      expect(mockInvoke).toHaveBeenCalledWith("detect_pandoc", { refresh: false })
+    );
+  });
+
+  it("the Detect button asks the backend to re-read the login PATH", async () => {
+    const user = userEvent.setup();
+    mockInvoke.mockResolvedValueOnce({ available: false, path: null, version: null });
+    render(<DocumentToolsSettings />);
+
+    const button = await screen.findByRole("button");
+    await waitFor(() => expect(button).not.toBeDisabled());
+
+    mockInvoke.mockResolvedValueOnce({ available: true, path: "/bin/pandoc", version: "3.0" });
+    await user.click(button);
+
+    await waitFor(() =>
+      expect(mockInvoke).toHaveBeenCalledWith("detect_pandoc", { refresh: true })
+    );
+    await waitFor(() => expect(screen.getByText("v3.0")).toBeInTheDocument());
   });
 });
