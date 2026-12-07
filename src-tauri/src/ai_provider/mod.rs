@@ -54,8 +54,9 @@ pub use rest_api::*;
 // Re-export crate-internal helpers used by other modules (e.g. mcp/).
 #[allow(unused_imports)]
 pub(crate) use {
-    capture::capture_stdout_with_timeout, login_path::login_shell_path, spawn::build_command,
-    spawn::executable_names, spawn::first_spawnable_path, spawn::which_command,
+    capture::capture_stdout_with_timeout, login_path::login_shell_path,
+    login_path::refresh_login_shell_path, spawn::build_command, spawn::executable_names,
+    spawn::first_spawnable_path, spawn::which_command,
 };
 
 use std::sync::atomic::{AtomicBool, Ordering};
