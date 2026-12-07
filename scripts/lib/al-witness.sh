@@ -25,11 +25,17 @@ AL_WITNESS_MANIFEST="$AL_SCRIPTS/al-witnesses.json"
 
 # _al_vitest_witness <config or ""> <file> <title> <-t pattern>
 _al_vitest_witness() {
-  local cfg="$1" file="$2" title="$3" pattern="$4" json rc args=()
+  local cfg="$1" file="$2" title="$3" pattern="$4" json rc
   json="$(mktemp "$AL_SCRATCH/witness.XXXXXX")" || return 70
   rm -f "$json"   # vitest must write it: an existing empty file would read as a report
-  [[ -n "$cfg" ]] && args=(--config "$cfg")
-  pnpm vitest run "${args[@]}" "$file" -t "$pattern" --reporter=json "--outputFile=$json" >/dev/null 2>&1; rc=$?
+  # The command is ONE array with pnpm already in it: expanding an EMPTY
+  # `args` array as "${args[@]}" is an unbound-variable error under `set -u`
+  # on macOS's bash 3.2, which turned every non-WebKit witness run red there
+  # while bash 5 (CI) expanded it to nothing and passed.
+  local -a cmd=(pnpm vitest run)
+  [[ -n "$cfg" ]] && cmd+=(--config "$cfg")
+  cmd+=("$file" -t "$pattern" --reporter=json "--outputFile=$json")
+  "${cmd[@]}" >/dev/null 2>&1; rc=$?
   node "$AL_WITNESS_CLI" vitest-report "$json" "$title" "$rc"
 }
 

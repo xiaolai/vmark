@@ -131,7 +131,11 @@ check_plan() {
   echo "Plan — $PLAN"
   local ours theirs only
   ours="$(awk -F'\t' '$1 == "WI" { print $3 } $1 == "ORPHAN" { print $2 }' <<<"$EV" | sort -u)"
-  theirs="$(grep -oE '^  [✓✗] WI-[^ ]+' <<<"$WHOLE" | awk '{ print $2 }' | sort -u)"
+  # Locale-independent. Under a C/POSIX locale a `[✓✗]` bracket expression
+  # matches ONE BYTE, and ✓ is three, so the linkage gate's verdict lines were
+  # invisible here and every id the plan declares looked unread by it. Compare
+  # the status token by string equality instead of matching it with grep.
+  theirs="$(awk '$1 == "✓" || $1 == "✗" { print $2 }' <<<"$WHOLE" | sort -u)"
   only="$(comm -23 <(echo "$ours") <(echo "$theirs") | tr '\n' ' ')"
   if [[ -n "${only// }" ]]; then fail "work items this checker reads but check-wi-linkage.sh does not: $only"; fi
   only="$(comm -13 <(echo "$ours") <(echo "$theirs") | tr '\n' ' ')"
