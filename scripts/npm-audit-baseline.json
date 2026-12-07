@@ -144,6 +144,14 @@
     "GHSA-9239-v992-p74f": {
       "module": "tar",
       "reason": "node-tar: Denial of service via unbounded memory allocation bypassing maxDecompressionRatio. Affected <8.0.0 against the locked tar@7.5.23; the only instance is server/mcp>@yao-pkg/pkg>tar (audit path server__mcp>@yao-pkg/pkg>tar), the build-time tool that compiles the MCP sidecar. @yao-pkg/pkg's latest release 6.26.3 declares tar ^7.5.7 and the repo's override pins tar <8, so the 8.x fix is outside its dependency range. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar is in the desktop bundle. Upstream patched range: >=8.0.0. Advisory: https://github.com/advisories/GHSA-9239-v992-p74f."
+    },
+    "GHSA-5qxq-cgm8-6j7r": {
+      "module": "tar",
+      "reason": "node-tar async extract: a deep symlink linkpath reaches the quadratic getDirs bookkeeping, causing an uncatchable heap-exhaustion DoS. Affected <8.0.0 against the locked tar@7.5.23; the only instance is server/mcp>@yao-pkg/pkg>tar (audit path server__mcp>@yao-pkg/pkg>tar), the build-time tool that compiles the MCP sidecar. @yao-pkg/pkg's latest release 6.26.3 declares tar ^7.5.7 and the repo's override pins tar <8, so the 8.x fix is outside its dependency range. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar is in the desktop bundle. Upstream patched range: >=8.0.0. Advisory: https://github.com/advisories/GHSA-5qxq-cgm8-6j7r."
+    },
+    "GHSA-343g-5v7x-x325": {
+      "module": "tar",
+      "reason": "node-tar: an uncapped linkpath drives quadratic getDirs work in async path reservation, causing an uncatchable OOM DoS. Affected <8.0.0 against the locked tar@7.5.23; the only instance is server/mcp>@yao-pkg/pkg>tar (audit path server__mcp>@yao-pkg/pkg>tar), the build-time tool that compiles the MCP sidecar. @yao-pkg/pkg's latest release 6.26.3 declares tar ^7.5.7 and the repo's override pins tar <8, so the 8.x fix is outside its dependency range. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar is in the desktop bundle. Upstream patched range: >=8.0.0. Advisory: https://github.com/advisories/GHSA-343g-5v7x-x325."
     }
   }
 }
