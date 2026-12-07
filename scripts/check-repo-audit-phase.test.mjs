@@ -70,9 +70,11 @@ function repo(plan, commits = []) {
   return root;
 }
 
-// Bounded: a hung probe server must fail the case, not the tier.
+// Bounded: a hung probe server must fail the case, not the tier. LC_ALL=C is
+// deliberate: the checker must parse the linkage gate's ✓/✗ verdicts whatever
+// the caller's locale is, and a UTF-8 locale used to hide a byte-wise match.
 function run(root, ...args) {
-  const r = spawnSync("bash", [SCRIPT, ...args, `--root=${root}`], { encoding: "utf8", cwd: REPO, timeout: 240_000, killSignal: "SIGKILL" });
+  const r = spawnSync("bash", [SCRIPT, ...args, `--root=${root}`], { encoding: "utf8", cwd: REPO, timeout: 240_000, killSignal: "SIGKILL", env: { ...process.env, LC_ALL: "C", LANG: "C" } });
   if (r.error) throw r.error;
   return { status: r.status, out: `${r.stdout}${r.stderr}` };
 }
