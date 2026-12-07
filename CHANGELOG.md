@@ -11,6 +11,20 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.12] - 2026-12-08
+
+### Added
+
+- The read-only image viewer now also opens from a Source-mode image preview: click the preview, or focus it and press Enter or Space, in Source or split view.
+
+### Fixed
+
+- On Windows, Pandoc is detected when its directory was added to PATH after VMark started. The Document tools “Detect” button also re-reads PATH, so a tool installed while VMark is running is found without a restart.
+
+### Security
+
+- Updated `serde_json` to 1.0.157, closing two JSON-parsing advisories (RUSTSEC-2026-0650, RUSTSEC-2026-0649).
+
 ## [1.0.11] - 2026-12-07
 
 ### Added
@@ -791,7 +805,8 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
-[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.11...HEAD
+[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.12...HEAD
+[1.0.12]: https://github.com/xiaolai/vmark/releases/tag/v1.0.12
 [1.0.11]: https://github.com/xiaolai/vmark/releases/tag/v1.0.11
 [1.0.10]: https://github.com/xiaolai/vmark/releases/tag/v1.0.10
 [1.0.9]: https://github.com/xiaolai/vmark/releases/tag/v1.0.9

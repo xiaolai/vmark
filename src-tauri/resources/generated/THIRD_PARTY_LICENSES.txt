@@ -1086,7 +1086,7 @@ serde-untagged 0.1.9
 serde_core 1.0.229
 serde_derive 1.0.229
 serde_derive_internals 0.29.1
-serde_json 1.0.154
+serde_json 1.0.157
 serde_repr 0.1.20
 servo_arc 0.4.3
 syn 1.0.109
