@@ -8,7 +8,7 @@
  * @module components/Editor/GoToLinePopup
  */
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -35,17 +35,19 @@ export function GoToLinePopup() {
   const session = useSyncExternalStore(subscribeGoToLine, getGoToLineSession, getGoToLineSession);
   const inputRef = useRef<HTMLInputElement>(null);
   const composingRef = useRef(false);
-  const [value, setValue] = useState("");
+  // The field text belongs to one open (nonce). A new open reads as empty
+  // without clearing state from an effect.
+  const [draft, setDraft] = useState({ nonce: -1, value: "" });
+  const value = draft.nonce === session.nonce ? draft.value : "";
   const [host, setHost] = useState<HTMLElement | null>(null);
 
-  useLayoutEffect(() => {
+  // The portal target is the focused editor, which only exists in the DOM
+  // after this window has committed.
+  useEffect(() => {
     if (!session.open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the portal target is read from the DOM after mount
     setHost(findEditorHost());
   }, [session.open, session.nonce]);
-
-  useEffect(() => {
-    if (!session.open) setValue("");
-  }, [session.open]);
 
   useEffect(() => {
     if (!session.open) return;
@@ -94,7 +96,7 @@ export function GoToLinePopup() {
           aria-invalid={session.error || undefined}
           aria-describedby={describedBy}
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => setDraft({ nonce: session.nonce, value: event.target.value })}
           onCompositionStart={() => {
             composingRef.current = true;
           }}
