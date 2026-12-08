@@ -296,3 +296,9 @@ pub(crate) fn windows_profile_path() -> Result<String, Option<CaptureFailure>> {
 #[cfg(test)]
 #[path = "spawn.test.rs"]
 mod tests;
+
+/// The registry merge inside [`windows_profile_path`] cannot run on the macOS
+/// or Ubuntu legs. This module is compiled only for Windows tests (#1805).
+#[cfg(all(test, target_os = "windows"))]
+#[path = "windows_profile_path.test.rs"]
+mod windows_profile_path_tests;
