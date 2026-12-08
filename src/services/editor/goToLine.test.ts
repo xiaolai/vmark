@@ -333,6 +333,29 @@ describe("goToLine session", () => {
     preview.destroy();
   });
 
+  it("jumps the already-visible Source editor when the formatted view has no source lines", () => {
+    const source = cmView("one\ntwo\nthree\nfour");
+    useEditorStore.getState().setActiveSourceView(source, "tab-1");
+    const preview = pmView([p(null, "Plain")]);
+    useEditorStore.getState().setActiveWysiwygEditor(fakeTiptap(preview, true), "tab-1");
+    useTabStore.setState({
+      tabs: {
+        main: [{ id: "tab-1", kind: "document", title: "a.md", filePath: "/a.md", isPinned: false, formatId: "markdown" }],
+      },
+      activeTabId: { main: "tab-1" },
+    });
+    useUIStore.setState({ sourceMode: true, markdownSplitView: true });
+    openGoToLine("main");
+    submitGoToLine("3");
+    expect(getGoToLineSession().unmapped).toBe(true);
+    confirmGoToLineInSource();
+    expect(source.state.selection.main.anchor).toBe(source.state.doc.line(3).from);
+    expect(consumePendingGoToLine("tab-1")).toBeUndefined();
+    expect(getGoToLineSession().open).toBe(false);
+    source.destroy();
+    preview.destroy();
+  });
+
   it("offers a source switch when the formatted view has no source lines", () => {
     const preview = pmView([p(null, "Plain")]);
     useEditorStore.getState().setActiveWysiwygEditor(fakeTiptap(preview, true), "tab-1");

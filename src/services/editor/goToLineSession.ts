@@ -181,10 +181,17 @@ export function submitGoToLine(raw: string): void {
   closeGoToLine();
 }
 
-/** The unmapped hint's one button: switch to Source and jump to the same line. */
+/** The unmapped hint's one button: jump in Source, switching modes only when it is not already showing. */
 export function confirmGoToLineInSource(): void {
   if (!session.open || session.line === null) return;
-  if (!armSourceJump(session.windowLabel, session.line)) return;
+  const line = session.line;
+  const current = useEditorStore.getState().active.activeSourceView;
+  if (sourceViewCanJump(current)) {
+    jumpSourceToLine(current, line);
+    closeGoToLine();
+    return;
+  }
+  if (!armSourceJump(session.windowLabel, line)) return;
   closeGoToLine();
 }
 
