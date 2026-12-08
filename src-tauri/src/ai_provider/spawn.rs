@@ -197,9 +197,7 @@ pub(crate) fn parse_sentinel(raw: &str, start: &str, end: &str) -> Option<String
     Some(raw[s..e].trim().to_string())
 }
 
-// ============================================================================
-// Windows PowerShell PATH Probe
-// ============================================================================
+// Windows PowerShell PATH probe.
 
 /// Sentinels around the probed PATH, shared by the script builder and the
 /// parser so the two cannot drift. Compiled for tests on every platform (the
@@ -297,8 +295,6 @@ pub(crate) fn windows_profile_path() -> Result<String, Option<CaptureFailure>> {
 #[path = "spawn.test.rs"]
 mod tests;
 
-/// The registry merge inside [`windows_profile_path`] cannot run on the macOS
-/// or Ubuntu legs. This module is compiled only for Windows tests (#1805).
 #[cfg(all(test, target_os = "windows"))]
 #[path = "windows_profile_path.test.rs"]
 mod windows_profile_path_tests;
