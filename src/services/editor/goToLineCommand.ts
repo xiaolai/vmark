@@ -22,7 +22,8 @@ export function registerGoToLineCommand(): void {
   const spec: CommandDefinition = {
     id: "editor.goToLine",
     title: () => i18n.t("commands:editor.goToLine"),
-    description: () => i18n.t("settings:shortcuts.description.goToLine"),
+    // The shortcut row owns the sentence. A service cannot read `settings`:
+    // that bundle is not in the boot list, so the key would render raw.
     category: "view",
     run: (_args, ctx) => {
       openGoToLine(windowLabelFrom(ctx));
