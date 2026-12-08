@@ -23,7 +23,7 @@ import { parseGoToLineInput } from "./goToLineParse";
 import { clearPendingGoToLine, setPendingGoToLine } from "./goToLinePending";
 import { splitPreviewEditor } from "./splitPreviewEditor";
 
-export type GoToLineSurface =
+type GoToLineSurface =
   | { kind: "source"; view: CodeMirrorView | null }
   | { kind: "wysiwyg"; editor: TiptapEditor | null };
 
@@ -66,7 +66,7 @@ export function getGoToLineSession(): GoToLineSession {
 }
 
 /** A connected Source view with a real box. `display: none` reports an empty box. */
-export function sourceViewCanJump(view: CodeMirrorView | null): view is CodeMirrorView {
+function sourceViewCanJump(view: CodeMirrorView | null): view is CodeMirrorView {
   if (!view) return false;
   const dom = view.dom;
   if (!dom.isConnected) return false;
