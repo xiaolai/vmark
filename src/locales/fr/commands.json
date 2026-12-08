@@ -203,5 +203,6 @@
   "edit.copy": "Copier",
   "edit.paste": "Coller",
   "edit.selectAll": "Tout sélectionner",
-  "history.exportToGit": "Exporter l’historique des modifications vers Git…"
+  "history.exportToGit": "Exporter l’historique des modifications vers Git…",
+  "editor.goToLine": "Aller à la ligne"
 }

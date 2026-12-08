@@ -153,6 +153,7 @@ VMark 使用功能键（F2–F10）进行快速模式切换。在 macOS 上，�
 | 查找上一个 | `Mod + Shift + G` |
 | 用选中内容查找 | `Mod + E` |
 | 在文件中查找 | `Mod + Shift + H` |
+| 跳转到行 | macOS `Ctrl + G`、Windows/Linux `Alt + G` |
 
 ## 视图与模式
 

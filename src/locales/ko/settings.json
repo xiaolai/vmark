@@ -831,5 +831,7 @@
   "terminal.transcript.title": "렌더링된 대화 기록",
   "terminal.transcript.waiting": "Claude/Codex 세션을 기다리고 있습니다. 이 터미널에서 CLI를 시작하거나 재개하세요.",
   "terminal.transcript.error": "대화 기록을 읽을 수 없습니다. CLI 훅과 Node를 확인하고 세션을 다시 시작하세요.",
-  "terminal.transcript.diagram": "Mermaid 다이어그램"
+  "terminal.transcript.diagram": "Mermaid 다이어그램",
+  "shortcuts.label.goToLine": "줄로 이동",
+  "shortcuts.description.goToLine": "줄 번호로 이동해요"
 }

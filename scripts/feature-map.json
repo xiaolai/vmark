@@ -57,6 +57,7 @@
         "src/components/Editor/useWysiwygScrollMemory.ts",
         "src/components/Editor/wysiwygPendingNav.ts",
         "src/components/Editor/sourcePendingNav.ts",
+        "src/components/Editor/GoToLinePopup.tsx",
         "src/components/Editor/sourceFocusRestore.ts",
         "src/components/Editor/sourceCursorTracker.ts",
         "src/components/Editor/previewDebounce.ts",

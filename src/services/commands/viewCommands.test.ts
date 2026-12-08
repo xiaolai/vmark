@@ -192,7 +192,7 @@ describe("registerViewCommands — full command set", () => {
     expect(getCommand("view.toggleSourceMode")).toBeDefined();
   });
 
-  it("registers all 34 view/lint commands", () => {
+  it("registers all 35 view/lint commands", () => {
     const ids = listCommands().map((c) => c.id);
     expect(ids).toContain("view.toggleSidebar");
     expect(ids).toContain("view.toggleSourceMode");
@@ -207,7 +207,8 @@ describe("registerViewCommands — full command set", () => {
     expect(ids).toContain("explorer.toggleHiddenFiles");
     expect(ids).toContain("explorer.toggleAllFiles");
     expect(ids).toContain("view.toggleUniversalToolbar");
-    expect(ids.length).toBe(34);
+    expect(ids).toContain("editor.goToLine");
+    expect(ids.length).toBe(35);
   });
 
   it("every command resolves a non-empty title and executes without throwing", async () => {

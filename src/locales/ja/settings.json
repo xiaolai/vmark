@@ -831,5 +831,7 @@
   "terminal.transcript.title": "整形された会話記録",
   "terminal.transcript.waiting": "Claude/Codex のセッションを待っています。このターミナルで CLI を起動または再開してください。",
   "terminal.transcript.error": "会話記録を読み込めません。CLI フックと Node を確認し、セッションを再起動してください。",
-  "terminal.transcript.diagram": "Mermaid の図"
+  "terminal.transcript.diagram": "Mermaid の図",
+  "shortcuts.label.goToLine": "行へ移動",
+  "shortcuts.description.goToLine": "行番号で移動します"
 }

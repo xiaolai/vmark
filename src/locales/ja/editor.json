@@ -362,5 +362,10 @@
   "splitPane.infoCount_other": "{{count}}件の情報",
   "toc.empty": "見出しがありません",
   "unparseable.tooDeeplyNested": "このドキュメントは {{depth}} 階層までネストされています。WYSIWYG で表示できるのは {{limit}} 階層までのため、ソースモードで開きました。",
-  "unparseable.parseFailed": "このドキュメントは WYSIWYG で表示できなかったため、ソースモードで開きました。"
+  "unparseable.parseFailed": "このドキュメントは WYSIWYG で表示できなかったため、ソースモードで開きました。",
+  "goToLine.title": "行へ移動",
+  "goToLine.placeholder": "行番号",
+  "goToLine.invalid": "整数の行番号を入力してください",
+  "goToLine.unmapped": "この表示にはソースの行番号がありません——ソースモードに切り替えるとその行へ移動できます",
+  "goToLine.switchButton": "ソースモードに切り替え"
 }

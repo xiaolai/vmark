@@ -831,5 +831,7 @@
   "terminal.transcript.title": "渲染后的对话记录",
   "terminal.transcript.waiting": "正在等待 Claude/Codex 会话。请在此终端中启动或恢复 CLI。",
   "terminal.transcript.error": "无法读取对话记录。请检查 CLI 钩子和 Node，然后重启会话。",
-  "terminal.transcript.diagram": "Mermaid 图表"
+  "terminal.transcript.diagram": "Mermaid 图表",
+  "shortcuts.label.goToLine": "跳转到行",
+  "shortcuts.description.goToLine": "按行号跳转"
 }

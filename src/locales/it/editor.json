@@ -362,5 +362,10 @@
   "splitPane.infoCount_other": "{{count}} notifiche",
   "toc.empty": "Nessuna intestazione",
   "unparseable.tooDeeplyNested": "Questo documento ha {{depth}} livelli di annidamento; WYSIWYG ne supporta al massimo {{limit}}, quindi è stato aperto in modalità Sorgente.",
-  "unparseable.parseFailed": "Impossibile visualizzare questo documento in WYSIWYG, quindi è stato aperto in modalità Sorgente."
+  "unparseable.parseFailed": "Impossibile visualizzare questo documento in WYSIWYG, quindi è stato aperto in modalità Sorgente.",
+  "goToLine.title": "Vai alla riga",
+  "goToLine.placeholder": "Numero di riga",
+  "goToLine.invalid": "Inserisci un numero di riga intero",
+  "goToLine.unmapped": "Questa vista non ha numeri di riga del sorgente — passa alla modalità sorgente per saltare lì",
+  "goToLine.switchButton": "Passa alla modalità sorgente"
 }
