@@ -295,6 +295,6 @@ pub(crate) fn windows_profile_path() -> Result<String, Option<CaptureFailure>> {
 #[path = "spawn.test.rs"]
 mod tests;
 
-#[cfg(all(test, target_os = "windows"))]
+#[cfg(test)]
 #[path = "windows_profile_path.test.rs"]
 mod windows_profile_path_tests;

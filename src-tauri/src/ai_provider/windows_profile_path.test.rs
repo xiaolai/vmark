@@ -7,8 +7,16 @@
 //! unexpanded UTF-16LE bytes and its `GetValueKind` are put back by a `Drop`
 //! guard, including when an assertion unwinds. The process PATH is not
 //! changed, and nothing here prints a PATH.
+//!
+//! The reply parser is tested on every platform. The hive proof itself runs
+//! only on Windows: PowerShell 5.1 on a redirected CI pipe does not deliver
+//! `[Console]::OpenStandardOutput()` as line-prefixed records, and `-Command -`
+//! is not how 5.1 reads stdin. The helper is a `-File` script, and each marker
+//! ends at `;` so a UTF-16 buffer or a CLIXML wrap still parses.
+//!
+#![cfg_attr(not(target_os = "windows"), allow(dead_code))]
 
-use std::io::{Read, Write};
+use std::io::Read;
 use std::process::{Child, Stdio};
 use std::time::{Duration, Instant};
 
@@ -85,6 +93,7 @@ impl Drop for RestoreUserPath {
     }
 }
 
+#[cfg(target_os = "windows")]
 #[test]
 fn user_registry_path_is_appended_and_reg_sz_percent_name_is_not_expanded() {
     for body in [READ_BODY, WRITE_BODY, DELETE_BODY] {
@@ -235,12 +244,13 @@ fn script(body: &str) -> String {
 }
 
 fn expect_ok(stdout: &str) -> Result<(), String> {
-    if lines_of(stdout).any(|line| line == "OK")
-        && !lines_of(stdout).any(|line| line.starts_with("ERR:"))
-    {
+    if let Some(err) = err_token(stdout) {
+        return Err(err);
+    }
+    if stdout.contains("OK;") {
         Ok(())
     } else {
-        Err(err_token(stdout).unwrap_or_else(|| "powershell.exe returned no OK".into()))
+        Err("powershell.exe returned no OK".into())
     }
 }
 
@@ -248,74 +258,92 @@ fn parse_read(stdout: &str) -> Result<SavedUserPath, String> {
     if let Some(err) = err_token(stdout) {
         return Err(err);
     }
-    let lines: Vec<&str> = lines_of(stdout).collect();
-    if lines.contains(&"ABSENT") {
+    if stdout.contains("ABSENT;") {
         return Ok(SavedUserPath { value: None });
     }
-    let mut name = None;
-    let mut kind = None;
-    let mut value = None;
-    for line in lines {
-        if let Some(rest) = line.strip_prefix("NAME:") {
-            name = Some(decode_b64(rest)?);
-        } else if let Some(rest) = line.strip_prefix("KIND:") {
-            kind = Some(
-                rest.parse::<i32>()
-                    .map_err(|_| "registry read returned a bad kind".to_string())?,
-            );
-        } else if let Some(rest) = line.strip_prefix("VALUE:") {
-            value = Some(decode_b64(rest)?);
-        }
+    let (Some(name_b64), Some(kind_text), Some(value_b64)) = (
+        field(stdout, "NAME"),
+        field(stdout, "KIND"),
+        field(stdout, "VALUE"),
+    ) else {
+        return Err("registry read returned an unexpected reply".into());
+    };
+    let name_utf16 = decode_b64(&name_b64)?;
+    let value_utf16 = decode_b64(&value_b64)?;
+    let kind = kind_text
+        .parse::<i32>()
+        .map_err(|_| "registry read returned a bad kind".to_string())?;
+    if kind != REG_SZ && kind != REG_EXPAND_SZ {
+        return Err(format!(
+            "user Path kind {kind} is not a string; refusing to change it"
+        ));
     }
-    match (name, kind, value) {
-        (Some(name_utf16), Some(kind), Some(value_utf16)) => {
-            if kind != REG_SZ && kind != REG_EXPAND_SZ {
-                return Err(format!(
-                    "user Path kind {kind} is not a string; refusing to change it"
-                ));
-            }
-            Ok(SavedUserPath {
-                value: Some(SavedValue {
-                    name_utf16,
-                    kind,
-                    value_utf16,
-                }),
-            })
-        }
-        _ => Err("registry read returned an unexpected reply".into()),
+    Ok(SavedUserPath {
+        value: Some(SavedValue {
+            name_utf16,
+            kind,
+            value_utf16,
+        }),
+    })
+}
+
+/// The text after `KEY:` up to the terminating `;`, with whitespace removed.
+/// Whitespace is not part of the token: a redirected host may wrap a long
+/// base64 line, and CLIXML may put the marker inside an element.
+fn field(text: &str, key: &str) -> Option<String> {
+    let marker = format!("{key}:");
+    let start = text.find(&marker)? + marker.len();
+    let rest = &text[start..];
+    let end = rest.find(';')?;
+    let token: String = rest[..end].chars().filter(|c| !c.is_whitespace()).collect();
+    if token.is_empty() {
+        None
+    } else {
+        Some(token)
     }
 }
 
 fn err_token(stdout: &str) -> Option<String> {
-    lines_of(stdout).find_map(|line| {
-        line.strip_prefix("ERR:")
-            .map(|kind| format!("registry helper failed ({kind})"))
-    })
+    field(stdout, "ERR").map(|kind| format!("registry helper failed ({kind})"))
 }
 
-fn lines_of(text: &str) -> impl Iterator<Item = &str> {
-    text.lines().map(str::trim).filter(|line| !line.is_empty())
+struct TempScript(std::path::PathBuf);
+
+impl Drop for TempScript {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
 }
 
 fn run_powershell(script: &str) -> Result<String, String> {
+    let path = std::env::temp_dir().join(format!(
+        "vmark-path-probe-{}.ps1",
+        uuid::Uuid::new_v4().simple()
+    ));
+    std::fs::write(&path, script)
+        .map_err(|_| "failed to write the powershell script".to_string())?;
+    let _file = TempScript(path.clone());
+    let path_arg = path
+        .to_str()
+        .ok_or_else(|| "powershell script path is not Unicode".to_string())?
+        .to_string();
     let mut child = super::build_command(
         "powershell.exe",
-        &["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", "-"],
+        &[
+            "-NoLogo",
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            &path_arg,
+        ],
     )
-    .stdin(Stdio::piped())
+    .stdin(Stdio::null())
     .stdout(Stdio::piped())
     .stderr(Stdio::piped())
     .spawn()
     .map_err(|_| "failed to spawn powershell.exe".to_string())?;
-    {
-        let mut stdin = child
-            .stdin
-            .take()
-            .ok_or_else(|| "powershell stdin was not piped".to_string())?;
-        stdin
-            .write_all(script.as_bytes())
-            .map_err(|_| "failed to write the powershell script".to_string())?;
-    }
     let stdout = drain_in_background(child.stdout.take());
     let stderr = drain_in_background(child.stderr.take());
     let status = wait_child(&mut child);
@@ -376,16 +404,28 @@ fn wait_child(child: &mut Child) -> Result<(), String> {
 
 fn decode_stdout(bytes: &[u8]) -> String {
     let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
-    if let Some(rest) = bytes.strip_prefix(&[0xFF, 0xFE]) {
-        return utf16_le_lossy(rest);
-    }
-    if bytes.len() >= 4
-        && bytes.len().is_multiple_of(2)
-        && bytes.iter().skip(1).step_by(2).all(|b| *b == 0)
+    const MARKERS: [&str; 6] = ["NAME:", "KIND:", "VALUE:", "ABSENT;", "OK;", "ERR:"];
+    if MARKERS
+        .iter()
+        .any(|marker| contains_bytes(bytes, marker.as_bytes()))
     {
-        return utf16_le_lossy(bytes);
+        return String::from_utf8_lossy(bytes).into_owned();
+    }
+    let wide = bytes.strip_prefix(&[0xFF, 0xFE]).unwrap_or(bytes);
+    if MARKERS
+        .iter()
+        .any(|marker| contains_bytes(wide, &encode_utf16(marker)))
+    {
+        return utf16_le_lossy(wide);
     }
     String::from_utf8_lossy(bytes).into_owned()
+}
+
+fn contains_bytes(haystack: &[u8], needle: &[u8]) -> bool {
+    !needle.is_empty()
+        && haystack
+            .windows(needle.len())
+            .any(|window| window == needle)
 }
 
 fn utf16_le_lossy(bytes: &[u8]) -> String {
@@ -430,19 +470,14 @@ fn decode_b64(b64: &str) -> Result<Vec<u8>, String> {
 const PS_HEAD: &str = r#"
 $ErrorActionPreference = 'Stop'
 $script:code = 0
-$utf8 = New-Object System.Text.UTF8Encoding $false
-$script:writer = New-Object System.IO.StreamWriter([Console]::OpenStandardOutput(), $utf8)
-$script:writer.AutoFlush = $true
-function Emit([string]$line) { $script:writer.WriteLine($line) }
+function Emit([string]$line) { Write-Output $line }
 try {
 "#;
 
 const PS_TAIL: &str = r#"
 } catch {
-  Emit ('ERR:' + $_.Exception.GetType().FullName)
+  Emit ('ERR:' + $_.Exception.GetType().FullName + ';')
   $script:code = 1
-} finally {
-  if ($null -ne $script:writer) { $script:writer.Dispose() }
 }
 exit $script:code
 "#;
@@ -462,23 +497,23 @@ const READ_BODY: &str = r#"
     }
   }
   if ($null -eq $target) {
-    Emit 'ABSENT'
+    Emit 'ABSENT;'
   } else {
     $kind = [int]$key.GetValueKind($target)
     $opts = [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames
     $raw = $key.GetValue($target, $null, $opts)
     if ($kind -ne 1 -and $kind -ne 2) {
-      Emit 'ERR:unsupported-kind'
+      Emit 'ERR:unsupported-kind;'
       $script:code = 1
     } elseif ($null -eq $raw -or $raw -isnot [string]) {
-      Emit 'ERR:not-a-string'
+      Emit 'ERR:not-a-string;'
       $script:code = 1
     } else {
       $nameBytes = [System.Text.Encoding]::Unicode.GetBytes([string]$target)
       $valueBytes = [System.Text.Encoding]::Unicode.GetBytes([string]$raw)
-      Emit ('NAME:' + [Convert]::ToBase64String($nameBytes))
-      Emit ('KIND:' + $kind)
-      Emit ('VALUE:' + [Convert]::ToBase64String($valueBytes))
+      Emit ('NAME:' + [Convert]::ToBase64String($nameBytes) + ';')
+      Emit ('KIND:' + $kind + ';')
+      Emit ('VALUE:' + [Convert]::ToBase64String($valueBytes) + ';')
     }
   }
   if ($null -ne $key) { $key.Dispose() }
@@ -495,12 +530,12 @@ const WRITE_BODY: &str = r#"
   $key = $base.OpenSubKey('Environment', $true)
   if ($null -eq $key) { $key = $base.CreateSubKey('Environment') }
   if ($null -eq $key) {
-    Emit 'ERR:no-key'
+    Emit 'ERR:no-key;'
     $script:code = 1
   } else {
     $key.SetValue($name, $text, $kind)
     $key.Dispose()
-    Emit 'OK'
+    Emit 'OK;'
   }
   $base.Dispose()
 "#;
@@ -522,5 +557,63 @@ const DELETE_BODY: &str = r#"
     $key.Dispose()
   }
   $base.Dispose()
-  Emit 'OK'
+  Emit 'OK;'
 "#;
+
+#[cfg(test)]
+mod reply {
+    use super::{decode_stdout, encode_utf16, expect_ok, parse_read, REG_SZ};
+
+    #[test]
+    fn plain_markers_round_trip_the_saved_value() {
+        let name = encode_utf16("Path");
+        let value = encode_utf16(r"C:\VMarkPathProbe\%NAME%\bin");
+        let text = format!(
+            "NAME:{};\nKIND:{REG_SZ};\nVALUE:{};\n",
+            b64(&name),
+            b64(&value)
+        );
+        let saved = parse_read(&text).expect("plain reply");
+        let got = saved.value.expect("value");
+        assert_eq!(got.kind, REG_SZ);
+        assert_eq!(got.name_utf16, name);
+        assert_eq!(got.value_utf16, value);
+    }
+
+    #[test]
+    fn base64_split_across_lines_still_decodes() {
+        let value = encode_utf16("abc");
+        let b64 = b64(&value);
+        let (head, tail) = b64.split_at(2);
+        let text = format!("NAME:{b64};\nKIND:2;\nVALUE:{head}\n{tail};\n");
+        let saved = parse_read(&text).expect("wrapped reply");
+        assert_eq!(saved.value.expect("value").value_utf16, value);
+    }
+
+    #[test]
+    fn markers_inside_clixml_are_still_the_reply() {
+        let text = "#< CLIXML\n<Objs><S>ABSENT;</S></Objs>\n";
+        let saved = parse_read(text).expect("absent");
+        assert!(saved.value.is_none());
+        let ok = "<S>OK;</S>";
+        expect_ok(ok).expect("ok");
+        let err = expect_ok("<S>ERR:System.InvalidOperationException;</S>");
+        assert!(err.is_err());
+    }
+
+    #[test]
+    fn utf16_le_bom_is_decoded_before_the_markers_are_read() {
+        let text = "NAME:UABhAHQAaAA=;\nKIND:1;\nVALUE:QQA=;\n";
+        let mut bytes = vec![0xFF, 0xFE];
+        bytes.extend(encode_utf16(text));
+        let decoded = decode_stdout(&bytes);
+        let saved = parse_read(&decoded).expect("utf-16 reply");
+        assert_eq!(saved.value.expect("value").kind, REG_SZ);
+    }
+
+    fn b64(bytes: &[u8]) -> String {
+        use base64::engine::general_purpose::STANDARD;
+        use base64::Engine as _;
+        STANDARD.encode(bytes)
+    }
+}
