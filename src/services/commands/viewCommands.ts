@@ -4,10 +4,10 @@
  * Commands covering source/focus/typewriter modes, the universal toolbar,
  * sidebar views and panels (knowledge base, window status, breakdown), word
  * wrap, line numbers, diagram preview, fit tables, read-only, terminal
- * toggle, and zoom. Three sibling sets are registered from here so callers
+ * toggle, and zoom. Sibling sets are registered from here so callers
  * keep one entry point: the split-document pane commands (paneCommands.ts),
- * the markdown-lint commands (lintCommands.ts), and the file-tree visibility
- * toggles (explorerCommands.ts).
+ * the markdown-lint commands (lintCommands.ts), the file-tree visibility
+ * toggles (explorerCommands.ts), and Go to Line (editor/goToLineCommand.ts).
  *
  * The specs are built by FOUR cohesive builders — mode, sidebar/panel, display,
  * zoom. One 229-line function is not more atomic than four short
@@ -23,6 +23,7 @@ import { registerCommands, type CommandDefinition } from "./CommandBus";
 import { registerPaneCommands } from "./paneCommands";
 import { registerLintCommands } from "./lintCommands";
 import { registerExplorerCommands } from "./explorerCommands";
+import { registerGoToLineCommand } from "@/services/editor/goToLineCommand";
 import { useUIStore } from "@/stores/uiStore";
 import { useContentServerStore } from "@/stores/contentServerStore";
 import { knowledgeBaseAvailableHere } from "@/services/contentServer/availability";
@@ -285,4 +286,5 @@ export function registerViewCommands(): void {
   registerPaneCommands();
   registerLintCommands();
   registerExplorerCommands();
+  registerGoToLineCommand();
 }

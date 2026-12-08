@@ -831,5 +831,7 @@
   "terminal.transcript.title": "Trascrizione formattata",
   "terminal.transcript.waiting": "In attesa di una sessione Claude/Codex. Avvia o riprendi il CLI in questo terminale.",
   "terminal.transcript.error": "Trascrizione non disponibile. Controlla gli hook del CLI e Node, poi riavvia la sessione.",
-  "terminal.transcript.diagram": "Diagramma Mermaid"
+  "terminal.transcript.diagram": "Diagramma Mermaid",
+  "shortcuts.label.goToLine": "Vai alla riga",
+  "shortcuts.description.goToLine": "Vai a una riga tramite il numero"
 }

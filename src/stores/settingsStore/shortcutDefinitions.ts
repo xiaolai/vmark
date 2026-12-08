@@ -102,6 +102,8 @@ export const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
   { id: "findReplace", label: "Find and Replace", category: "navigation", defaultKey: "Mod-f", menuId: "find-replace" },
   { id: "findNext", label: "Find Next", category: "navigation", defaultKey: "Mod-g", menuId: "find-next" },
   { id: "findPrevious", label: "Find Previous", category: "navigation", defaultKey: "Mod-Shift-g", menuId: "find-prev" },
+  // Physical Control on macOS. Off macOS `Mod` IS Ctrl, so Ctrl-g would be Find Next (`Mod-g`); Alt-g stays free.
+  { id: "goToLine", label: "Go to Line", category: "navigation", defaultKey: "Ctrl-g", defaultKeyOther: "Alt-g", description: "Jump to a line by number" },
   { id: "useSelectionFind", label: "Use Selection for Find", category: "navigation", defaultKey: "Mod-e", menuId: "use-selection-find" },
   { id: "contentSearch", label: "Find in Files", category: "navigation", defaultKey: "Mod-Shift-h", menuId: "find-in-files", description: "Search workspace file contents" },
 

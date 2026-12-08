@@ -831,5 +831,7 @@
   "terminal.transcript.title": "Transcripción con formato",
   "terminal.transcript.waiting": "Esperando una sesión de Claude/Codex. Inicie o reanude el CLI en este terminal.",
   "terminal.transcript.error": "Transcripción no disponible. Revise los hooks del CLI y Node y reinicie la sesión.",
-  "terminal.transcript.diagram": "Diagrama Mermaid"
+  "terminal.transcript.diagram": "Diagrama Mermaid",
+  "shortcuts.label.goToLine": "Ir a la línea",
+  "shortcuts.description.goToLine": "Saltar a una línea por su número"
 }

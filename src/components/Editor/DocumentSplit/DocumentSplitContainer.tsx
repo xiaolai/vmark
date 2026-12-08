@@ -28,6 +28,7 @@ import { useWindowListening } from "@/contexts/windowListening";
 import { usePaneStore } from "@/stores/paneStore";
 import { useUIStore } from "@/stores/uiStore";
 import { Editor } from "../Editor";
+import { GoToLinePopup } from "../GoToLinePopup";
 import { SplitDivider } from "./SplitDivider";
 import { useSyncPaneScroll } from "./useSyncPaneScroll";
 import "./document-split.css";
@@ -58,9 +59,14 @@ function DocumentSplitPanes() {
     `${primaryTabId}:${secondaryTabId}:${sourceMode}`,
   );
 
-  // Single pane — unchanged.
+  // Single pane — unchanged, plus the one Go to Line field for this window.
   if (!enabled || !split) {
-    return <Editor />;
+    return (
+      <>
+        <Editor />
+        <GoToLinePopup />
+      </>
+    );
   }
 
   const { fraction, focusedPane } = split;
@@ -68,37 +74,40 @@ function DocumentSplitPanes() {
   const focusSecondary = () => usePaneStore.getState().setFocusedPane(windowLabel, "secondary");
 
   return (
-    <div className="document-split">
-      <div
-        ref={primaryRef}
-        className="document-split__pane"
-        style={{ flexGrow: fraction } as CSSProperties}
-        data-focused={focusedPane === "primary"}
-        onFocusCapture={focusPrimary}
-        onMouseDownCapture={focusPrimary}
-      >
-        <PaneProvider value={{ paneId: "primary", tabId: primaryTabId }}>
-          <Editor />
-        </PaneProvider>
-      </div>
+    <>
+      <div className="document-split">
+        <div
+          ref={primaryRef}
+          className="document-split__pane"
+          style={{ flexGrow: fraction } as CSSProperties}
+          data-focused={focusedPane === "primary"}
+          onFocusCapture={focusPrimary}
+          onMouseDownCapture={focusPrimary}
+        >
+          <PaneProvider value={{ paneId: "primary", tabId: primaryTabId }}>
+            <Editor />
+          </PaneProvider>
+        </div>
 
-      <SplitDivider
-        fraction={fraction}
-        onResize={(f) => usePaneStore.getState().setFraction(windowLabel, f)}
-      />
+        <SplitDivider
+          fraction={fraction}
+          onResize={(f) => usePaneStore.getState().setFraction(windowLabel, f)}
+        />
 
-      <div
-        ref={secondaryRef}
-        className="document-split__pane"
-        style={{ flexGrow: 1 - fraction } as CSSProperties}
-        data-focused={focusedPane === "secondary"}
-        onFocusCapture={focusSecondary}
-        onMouseDownCapture={focusSecondary}
-      >
-        <PaneProvider value={{ paneId: "secondary", tabId: secondaryTabId }}>
-          <Editor />
-        </PaneProvider>
+        <div
+          ref={secondaryRef}
+          className="document-split__pane"
+          style={{ flexGrow: 1 - fraction } as CSSProperties}
+          data-focused={focusedPane === "secondary"}
+          onFocusCapture={focusSecondary}
+          onMouseDownCapture={focusSecondary}
+        >
+          <PaneProvider value={{ paneId: "secondary", tabId: secondaryTabId }}>
+            <Editor />
+          </PaneProvider>
+        </div>
       </div>
-    </div>
+      <GoToLinePopup />
+    </>
   );
 }

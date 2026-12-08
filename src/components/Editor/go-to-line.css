@@ -1,0 +1,42 @@
+/**
+ * Go to Line — a small field centered at the top of the editor.
+ * The anchor does not take a z-index (that stays on .popup-container).
+ * The popup is position:relative so the shared fade transform can run.
+ */
+
+.go-to-line-anchor {
+  position: absolute;
+  top: var(--space-3);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.go-to-line-anchor .popup-container.go-to-line {
+  --go-to-line-min-width: 220px;
+  position: relative;
+  pointer-events: auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  min-width: var(--go-to-line-min-width);
+}
+
+.go-to-line .vm-input {
+  min-height: var(--target-min);
+}
+
+.go-to-line__error,
+.go-to-line__hint {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-snug);
+  color: var(--text-secondary);
+}
+
+.go-to-line__error {
+  color: var(--error-color);
+}

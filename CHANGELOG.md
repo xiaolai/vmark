@@ -11,6 +11,10 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+### Added
+
+- Go to Line jumps to a line by number from the command palette or its shortcut: Control+G on macOS, Alt+G on Windows and Linux. Source mode centers that line and places the caret there. The formatted editor selects the block for that line, and can switch to Source mode when the document has no line map.
+
 ## [1.0.12] - 2026-12-08
 
 ### Added

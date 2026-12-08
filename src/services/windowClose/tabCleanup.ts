@@ -41,6 +41,7 @@ import { useTabStore } from "@/stores/tabStore";
 import { onTabRemoved } from "@/stores/tabRemovalBus";
 import { clearPendingContentSearchNav } from "@/services/navigation/contentSearchNavigation";
 import { clearPendingLintScroll } from "@/services/lint/lintNavigation";
+import { clearPendingGoToLine } from "@/services/editor/goToLinePending";
 import { clearEditorScrollOffsets } from "@/services/editor/scrollPosition";
 import { forgetShownEditorSurface } from "@/services/editor/restoreChoice";
 import { forgetSaveTarget } from "@/services/persistence/saveTargetClaim";
@@ -69,6 +70,7 @@ export function cleanupTabState(tabId: string): void {
   step(() => useLargeFileSessionStore.getState().clearForcedSource(tabId));
   step(() => clearPendingContentSearchNav(tabId));
   step(() => clearPendingLintScroll(tabId));
+  step(() => clearPendingGoToLine(tabId));
   step(() => clearEditorScrollOffsets(tabId));
   step(() => forgetShownEditorSurface(tabId));
   step(() => forgetLintTab(tabId));

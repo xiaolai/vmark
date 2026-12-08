@@ -362,5 +362,10 @@
   "splitPane.infoCount_other": "{{count}} Hinweise",
   "toc.empty": "Keine Überschriften",
   "unparseable.tooDeeplyNested": "Dieses Dokument ist {{depth}} Ebenen tief verschachtelt; WYSIWYG unterstützt bis zu {{limit}}, daher wurde es im Quelltextmodus geöffnet.",
-  "unparseable.parseFailed": "Dieses Dokument konnte nicht in WYSIWYG angezeigt werden und wurde daher im Quelltextmodus geöffnet."
+  "unparseable.parseFailed": "Dieses Dokument konnte nicht in WYSIWYG angezeigt werden und wurde daher im Quelltextmodus geöffnet.",
+  "goToLine.title": "Gehe zu Zeile",
+  "goToLine.placeholder": "Zeilennummer",
+  "goToLine.invalid": "Ganze Zeilennummer eingeben",
+  "goToLine.unmapped": "Diese Ansicht hat keine Quelltextzeilen — zum Springen in den Quelltext wechseln",
+  "goToLine.switchButton": "Zum Quelltext wechseln"
 }

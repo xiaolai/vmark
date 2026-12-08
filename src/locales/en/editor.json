@@ -362,5 +362,10 @@
   "splitPane.infoCount_other": "{{count}} notices",
   "toc.empty": "No headings",
   "unparseable.tooDeeplyNested": "This document is nested {{depth}} levels deep; WYSIWYG supports up to {{limit}}, so it opened in Source mode.",
-  "unparseable.parseFailed": "This document could not be displayed in WYSIWYG, so it opened in Source mode."
+  "unparseable.parseFailed": "This document could not be displayed in WYSIWYG, so it opened in Source mode.",
+  "goToLine.title": "Go to Line",
+  "goToLine.placeholder": "Line number",
+  "goToLine.invalid": "Enter a whole line number",
+  "goToLine.unmapped": "This view has no source line numbers — switch to Source mode to jump there",
+  "goToLine.switchButton": "Switch to Source"
 }

@@ -153,6 +153,7 @@ Si prefieres mantener las funciones del sistema en las teclas F, puedes personal
 | Buscar anterior | `Mod + Shift + G` |
 | Usar Selección para Buscar | `Mod + E` |
 | Buscar en Archivos | `Mod + Shift + H` |
+| Ir a la línea | macOS `Ctrl + G`, Windows/Linux `Alt + G` |
 
 ## Vista y Modo
 

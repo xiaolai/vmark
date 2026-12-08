@@ -153,6 +153,7 @@ VMark はクイックモード切り替えにファンクションキー（F2〜
 | 前を検索 | `Mod + Shift + G` |
 | セレクションを検索に使用 | `Mod + E` |
 | ファイル内を検索 | `Mod + Shift + H` |
+| 行へ移動 | macOS `Ctrl + G`、Windows/Linux `Alt + G` |
 
 ## 表示とモード
 
