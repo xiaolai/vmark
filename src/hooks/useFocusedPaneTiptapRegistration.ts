@@ -13,6 +13,7 @@ import { useEffect } from "react";
 import type { Editor as TiptapEditor } from "@tiptap/core";
 import { useIsFocusedPane } from "@/hooks/useIsFocusedPane";
 import { useEditorStore } from "@/stores/editorStore";
+import { bindSplitPreviewEditor, splitPreviewEditor } from "@/services/editor/splitPreviewEditor";
 
 export function useFocusedPaneTiptapRegistration(
   editor: TiptapEditor | null,
@@ -20,6 +21,16 @@ export function useFocusedPaneTiptapRegistration(
 ): void {
   const { hidden, preview, activeTabId, windowLabel } = opts;
   const isFocusedPane = useIsFocusedPane(windowLabel);
+
+  // The split preview stays out of the editor store. Go to Line still needs
+  // the instance when that pane is the one the user is reading.
+  useEffect(() => {
+    if (!preview) return;
+    bindSplitPreviewEditor(!hidden && editor ? editor : null);
+    return () => {
+      if (editor && splitPreviewEditor() === editor) bindSplitPreviewEditor(null);
+    };
+  }, [editor, hidden, preview]);
 
   useEffect(() => {
     if (!hidden && !preview && isFocusedPane) {

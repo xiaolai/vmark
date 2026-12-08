@@ -831,5 +831,7 @@
   "terminal.transcript.title": "Rendered Transcript",
   "terminal.transcript.waiting": "Waiting for a Claude/Codex session. Start or resume the CLI in this terminal.",
   "terminal.transcript.error": "Transcript unavailable. Check CLI hooks and Node, then restart the session.",
-  "terminal.transcript.diagram": "Mermaid diagram"
+  "terminal.transcript.diagram": "Mermaid diagram",
+  "shortcuts.label.goToLine": "Go to Line",
+  "shortcuts.description.goToLine": "Jump to a line by number"
 }

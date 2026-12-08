@@ -82,6 +82,7 @@ const VIEW_BINDINGS: Binding[] = [
   viewBinding("knowledgeBase", "view.toggleKnowledgeBase", { suppressInInput: true }),
   viewBinding("windowStatus", "view.toggleWindowStatus", { suppressInInput: true }),
   viewBinding("markdownSplit", "view.toggleMarkdownSplit", { suppressInInput: true }),
+  viewBinding("goToLine", "editor.goToLine", { suppressInInput: true }),
   // These have native menu accelerators, so they must be
   // NATIVE-owned: AppKit dispatches a menu accelerator regardless of focus,
   // and a DOM binding alongside it double-fires. For an involution like the

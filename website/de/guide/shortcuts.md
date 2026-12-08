@@ -153,6 +153,7 @@ Wenn Sie die Systemfunktionen auf F-Tasten bevorzugen, können Sie VMark-Tastatu
 | Vorherige finden | `Mod + Umschalt + G` |
 | Auswahl für Suche verwenden | `Mod + E` |
 | In Dateien suchen | `Mod + Umschalt + H` |
+| Gehe zu Zeile | macOS `Ctrl + G`, Windows/Linux `Alt + G` |
 
 ## Ansicht & Modus
 

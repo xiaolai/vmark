@@ -16,6 +16,7 @@
  * @coordinates-with services/editor/restoreChoice.ts — records the surface a jump showed
  * @coordinates-with services/lint/lintNavigation.ts — pending lint-scroll source
  * @coordinates-with services/navigation/contentSearchNavigation.ts — pending search-nav source
+ * @coordinates-with services/editor/goToLinePending.ts — pending Go to Line, consumed last so it owns the viewport
  * @module components/Editor/sourcePendingNav
  */
 
@@ -26,6 +27,8 @@ import {
   consumePendingContentSearchNav,
   openFindBarWithQuery,
 } from "@/services/navigation/contentSearchNavigation";
+import { consumePendingGoToLine } from "@/services/editor/goToLinePending";
+import { jumpSourceToLine } from "@/services/editor/goToLineJump";
 
 /** Delay before pre-filling the FindBar, letting the scroll settle first. */
 const FIND_BAR_DELAY_MS = 100;
@@ -74,6 +77,14 @@ export function consumeSourcePendingNav(
     if (pendingNav.query) {
       setTimeout(() => openFindBarWithQuery(pendingNav.query), FIND_BAR_DELAY_MS);
     }
+  }
+
+  // After lint and content-search, so a Go to Line the user just asked for
+  // is the dispatch that owns the viewport.
+  const pendingLine = consumePendingGoToLine(tabId);
+  if (pendingLine !== undefined) {
+    consumed = true;
+    jumpSourceToLine(view, pendingLine);
   }
 
   if (consumed) noteEditorJump(tabId, "source");

@@ -47,7 +47,10 @@ describe("registerAllCommands", () => {
     expect(ids()).toContain(GENIE_ID);
     expect(ids()).toContain("editor.bold");
     dispose();
-    expect(ids().some((id) => id.startsWith("editor."))).toBe(false);
+    // `editor.goToLine` is registered with the view set, not this batch, so
+    // disposing the formatting commands must not take it with them.
+    expect(ids().filter((id) => id.startsWith("editor.") && id !== "editor.goToLine")).toEqual([]);
+    expect(ids()).toContain("editor.goToLine");
     expect(ids()).toContain("app.preferences");
     expect(ids()).toContain(GENIE_ID);
   });

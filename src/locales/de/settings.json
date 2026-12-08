@@ -831,5 +831,7 @@
   "terminal.transcript.title": "Formatiertes Gesprächsprotokoll",
   "terminal.transcript.waiting": "Warte auf eine Claude/Codex-Sitzung. CLI in diesem Terminal starten oder fortsetzen.",
   "terminal.transcript.error": "Protokoll nicht verfügbar. CLI-Hooks und Node prüfen und Sitzung neu starten.",
-  "terminal.transcript.diagram": "Mermaid-Diagramm"
+  "terminal.transcript.diagram": "Mermaid-Diagramm",
+  "shortcuts.label.goToLine": "Gehe zu Zeile",
+  "shortcuts.description.goToLine": "Zu einer Zeile springen"
 }

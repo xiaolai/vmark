@@ -362,5 +362,10 @@
   "splitPane.infoCount_other": "{{count}} avisos",
   "toc.empty": "Sin encabezados",
   "unparseable.tooDeeplyNested": "Este documento tiene {{depth}} niveles de anidamiento; WYSIWYG admite hasta {{limit}}, así que se abrió en modo Fuente.",
-  "unparseable.parseFailed": "Este documento no se pudo mostrar en WYSIWYG, así que se abrió en modo Fuente."
+  "unparseable.parseFailed": "Este documento no se pudo mostrar en WYSIWYG, así que se abrió en modo Fuente.",
+  "goToLine.title": "Ir a la línea",
+  "goToLine.placeholder": "Número de línea",
+  "goToLine.invalid": "Escribe un número de línea entero",
+  "goToLine.unmapped": "Esta vista no tiene números de línea del fuente — cambia al modo fuente para ir allí",
+  "goToLine.switchButton": "Cambiar al modo fuente"
 }

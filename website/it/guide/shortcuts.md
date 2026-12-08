@@ -153,6 +153,7 @@ Se preferisci mantenere le funzioni di sistema sui tasti F, puoi personalizzare 
 | Trova precedente | `Mod + Shift + G` |
 | Usa selezione per la ricerca | `Mod + E` |
 | Trova nei file | `Mod + Shift + H` |
+| Vai alla riga | macOS `Ctrl + G`, Windows/Linux `Alt + G` |
 
 ## Visualizzazione e Modalità
 

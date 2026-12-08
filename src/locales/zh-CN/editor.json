@@ -362,5 +362,10 @@
   "splitPane.infoCount_other": "{{count}} 个提示",
   "toc.empty": "没有标题",
   "unparseable.tooDeeplyNested": "此文档嵌套了 {{depth}} 层，WYSIWYG 模式最多支持 {{limit}} 层，因此已以源码模式打开。",
-  "unparseable.parseFailed": "此文档无法在 WYSIWYG 模式下显示，因此已以源码模式打开。"
+  "unparseable.parseFailed": "此文档无法在 WYSIWYG 模式下显示，因此已以源码模式打开。",
+  "goToLine.title": "跳转到行",
+  "goToLine.placeholder": "行号",
+  "goToLine.invalid": "请输入一个整数行号",
+  "goToLine.unmapped": "当前视图没有源码行号——切换到源码模式即可跳转",
+  "goToLine.switchButton": "切换到源码"
 }

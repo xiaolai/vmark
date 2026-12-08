@@ -203,5 +203,6 @@
   "edit.copy": "复制",
   "edit.paste": "粘贴",
   "edit.selectAll": "全选",
-  "history.exportToGit": "将编辑历史导出到 Git…"
+  "history.exportToGit": "将编辑历史导出到 Git…",
+  "editor.goToLine": "跳转到行"
 }

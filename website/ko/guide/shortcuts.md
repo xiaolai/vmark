@@ -153,6 +153,7 @@ VMark는 빠른 모드 전환을 위해 기능 키 (F2–F10)를 사용합니다
 | 이전 찾기 | `Mod + Shift + G` |
 | 찾기에 선택 사용 | `Mod + E` |
 | 파일에서 찾기 | `Mod + Shift + H` |
+| 줄로 이동 | macOS `Ctrl + G`, Windows/Linux `Alt + G` |
 
 ## 보기 및 모드
 

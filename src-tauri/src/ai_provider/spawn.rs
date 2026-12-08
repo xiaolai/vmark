@@ -197,9 +197,7 @@ pub(crate) fn parse_sentinel(raw: &str, start: &str, end: &str) -> Option<String
     Some(raw[s..e].trim().to_string())
 }
 
-// ============================================================================
-// Windows PowerShell PATH Probe
-// ============================================================================
+// Windows PowerShell PATH probe.
 
 /// Sentinels around the probed PATH, shared by the script builder and the
 /// parser so the two cannot drift. Compiled for tests on every platform (the
@@ -296,3 +294,7 @@ pub(crate) fn windows_profile_path() -> Result<String, Option<CaptureFailure>> {
 #[cfg(test)]
 #[path = "spawn.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "windows_profile_path.test.rs"]
+mod windows_profile_path_tests;

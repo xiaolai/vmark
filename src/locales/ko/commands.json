@@ -203,5 +203,6 @@
   "edit.copy": "복사",
   "edit.paste": "붙여넣기",
   "edit.selectAll": "모두 선택",
-  "history.exportToGit": "편집 기록을 Git으로 내보내기…"
+  "history.exportToGit": "편집 기록을 Git으로 내보내기…",
+  "editor.goToLine": "줄로 이동"
 }

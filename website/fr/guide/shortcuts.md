@@ -153,6 +153,7 @@ Si vous préférez conserver les fonctions système sur les touches F, vous pouv
 | Trouver le précédent | `Mod + Shift + G` |
 | Utiliser la sélection pour la recherche | `Mod + E` |
 | Rechercher dans les fichiers | `Mod + Shift + H` |
+| Aller à la ligne | macOS `Ctrl + G`, Windows/Linux `Alt + G` |
 
 ## Affichage et mode
 
