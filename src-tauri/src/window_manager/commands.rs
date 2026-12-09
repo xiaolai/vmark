@@ -27,7 +27,7 @@
 
 use tauri::AppHandle;
 
-use crate::command_error::CommandError;
+use crate::command_error::{CommandError, ErrorCode};
 
 use super::document_windows::{
     build_window_url_with_files, create_document_window, create_document_window_with_url,
@@ -128,6 +128,55 @@ pub fn open_workspace_with_files_in_new_window<R: tauri::Runtime>(
     let judged = validate_then_grant(&app, &file_paths, || {})?;
     let url = build_window_url_with_files(&judged, Some(&root));
     create_document_window_with_url(&app, url).map_err(|e| CommandError::internal(e.to_string()))
+}
+
+/// Relabel a validation refusal as `not-found` when the NAME itself is gone.
+///
+/// `validate_openable_path` reports every refusal as text, and
+/// `validate_then_grant` turns all of them into `invalid-input`. Open Recent
+/// needs the distinction: a vanished entry is offered for removal, while a
+/// protected location or an unopenable extension is not offered at all. Only
+/// the code changes — the same gate made the same decision, and nothing is
+/// granted on either path.
+fn classify_allow_failure(raw: &str, error: CommandError) -> CommandError {
+    let vanished = error.code() == ErrorCode::InvalidInput
+        && std::path::Path::new(raw).is_absolute()
+        && matches!(
+            std::fs::symlink_metadata(raw).map_err(|e| e.kind()),
+            Err(std::io::ErrorKind::NotFound)
+        );
+    if vanished {
+        CommandError::not_found(error.message().to_string())
+    } else {
+        error
+    }
+}
+
+/// Grant the fs read scope for ONE file the user asked to open from a list
+/// (Open Recent): the per-file counterpart of `allow_workspace_access`.
+///
+/// A recent entry is webview data, and a runtime grant does not survive a
+/// restart, so a file outside the static scope (a WSL UNC path, a `G:` drive)
+/// was refused by the probe with `forbidden path` after every launch while the
+/// same file opened from the dialog. This re-mints exactly the clicked entry's
+/// grant through `validate_openable_path` — the gate every opening command
+/// uses — so a protected location or an unopenable extension is refused, and
+/// nothing is granted recursively or for any path but this one.
+///
+/// Returns the canonical path the grant names. A vanished file is
+/// `not-found`, so the caller can offer its removal; `(async)` keeps the
+/// canonicalize (which may touch a slow mount) off the IPC thread.
+#[tauri::command(async)]
+pub fn allow_file_access<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    path: String,
+) -> Result<String, CommandError> {
+    let judged = validate_then_grant(&app, std::slice::from_ref(&path), || {})
+        .map_err(|error| classify_allow_failure(&path, error))?;
+    judged
+        .into_iter()
+        .next()
+        .ok_or_else(|| CommandError::internal("allow_file_access judged no path"))
 }
 
 /// Close the window that asked.

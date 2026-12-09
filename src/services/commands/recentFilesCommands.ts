@@ -11,6 +11,14 @@
  * failed workspace claim into a log line, so the file opened under the previous
  * context with nothing on screen to say so.
  *
+ * Access comes first (#1809): a recent entry is webview data, and a runtime fs
+ * grant does not survive a restart, so the clicked entry is re-granted through
+ * `allow_file_access` before the preflight or the read — the per-file
+ * counterpart of `allow_workspace_access`. Without it a file outside the static
+ * scope (a WSL UNC path, a `G:` drive) failed its probe with `forbidden path`
+ * on every launch while the dialog, which grants what the picker returns,
+ * worked.
+ *
  * What is genuinely recents-specific is the ONE question the executor cannot
  * ask: is this entry still openable? That is asked once, before routing,
  * for every action that names the file on disk — so the new-window route offers
@@ -22,12 +30,15 @@
  *
  * @coordinates-with services/navigation/executeOpenDecision.ts — the shared executor
  * @coordinates-with utils/openPolicy.ts — resolveOpenAction produces the decision
+ * @coordinates-with src-tauri/src/window_manager/commands.rs — allow_file_access re-grants the entry
  * @module services/commands/recentFilesCommands
  */
 
 import { exists, stat } from "@tauri-apps/plugin-fs";
+import { invoke } from "@tauri-apps/api/core";
 import i18n from "@/i18n";
 import { registerCommands, type CommandDefinition } from "./CommandBus";
+import { parseCommandError } from "./commandError";
 import { useRecentFilesStore } from "@/stores/workspaceStore";
 import { useTabStore } from "@/stores/tabStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -93,6 +104,33 @@ async function recentFileIsPresent(filePath: string): Promise<boolean> {
   } catch (error) {
     menuError("Could not probe recent file:", error);
     return true;
+  }
+}
+
+/** What asking Rust to grant the clicked entry came to. */
+type RecentGrant = "granted" | "missing" | "refused";
+
+/**
+ * Re-mint the fs grant for `filePath`, the entry the user just clicked.
+ *
+ * The dialog path works after a restart because the picker grants what it
+ * returns; a recents entry carries a path chosen in an earlier session, and
+ * grants do not survive the process. Without this, a file outside the static
+ * scope (a WSL UNC path, a `G:` drive) made the probe fail with
+ * `forbidden path` and the read fail with the same.
+ *
+ * `not-found` is the one answer the caller acts on (offer removal). Anything
+ * else is a refusal or a failed IPC, which says nothing about whether the file
+ * is gone: the preflight and the read still run, and report what they find.
+ */
+async function grantRecentFileAccess(filePath: string): Promise<RecentGrant> {
+  try {
+    await invoke<string>("allow_file_access", { path: filePath });
+    return "granted";
+  } catch (error) {
+    if (parseCommandError(error)?.code === "not-found") return "missing";
+    menuError("Could not grant access to recent file:", error);
+    return "refused";
   }
 }
 
@@ -168,9 +206,15 @@ function buildRecentFilesCommandSpecs(): CommandDefinition[] {
       });
 
       await withReentryGuard(windowLabel, "open-recent", async () => {
-        if (decisionNeedsTheFile(result) && !(await recentFileIsPresent(filePath))) {
-          await promptRemoveRecentFile(filePath);
-          return;
+        if (decisionNeedsTheFile(result)) {
+          // #1809 — grant BEFORE the probe and the read. A runtime grant is
+          // in memory, so the entry is re-granted on every launch; the grant is
+          // idempotent for a file the static scope already covers.
+          const grant = await grantRecentFileAccess(filePath);
+          if (grant === "missing" || !(await recentFileIsPresent(filePath))) {
+            await promptRemoveRecentFile(filePath);
+            return;
+          }
         }
         // `result.filePath` is never a transformed path — the policy threads the
         // caller's own string through every action — so this is the same value.

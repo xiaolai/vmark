@@ -11,6 +11,16 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.14] - 2026-12-10
+
+### Fixed
+
+- Open Recent now opens files outside the app's static file scope — WSL `\\wsl.localhost\...` paths and files on drives VMark does not cover by default — instead of failing with "forbidden path" after every restart. The clicked entry's read access is re-granted for that launch, the same way File → Open already worked.
+
+### Security
+
+- Updated `serde` to 1.0.230, replacing the yanked 1.0.229 that `cargo-audit` reports on every build.
+
 ## [1.0.13] - 2026-12-08
 
 ### Added
@@ -812,6 +822,7 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
 [Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.13...HEAD
+[1.0.14]: https://github.com/xiaolai/vmark/releases/tag/v1.0.14
 [1.0.13]: https://github.com/xiaolai/vmark/releases/tag/v1.0.13
 [1.0.12]: https://github.com/xiaolai/vmark/releases/tag/v1.0.12
 [1.0.11]: https://github.com/xiaolai/vmark/releases/tag/v1.0.11

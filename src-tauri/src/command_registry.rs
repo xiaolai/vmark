@@ -61,6 +61,7 @@ macro_rules! all_commands {
             menu::sync_view_menu_state,
             menu::set_menu_item_visible,
             menu::set_locale,
+            window_manager::allow_file_access,
             window_manager::open_file_in_new_window,
             window_manager::open_workspace_in_new_window,
             window_manager::open_workspace_with_files_in_new_window,
