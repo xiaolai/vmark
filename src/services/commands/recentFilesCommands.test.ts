@@ -332,6 +332,62 @@ describe("file.openRecent command dispatch", () => {
   });
 });
 
+// #1809 — a grant lives in memory and dies with the process, so a recent file
+// outside the static scope (a WSL UNC path, a G: drive) was probed with
+// "forbidden path" after every restart. The clicked entry is re-granted before
+// the probe and the read; the dialog path already had its own grant.
+describe("file.openRecent grants fs access for the clicked entry (#1809)", () => {
+  beforeEach(() => {
+    useTabStore.setState({ tabs: {}, activeTabId: {}, findTabByPath: () => null } as never);
+    mockResolveOpenAction.mockReturnValue({ action: "create_tab", filePath: "/docs/a.md" });
+  });
+
+  it("asks for the grant before the preflight probe and the read", async () => {
+    await executeCommand("file.openRecent", "/docs/a.md", { windowLabel: "main" });
+
+    expect(mockInvoke).toHaveBeenCalledWith("allow_file_access", { path: "/docs/a.md" });
+    expect(mockInvoke.mock.invocationCallOrder[0]).toBeLessThan(
+      mockExists.mock.invocationCallOrder[0],
+    );
+    expect(mockExists.mock.invocationCallOrder[0]).toBeLessThan(
+      mockOpenFileInNewTabCore.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("offers removal when the grant answers not-found, without probing or opening", async () => {
+    mockInvoke.mockRejectedValue({ code: "not-found", message: "gone" });
+    mockAsk.mockResolvedValue(true);
+
+    await executeCommand("file.openRecent", "/docs/a.md", { windowLabel: "main" });
+
+    expect(mockExists).not.toHaveBeenCalled();
+    expect(mockOpenFileInNewTabCore).not.toHaveBeenCalled();
+    expect(useRecentFilesStore.getState().files).toEqual([]);
+  });
+
+  // A refused grant (protected location, unopenable extension, an IPC failure)
+  // is not evidence the file is gone: an in-scope file must still open, and the
+  // read's own error path reports anything genuinely wrong.
+  it("does not block an already-readable file when the grant is refused", async () => {
+    mockInvoke.mockRejectedValue({ code: "permission-denied", message: "not granted" });
+
+    await executeCommand("file.openRecent", "/docs/a.md", { windowLabel: "main" });
+
+    expect(mockExists).toHaveBeenCalledWith("/docs/a.md");
+    expect(mockOpenFileInNewTabCore).toHaveBeenCalledWith("main", "/docs/a.md");
+  });
+
+  // Activating an already-open tab reads nothing from disk — not even a grant.
+  it("asks for no grant when the decision only activates a tab", async () => {
+    seedTab();
+    mockResolveOpenAction.mockReturnValue({ action: "activate_tab", tabId: "t1" });
+
+    await executeCommand("file.openRecent", "/docs/a.md", { windowLabel: "main" });
+
+    expect(mockInvoke).not.toHaveBeenCalled();
+  });
+});
+
 describe("file.openRecent honors general.openInNewTab (parity with Cmd+O)", () => {
   beforeEach(() => {
     useTabStore.setState({ tabs: {}, activeTabId: {}, findTabByPath: () => null } as never);

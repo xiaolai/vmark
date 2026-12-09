@@ -28,8 +28,8 @@ fn mock_app() -> tauri::App<tauri::test::MockRuntime> {
 // command bodies: validation, scope extension and the window build.
 
 use super::{
-    open_file_in_new_window, open_workspace_in_new_window, open_workspace_with_files_in_new_window,
-    validate_then_grant,
+    allow_file_access, open_file_in_new_window, open_workspace_in_new_window,
+    open_workspace_with_files_in_new_window, validate_then_grant,
 };
 use tauri::Manager;
 
@@ -329,6 +329,101 @@ fn a_workspace_root_reaches_the_window_canonicalized_too() {
         decoded.contains(judged.to_str().unwrap()),
         "the window is scoped to the directory validation judged: {decoded}"
     );
+}
+
+// -- #1809: the per-file grant on the Open Recent path -----------------------
+//
+// Runtime grants are in memory and do not survive a restart, so a recent file
+// outside the static scope (a WSL UNC path, a `G:` drive) was refused by the
+// probe with `forbidden path` on every launch, while the same file opened from
+// the dialog. The dialog grants what the picker returned; Open Recent now asks
+// for the same grant on the exact entry the user clicked, through the same
+// gate the other opening commands use.
+
+mod allow_file_access_grant {
+    use super::{allow_file_access, mock_app};
+    use crate::command_error::ErrorCode;
+    use std::path::Path;
+    use tauri::Manager;
+    use tauri_plugin_fs::FsExt;
+
+    fn write(dir: &Path, name: &str) -> (std::path::PathBuf, String) {
+        let path = dir.join(name);
+        std::fs::write(&path, b"# hi").expect("write");
+        (path.clone(), path.to_str().expect("utf-8").to_string())
+    }
+
+    #[test]
+    fn grants_an_openable_file_outside_the_static_roots_and_returns_its_canonical_path() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let (file, raw) = write(dir.path(), "note.md");
+        let app = mock_app();
+
+        let granted = allow_file_access(app.handle().clone(), raw)
+            .expect("an openable file outside the static roots is granted");
+
+        let canonical = file.canonicalize().expect("canonical");
+        assert_eq!(granted, canonical.to_str().unwrap());
+        assert!(
+            app.fs_scope().is_allowed(&canonical),
+            "what the command judged is readable afterwards"
+        );
+    }
+
+    #[test]
+    fn refuses_a_protected_location_and_grants_nothing() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let ssh = dir.path().join(".ssh");
+        std::fs::create_dir(&ssh).expect("mkdir");
+        let (file, raw) = write(&ssh, "config.md");
+        let app = mock_app();
+
+        let err = allow_file_access(app.handle().clone(), raw).expect_err("protected location");
+
+        assert_eq!(err.code(), ErrorCode::InvalidInput);
+        assert!(!app.fs_scope().is_allowed(&file), "fs scope stays untouched");
+        assert!(
+            !app.asset_protocol_scope().is_allowed(&file),
+            "asset scope stays untouched"
+        );
+    }
+
+    #[test]
+    fn refuses_an_unsupported_extension_and_grants_nothing() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let (file, raw) = write(dir.path(), "archive.zip");
+        let app = mock_app();
+
+        let err = allow_file_access(app.handle().clone(), raw).expect_err("unopenable extension");
+
+        assert_eq!(err.code(), ErrorCode::InvalidInput);
+        assert!(!app.fs_scope().is_allowed(&file), "fs scope stays untouched");
+        assert!(
+            !app.asset_protocol_scope().is_allowed(&file),
+            "asset scope stays untouched"
+        );
+    }
+
+    #[test]
+    fn reports_a_vanished_file_as_not_found() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let missing = dir.path().join("gone.md").to_str().unwrap().to_string();
+        let app = mock_app();
+
+        let err = allow_file_access(app.handle().clone(), missing).expect_err("missing");
+
+        assert_eq!(err.code(), ErrorCode::NotFound);
+    }
+
+    #[test]
+    fn refuses_a_relative_path_without_resolving_it_against_the_cwd() {
+        let app = mock_app();
+
+        let err = allow_file_access(app.handle().clone(), "relative/note.md".to_string())
+            .expect_err("relative");
+
+        assert_eq!(err.code(), ErrorCode::InvalidInput);
+    }
 }
 
 // -- WI-RA7C.5: the window that asks is the window that closes ----------------
