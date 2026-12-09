@@ -381,7 +381,10 @@ mod allow_file_access_grant {
         let err = allow_file_access(app.handle().clone(), raw).expect_err("protected location");
 
         assert_eq!(err.code(), ErrorCode::InvalidInput);
-        assert!(!app.fs_scope().is_allowed(&file), "fs scope stays untouched");
+        assert!(
+            !app.fs_scope().is_allowed(&file),
+            "fs scope stays untouched"
+        );
         assert!(
             !app.asset_protocol_scope().is_allowed(&file),
             "asset scope stays untouched"
@@ -397,7 +400,10 @@ mod allow_file_access_grant {
         let err = allow_file_access(app.handle().clone(), raw).expect_err("unopenable extension");
 
         assert_eq!(err.code(), ErrorCode::InvalidInput);
-        assert!(!app.fs_scope().is_allowed(&file), "fs scope stays untouched");
+        assert!(
+            !app.fs_scope().is_allowed(&file),
+            "fs scope stays untouched"
+        );
         assert!(
             !app.asset_protocol_scope().is_allowed(&file),
             "asset scope stays untouched"
