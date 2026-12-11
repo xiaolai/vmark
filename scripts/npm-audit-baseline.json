@@ -152,6 +152,18 @@
     "GHSA-343g-5v7x-x325": {
       "module": "tar",
       "reason": "node-tar: an uncapped linkpath drives quadratic getDirs work in async path reservation, causing an uncatchable OOM DoS. Affected <8.0.0 against the locked tar@7.5.23; the only instance is server/mcp>@yao-pkg/pkg>tar (audit path server__mcp>@yao-pkg/pkg>tar), the build-time tool that compiles the MCP sidecar. @yao-pkg/pkg's latest release 6.26.3 declares tar ^7.5.7 and the repo's override pins tar <8, so the 8.x fix is outside its dependency range. pkg unpacks its own trusted runtime binaries, not user archives, and neither pkg nor tar is in the desktop bundle. Upstream patched range: >=8.0.0. Advisory: https://github.com/advisories/GHSA-343g-5v7x-x325."
+    },
+    "GHSA-4x64-245j-54h4": {
+      "module": "css-what",
+      "reason": "Scope escape when untrusted selectors are parsed and then emitted into a stylesheet. The only instance is the markmap mindmap preview: markmap-lib>markmap-html-parser>cheerio@1.0.0>cheerio-select@2.1.0>css-select@5.2.2>css-what@6.2.2. markmap-html-parser queries the parsed HTML only with constant selectors (`li`, `option`, `option:selected`, `ul,ol`, `div,p`); no selector is taken from document content, and no parsed selector is written into a stylesheet, so neither precondition of the advisory is present. No fix exists for this path: the patched line is css-what 8.1.0, which is ESM-only, while cheerio-select 2.1.0 (latest) still requires css-select ^5.1.0 and css-what ^6.1.0; only css-select 7 depends on css-what ^8, outside that range. cheerio 1.2.0 and markmap-html-parser 0.18.11 (both latest) do not move the chain. Advisory: https://github.com/advisories/GHSA-4x64-245j-54h4."
+    },
+    "GHSA-2xp8-p559-r942": {
+      "module": "css-what",
+      "reason": "Call-stack overflow parsing a deeply nested selector, which requires passing an untrusted selector string to css-what's parse(). The only instance is the markmap mindmap preview (markmap-lib>markmap-html-parser>cheerio@1.0.0>cheerio-select@2.1.0>css-select@5.2.2>css-what@6.2.2), and markmap-html-parser queries the parsed HTML only with constant selectors (`li`, `option`, `ul,ol`); no document text ever becomes a selector, so the nesting depth is bounded by library code. No fix exists for this path: the patched line is css-what 8.1.0, which is ESM-only, while cheerio-select 2.1.0 (latest) still requires css-select ^5.1.0 and css-what ^6.1.0; only css-select 7 depends on css-what ^8, outside that range. cheerio 1.2.0 and markmap-html-parser 0.18.11 (both latest) do not move the chain. Advisory: https://github.com/advisories/GHSA-2xp8-p559-r942."
+    },
+    "GHSA-9j36-46c5-8qff": {
+      "module": "css-what",
+      "reason": "Call-stack overflow serializing a deeply nested selector AST built from untrusted input with stringify(). The only instance is the markmap mindmap preview (markmap-lib>markmap-html-parser>cheerio@1.0.0>cheerio-select@2.1.0>css-select@5.2.2>css-what@6.2.2); markmap-html-parser parses document HTML but builds and stringifies no selectors from it, so no attacker-controlled AST reaches stringify(). No fix exists for this path: the patched line is css-what 8.1.0, which is ESM-only, while cheerio-select 2.1.0 (latest) still requires css-select ^5.1.0 and css-what ^6.1.0; only css-select 7 depends on css-what ^8, outside that range. cheerio 1.2.0 and markmap-html-parser 0.18.11 (both latest) do not move the chain. Advisory: https://github.com/advisories/GHSA-9j36-46c5-8qff."
     }
   }
 }
