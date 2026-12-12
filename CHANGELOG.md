@@ -11,6 +11,18 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.15] - 2026-12-13
+
+### Changed
+
+- PDF text extraction uses lopdf 0.48: fonts that use the other Unicode predefined CMaps now decode correctly, a font's `/ToUnicode` map is preferred over `/Encoding`, and inline images using several filters are supported.
+- YAML parsing uses serde-saphyr 3.0, which follows standard YAML tag handles (`!!int`, `!!str`) for type annotations and keeps quoted scalars as strings unless explicitly typed.
+
+### Security
+
+- Updated the build-time `tar` dependency to 7.5.24, closing GHSA-ph3c-p786-j4rp in the toolchain that compiles the MCP sidecar. The desktop app bundle is unaffected.
+- Refreshed the GitHub Actions pinned in the CI and release workflows.
+
 ## [1.0.14] - 2026-12-10
 
 ### Fixed
@@ -821,7 +833,8 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
-[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.13...HEAD
+[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.15...HEAD
+[1.0.15]: https://github.com/xiaolai/vmark/releases/tag/v1.0.15
 [1.0.14]: https://github.com/xiaolai/vmark/releases/tag/v1.0.14
 [1.0.13]: https://github.com/xiaolai/vmark/releases/tag/v1.0.13
 [1.0.12]: https://github.com/xiaolai/vmark/releases/tag/v1.0.12
