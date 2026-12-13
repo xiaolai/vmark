@@ -16,6 +16,7 @@ vi.mock("@tauri-apps/plugin-fs", () => ({
 import { useTabStore } from "@/stores/tabStore";
 import { useDocumentStore } from "@/stores/documentStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { rebootstrapFormats } from "@/lib/formats/registryBootstrap";
 import { openFileInNewTabCore } from "../fileOpen";
 
 const WINDOW = "main";
@@ -36,6 +37,7 @@ function resetStores() {
   }
   useSettingsStore.setState({
     general: { ...useSettingsStore.getState().general, workspaceRailMode: false },
+    markdown: { ...useSettingsStore.getState().markdown, openReadOnlyByDefault: false },
   });
 }
 
@@ -43,6 +45,7 @@ describe("openFileInNewTabCore", () => {
   beforeEach(() => {
     resetStores();
     vi.clearAllMocks();
+    rebootstrapFormats();
   });
 
   it("creates tab and initializes document for a new file", async () => {
@@ -100,5 +103,52 @@ describe("openFileInNewTabCore", () => {
     // Tab should still exist (not detached)
     const tabs = useTabStore.getState().getTabsByWindow(WINDOW);
     expect(tabs).toHaveLength(1);
+  });
+
+  describe("Markdown read-only default", () => {
+    const setDefault = (on: boolean) =>
+      useSettingsStore.getState().updateMarkdownSetting("openReadOnlyByDefault", on);
+
+    it("opens a Markdown file read-only when the setting is on", async () => {
+      setDefault(true);
+      fileText.mockResolvedValue("# Hello");
+
+      await openFileInNewTabCore(WINDOW, "/Users/test/read-only.md");
+
+      const tabId = useTabStore.getState().getTabsByWindow(WINDOW).at(-1)!.id;
+      expect(useDocumentStore.getState().isReadOnly(tabId)).toBe(true);
+    });
+
+    it("keeps a Markdown file editable when the setting is off", async () => {
+      fileText.mockResolvedValue("# Hello");
+
+      await openFileInNewTabCore(WINDOW, "/Users/test/editable.md");
+
+      const tabId = useTabStore.getState().getTabsByWindow(WINDOW).at(-1)!.id;
+      expect(useDocumentStore.getState().isReadOnly(tabId)).toBe(false);
+    });
+
+    it("leaves non-Markdown files editable even when the setting is on", async () => {
+      setDefault(true);
+      fileText.mockResolvedValue("plain text");
+
+      await openFileInNewTabCore(WINDOW, "/Users/test/notes.txt");
+
+      const tabId = useTabStore.getState().getTabsByWindow(WINDOW).at(-1)!.id;
+      expect(useDocumentStore.getState().isReadOnly(tabId)).toBe(false);
+    });
+
+    it("does not clear a per-tab F10 override when the file is re-opened (dedup)", async () => {
+      setDefault(true);
+      fileText.mockResolvedValue("# Hello");
+      await openFileInNewTabCore(WINDOW, "/Users/test/override.md");
+      const tabId = useTabStore.getState().getTabsByWindow(WINDOW).at(-1)!.id;
+      // The user enabled editing for THIS tab (F10), then re-opened the same file.
+      useDocumentStore.getState().setReadOnly(tabId, false);
+
+      await openFileInNewTabCore(WINDOW, "/Users/test/override.md");
+
+      expect(useDocumentStore.getState().isReadOnly(tabId)).toBe(false);
+    });
   });
 });

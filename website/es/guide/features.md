@@ -526,7 +526,7 @@ Alterna el ajuste de línea suave con `Alt + Z`. Cuando está habilitado, las l�
 
 ### Modo Solo Lectura (`F10`)
 
-Bloquea un documento para prevenir ediciones accidentales. Alterna con `F10`. Cuando está activo, toda entrada de teclado y comandos de formato se bloquean — puedes seguir desplazándote, seleccionar texto y copiar. Útil para revisar documentos terminados o consultar contenido mientras escribes en otra pestaña.
+Bloquea un documento para prevenir ediciones accidentales. Alterna con `F10`. Cuando está activo, toda entrada de teclado y comandos de formato se bloquean — puedes seguir desplazándote, seleccionar texto y copiar. Útil para revisar documentos terminados o consultar contenido mientras escribes en otra pestaña. Para abrir todos los archivos Markdown bloqueados, activa **Abrir archivos Markdown en solo lectura de forma predeterminada** en Ajustes → Markdown → Comportamiento.
 
 ### Panel de Esquema (`Ctrl + Shift + 1`)
 

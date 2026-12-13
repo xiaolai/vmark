@@ -27,6 +27,19 @@ export function MarkdownSettings() {
 
   return (
     <div>
+      {/* Behavior */}
+      <SettingsGroup title={t("markdown.group.behavior")}>
+        <SettingRow
+          label={t("markdown.openReadOnlyByDefault.label")}
+          description={t("markdown.openReadOnlyByDefault.description")}
+        >
+          <Toggle
+            checked={markdown.openReadOnlyByDefault}
+            onChange={(v) => updateSetting("openReadOnlyByDefault", v)}
+          />
+        </SettingRow>
+      </SettingsGroup>
+
       {/* Paste & Input */}
       <SettingsGroup title={t("markdown.group.pasteInput")}>
         <SettingRow

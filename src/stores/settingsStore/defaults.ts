@@ -98,6 +98,9 @@ export const initialState: SettingsState = {
     tableFitToWidth: false,
     lintEnabled: true,
     splitViewByDefault: false,
+    // Reading-first workflows opt in; editing stays the default so existing
+    // users see no change after upgrade.
+    openReadOnlyByDefault: false,
   },
   image: {
     autoResizeMax: 0, // Off by default

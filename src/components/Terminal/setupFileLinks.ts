@@ -31,6 +31,7 @@ import { setPendingContentSearchNav } from "@/services/navigation/contentSearchN
 import { terminalLog } from "@/utils/debug";
 import { errorMessage } from "@/utils/errorMessage";
 import { readDocumentText } from "@/services/files/readDocumentText";
+import { applyOpenReadOnlyDefault } from "@/services/navigation/openReadOnlyDefault";
 
 const MAX_FILE_LINK_SIZE = 10 * 1024 * 1024; // 10 MB
 
@@ -57,6 +58,7 @@ export function setupFileLinks(term: Terminal, getCwd?: () => string | null): vo
         const windowLabel = getCurrentWindowLabel();
         const tabId = useTabStore.getState().createTab(windowLabel, filePath);
         useDocumentStore.getState().ingestExternalContent(tabId, content, "disk-open", { filePath });
+        applyOpenReadOnlyDefault(tabId, filePath);
         // Jump to the parsed line. Empty query → scroll only, no FindBar.
         // The Source/WYSIWYG editor consumes this pending nav on mount.
         if (line && line > 0) {

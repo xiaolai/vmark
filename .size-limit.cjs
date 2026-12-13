@@ -511,7 +511,9 @@ module.exports = [
     ["FormatsSettings", "5.2 kB"],
     ["IntegrationsSettings", "33.5 kB"],
     ["LanguageSettings", "8.7 kB"],
-    ["MarkdownSettings", "5.1 kB"],
+    // 5.1 → 5.2 kB: the Behavior group's open-read-only-by-default toggle adds
+    // its row; actual 5.11 kB.
+    ["MarkdownSettings", "5.2 kB"],
     // Re-measured 8.7 -> 9.4 kB: Remove Shortcut, Reassign on conflict and
     // the menu-sync notice are new behaviour in this panel (ShortcutRow.tsx,
     // KeyCapture.tsx); actual 8.88 kB.

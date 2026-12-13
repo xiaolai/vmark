@@ -157,7 +157,13 @@ Vedi [File di grandi dimensioni](/it/guide/large-files) per la suddivisione comp
 
 ## Markdown
 
-Comportamento dell'incolla, layout e impostazioni di rendering HTML.
+Impostazioni di apertura, incolla, layout e rendering HTML.
+
+### Comportamento
+
+| Impostazione | Descrizione | Predefinito | Opzioni |
+|-------------|-------------|-------------|---------|
+| Apri i file Markdown in sola lettura per impostazione predefinita | Le nuove schede Markdown si aprono in modalità sola lettura. I documenti senza titolo restano modificabili, e F10 o il lucchetto nella barra di stato attivano o disattivano la modifica di una scheda | Disattivo | Attivo / Off |
 
 ### Incolla e Input
 

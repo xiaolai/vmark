@@ -37,6 +37,7 @@ import { findExistingTabForPath } from "@/services/tabs/findExistingTabForPath";
 import { isBinaryMediaPath, openMediaFileInNewTab } from "@/services/navigation/openMediaFile";
 import { getReplaceableTab } from "@/services/tabs/replaceableTab";
 import { applyFileOwnershipAfterOpen } from "@/services/workspaces/fileOwnership";
+import { applyOpenReadOnlyDefault } from "./openReadOnlyDefault";
 import { workspaceWarn } from "@/utils/debug";
 import { collapseMruToActive } from "@/stores/tabMruStore";
 import { withActivationOrigin } from "@/stores/tabActivationBus";
@@ -153,6 +154,7 @@ async function restoreOnePath(windowLabel: string, filePath: string): Promise<bo
     useDocumentStore.getState().ingestExternalContent(tabId, content, "disk-open", { filePath });
     // Claim + cross-window writable check, after the document exists.
     applyFileOwnershipAfterOpen(tabId, filePath);
+    applyOpenReadOnlyDefault(tabId, filePath);
     return true;
   } catch (error) {
     // The file read fine — a real failure after the tab exists (ingest or the

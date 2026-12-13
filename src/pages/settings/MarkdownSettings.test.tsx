@@ -22,8 +22,21 @@ describe("MarkdownSettings", () => {
       markdown: {
         ...useSettingsStore.getState().markdown,
         tableFitToWidth: false,
+        openReadOnlyByDefault: false,
       },
     });
+  });
+
+  it("renders the open-read-only-by-default toggle and persists through it", () => {
+    render(<MarkdownSettings />);
+
+    expect(screen.getByText("Behavior")).toBeInTheDocument();
+    const toggle = getToggleByLabel("Open Markdown files read-only by default");
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+
+    fireEvent.click(toggle);
+
+    expect(useSettingsStore.getState().markdown.openReadOnlyByDefault).toBe(true);
   });
 
   it("renders the tableFitToWidth toggle", () => {

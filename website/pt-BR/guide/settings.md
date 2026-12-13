@@ -156,7 +156,13 @@ Veja [Arquivos grandes](/pt-BR/guide/large-files) para a explicação completa d
 
 ## Markdown
 
-Configurações de comportamento ao colar, layout e renderização HTML.
+Configurações de abertura, colagem, layout e renderização HTML.
+
+### Comportamento
+
+| Configuração | Descrição | Padrão | Opções |
+|-------------|-----------|--------|--------|
+| Abrir arquivos Markdown como somente leitura por padrão | Novas abas Markdown abrem no modo somente leitura. Documentos sem título continuam editáveis, e F10 ou o cadeado na barra de status alternam uma aba em ambos os sentidos | Desligado | Ligado / Desligado |
 
 ### Colar e Entrada
 

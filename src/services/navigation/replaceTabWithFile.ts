@@ -17,6 +17,7 @@ import { getFileName } from "@/utils/pathUtils";
 import { routeOpenBySize } from "@/services/navigation/largeFileRouting";
 import { maybeMarkLargeMarkdownAsSource } from "@/lib/formats/markdownLargeFile";
 import { applyFileOwnershipAfterOpen } from "@/services/workspaces/fileOwnership";
+import { applyOpenReadOnlyDefault } from "./openReadOnlyDefault";
 import { shouldShowProgressIndicator } from "@/utils/fileSizeThresholds";
 import { isBinaryMediaPath, replaceTabWithMediaFile } from "./openMediaFile";
 
@@ -86,6 +87,7 @@ export async function replaceTabWithFile(params: {
       await openWorkspaceWithConfig(workspaceRoot, { windowLabel });
     }
     applyFileOwnershipAfterOpen(tabId, targetPath);
+    applyOpenReadOnlyDefault(tabId, targetPath);
     useRecentFilesStore.getState().addFile(sourcePath);
     maybeMarkLargeMarkdownAsSource(tabId, sourcePath, route.forceSourceMode);
     // On success the indicator stays on until TiptapEditor's onCreate fires

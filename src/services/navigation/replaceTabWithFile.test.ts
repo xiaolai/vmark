@@ -36,6 +36,7 @@ vi.mock("@/services/workspaces/openWorkspaceWithConfig", () => ({
 
 import { rebootstrapFormats } from "@/lib/formats/registryBootstrap";
 import { useDocumentStore } from "@/stores/documentStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useTabStore } from "@/stores/tabStore";
 import { useRecentFilesStore } from "@/stores/workspaceStore";
 import { replaceTabWithFile } from "./replaceTabWithFile";
@@ -52,6 +53,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   fileSize.mockImplementation(() => 10);
   rebootstrapFormats();
+  useSettingsStore.getState().updateMarkdownSetting("openReadOnlyByDefault", false);
   useTabStore.getState().removeWindow(W);
   for (const id of Object.keys(useDocumentStore.getState().documents)) {
     useDocumentStore.getState().removeDocument(id);
@@ -80,6 +82,22 @@ describe("replaceTabWithFile", () => {
     expect(useTabStore.getState().findTabByPath(W, "/docs/notes.md")?.id).toBe(tabId);
     expect(addFile).toHaveBeenCalledWith("/docs/notes.md");
     expect(openWorkspaceWithConfig).not.toHaveBeenCalled();
+  });
+
+  it("applies the Markdown read-only default to the replaced document", async () => {
+    diskText.mockReturnValue("# Read only");
+    useSettingsStore.getState().updateMarkdownSetting("openReadOnlyByDefault", true);
+    const tabId = untitledTab();
+
+    const result = await replaceTabWithFile({
+      windowLabel: W,
+      tabId,
+      targetPath: "/docs/reading.md",
+      sourcePath: "/docs/reading.md",
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(useDocumentStore.getState().isReadOnly(tabId)).toBe(true);
   });
 
   it("opens the workspace it is given, for the calling window", async () => {

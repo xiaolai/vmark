@@ -158,7 +158,13 @@ Consulta [Archivos Grandes](/es/guide/large-files) para el desglose completo de 
 
 ## Markdown
 
-Comportamiento de pegado, diseño y configuración de renderizado HTML.
+Configuración de apertura, pegado, diseño y renderizado HTML.
+
+### Comportamiento
+
+| Configuración | Descripción | Predeterminado | Opciones |
+|---------------|-------------|----------------|---------|
+| Abrir archivos Markdown en solo lectura de forma predeterminada | Las nuevas pestañas de Markdown se abren en modo de solo lectura. Los documentos sin título siguen editables, y F10 o el candado de la barra de estado alternan una pestaña en ambos sentidos | Desactivado | Activado / Desactivado |
 
 ### Pegar e Ingresar
 

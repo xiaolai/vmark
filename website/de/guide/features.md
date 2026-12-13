@@ -526,7 +526,7 @@ Weichen Zeilenumbruch mit `Alt + Z` umschalten. Wenn aktiviert, werden lange Zei
 
 ### Nur-Lese-Modus (`F10`)
 
-Sperren Sie ein Dokument, um versehentliche Bearbeitungen zu verhindern. Mit `F10` umschalten. Wenn aktiv, werden alle Tastatureingaben und Formatierungsbefehle blockiert — Sie können weiterhin scrollen, Text auswählen und kopieren. Nützlich zum Überprüfen fertiger Dokumente oder zum Nachschlagen von Inhalten, während Sie in einem anderen Tab schreiben.
+Sperren Sie ein Dokument, um versehentliche Bearbeitungen zu verhindern. Mit `F10` umschalten. Wenn aktiv, werden alle Tastatureingaben und Formatierungsbefehle blockiert — Sie können weiterhin scrollen, Text auswählen und kopieren. Nützlich zum Überprüfen fertiger Dokumente oder zum Nachschlagen von Inhalten, während Sie in einem anderen Tab schreiben. Um jede Markdown-Datei gesperrt zu öffnen, schalten Sie **Markdown-Dateien standardmäßig schreibgeschützt öffnen** unter Einstellungen → Markdown → Verhalten ein.
 
 ### Gliederungsbereich (`Ctrl + Shift + 1`)
 

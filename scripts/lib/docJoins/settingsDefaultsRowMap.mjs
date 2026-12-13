@@ -117,6 +117,7 @@ export const ROW_MAP = [
   settings("Show <br> tags", "markdown.showBrTags", ON_OFF),
   settings("Show invisibles", "markdown.showInvisibles", ON_OFF),
   // ── settings.md › Markdown ──────────────────────────────────────────────
+  settings("Open Markdown files read-only by default", "markdown.openReadOnlyByDefault", ON_OFF),
   settings("Enable regex in search", "markdown.enableRegexSearch", ON_OFF),
   settings("Paste mode", "markdown.pasteMode", { enum: { smart: "Smart", plain: "Plain", rich: "Rich" } }),
   settings("Markdown paste in WYSIWYG", "markdown.pasteMarkdownInWysiwyg", { enum: { auto: "Auto", off: "Off" } }),
