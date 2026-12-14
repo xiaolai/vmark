@@ -17,7 +17,6 @@ const { mockOpenUrl, mockTerminalLog, MockWebLinksAddon, mockWriteText, mockClip
   mockSettingsGetState: vi.fn(() => ({
     appearance: { theme: "default" },
     terminal: { copyOnSelect: false },
-    markdown: { openReadOnlyByDefault: false },
   })),
   // Default true — a real xterm always creates the helper textarea in open().
   // The `false` case is used only by the deliberate fail-loud test.
@@ -118,7 +117,7 @@ vi.mock("@xterm/addon-web-links", () => ({
 
 vi.mock("@/stores/settingsStore", () => ({
   useSettingsStore: {
-    getState: () => mockSettingsGetState(),
+    getState: () => ({ markdown: { openReadOnlyByDefault: false }, ...mockSettingsGetState() }),
   },
   themes: {
     default: { background: "#ffffff", foreground: "#1a1a1a" },
@@ -127,9 +126,7 @@ vi.mock("@/stores/settingsStore", () => ({
 }));
 
 vi.mock("@/stores/tabStore", () => ({
-  useTabStore: {
-    getState: () => ({ createTab: mockCreateTab, findTabByPath: () => null }),
-  },
+  useTabStore: { getState: () => ({ createTab: mockCreateTab, findTabByPath: () => null }) },
 }));
 
 vi.mock("@/stores/documentStore", () => ({
