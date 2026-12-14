@@ -242,6 +242,52 @@ fn model_probe_posts_the_smallest_request_that_names_the_model() {
 }
 
 #[test]
+fn openai_model_probe_uses_max_completion_tokens_for_the_gpt6_family() {
+    let ep = resolve("openai", key(), Some("https://h.example"));
+    let client = reqwest::Client::new();
+    for model in ["gpt-6-luna", "gpt-6"] {
+        let probe = ep.model_probe(model);
+        assert_eq!(
+            probe.body,
+            Some(serde_json::json!({
+                "model": model,
+                "max_completion_tokens": 1,
+                "messages": [{"role": "user", "content": "Hi"}]
+            })),
+            "{model}"
+        );
+        let req = ep.request(&client, probe).build().unwrap();
+        let sent: serde_json::Value =
+            serde_json::from_slice(req.body().unwrap().as_bytes().unwrap()).unwrap();
+        assert_eq!(sent["max_completion_tokens"], 1, "{model}");
+        assert!(sent.get("max_tokens").is_none(), "{model}");
+    }
+}
+
+#[test]
+fn older_openai_models_and_compatible_endpoints_keep_max_tokens() {
+    let client = reqwest::Client::new();
+    for (id, model) in [("openai", "gpt-4o"), ("openai-compatible", "gpt-6-luna")] {
+        let ep = resolve(id, key(), Some("https://h.example"));
+        let probe = ep.model_probe(model);
+        assert_eq!(
+            probe.body,
+            Some(serde_json::json!({
+                "model": model,
+                "max_tokens": 1,
+                "messages": [{"role": "user", "content": "Hi"}]
+            })),
+            "{id}/{model}"
+        );
+        let req = ep.request(&client, probe).build().unwrap();
+        let sent: serde_json::Value =
+            serde_json::from_slice(req.body().unwrap().as_bytes().unwrap()).unwrap();
+        assert_eq!(sent["max_tokens"], 1, "{id}/{model}");
+        assert!(sent.get("max_completion_tokens").is_none(), "{id}/{model}");
+    }
+}
+
+#[test]
 fn google_model_probe_strips_one_models_prefix() {
     let ep = resolve("google-ai", key(), None);
     for model in ["gemini-2.0-flash", "models/gemini-2.0-flash"] {

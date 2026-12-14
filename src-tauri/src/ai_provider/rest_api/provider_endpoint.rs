@@ -13,6 +13,7 @@
 use reqwest::Method;
 
 use crate::ai_provider::endpoint::resolve_endpoint;
+use crate::ai_provider::rest_request::requires_max_completion_tokens;
 
 const OPENAI_DEFAULT_BASE: &str = "https://api.openai.com";
 const ANTHROPIC_DEFAULT_BASE: &str = "https://api.anthropic.com";
@@ -127,12 +128,18 @@ fn require_endpoint(endpoint: Option<String>) -> Result<String, String> {
 }
 
 /// The smallest chat request that names `model`: one token of output.
-fn one_token_chat(model: &str) -> serde_json::Value {
-    serde_json::json!({
+fn one_token_chat(model: &str, use_max_completion_tokens: bool) -> serde_json::Value {
+    let mut body = serde_json::json!({
         "model": model,
-        "max_tokens": 1,
         "messages": [{"role": "user", "content": "Hi"}]
-    })
+    });
+    let field = if use_max_completion_tokens {
+        "max_completion_tokens"
+    } else {
+        "max_tokens"
+    };
+    body[field] = serde_json::json!(1);
+    body
 }
 
 impl ProviderEndpoint {
@@ -207,10 +214,17 @@ impl ProviderEndpoint {
     /// The smallest request that fails when `model` is not usable.
     pub(super) fn model_probe(&self, model: &str) -> Probe {
         match self.provider {
-            RestProvider::OpenAi | RestProvider::OpenAiCompatible => {
-                Probe::post(self.url("/v1/chat/completions"), one_token_chat(model))
+            RestProvider::OpenAi => Probe::post(
+                self.url("/v1/chat/completions"),
+                one_token_chat(model, requires_max_completion_tokens(model)),
+            ),
+            RestProvider::OpenAiCompatible => Probe::post(
+                self.url("/v1/chat/completions"),
+                one_token_chat(model, false),
+            ),
+            RestProvider::Anthropic => {
+                Probe::post(self.url("/v1/messages"), one_token_chat(model, false))
             }
-            RestProvider::Anthropic => Probe::post(self.url("/v1/messages"), one_token_chat(model)),
             RestProvider::GoogleAi => {
                 let id = model.strip_prefix("models/").unwrap_or(model);
                 Probe::post(

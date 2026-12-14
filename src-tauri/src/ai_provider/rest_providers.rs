@@ -120,12 +120,21 @@ pub(super) async fn run_rest_openai(
     model: &str,
     prompt: &str,
     max_tokens: Option<u64>,
+    provider_is_openai: bool,
 ) -> Result<(), String> {
     let client = http_client::shared()?;
-    let resp = rest_request::openai_request(client, endpoint, api_key, model, prompt, max_tokens)
-        .send()
-        .await
-        .map_err(|e| format!("OpenAI request failed: {}", e))?;
+    let resp = rest_request::openai_request(
+        client,
+        endpoint,
+        api_key,
+        model,
+        prompt,
+        max_tokens,
+        provider_is_openai,
+    )
+    .send()
+    .await
+    .map_err(|e| format!("OpenAI request failed: {}", e))?;
 
     if !resp.status().is_success() {
         let status = resp.status();

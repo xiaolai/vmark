@@ -91,6 +91,7 @@ fn openai_posts_chat_completions_with_bearer_auth_and_omits_max_tokens_by_defaul
         "gpt-x",
         PROMPT,
         None,
+        true,
     ));
     assert_eq!(req.method(), reqwest::Method::POST);
     assert_eq!(
@@ -115,8 +116,49 @@ fn openai_posts_chat_completions_with_bearer_auth_and_omits_max_tokens_by_defaul
         "gpt-x",
         PROMPT,
         Some(9),
+        true,
     ));
     assert_eq!(body_json(&capped)["max_tokens"], serde_json::json!(9));
+}
+
+#[test]
+fn openai_gpt6_sends_max_completion_tokens_when_a_cap_is_set() {
+    let req = build(openai_request(
+        &client(),
+        ENDPOINT,
+        KEY,
+        "gpt-6-luna",
+        PROMPT,
+        Some(9),
+        true,
+    ));
+    let body = body_json(&req);
+    assert_eq!(body["max_completion_tokens"], serde_json::json!(9));
+    assert!(
+        body.get("max_tokens").is_none(),
+        "GPT-6 rejects the legacy max_tokens field"
+    );
+}
+
+#[test]
+fn older_openai_models_and_compatible_endpoints_keep_max_tokens() {
+    for (provider_is_openai, model) in [(true, "gpt-4o"), (false, "gpt-6-luna")] {
+        let req = build(openai_request(
+            &client(),
+            ENDPOINT,
+            KEY,
+            model,
+            PROMPT,
+            Some(9),
+            provider_is_openai,
+        ));
+        let body = body_json(&req);
+        assert_eq!(body["max_tokens"], serde_json::json!(9), "{model}");
+        assert!(
+            body.get("max_completion_tokens").is_none(),
+            "{model} must keep the legacy field"
+        );
+    }
 }
 
 #[test]
@@ -211,7 +253,7 @@ fn every_provider_request_carries_the_120_second_prompt_timeout() {
         ),
         (
             "openai",
-            build(openai_request(&c, ENDPOINT, KEY, "m", PROMPT, None)),
+            build(openai_request(&c, ENDPOINT, KEY, "m", PROMPT, None, true)),
         ),
         ("google", build(google_request(&c, KEY, "m", PROMPT, None))),
         (
@@ -236,7 +278,7 @@ fn api_keys_travel_only_in_headers_never_in_the_url_or_body() {
         (
             "openai",
             "authorization",
-            build(openai_request(&c, ENDPOINT, KEY, "m", PROMPT, None)),
+            build(openai_request(&c, ENDPOINT, KEY, "m", PROMPT, None, true)),
         ),
         (
             "google",
@@ -449,7 +491,10 @@ async fn openai_forwards_the_first_choice_message_content() {
     let body = br#"{"choices":[{"message":{"role":"assistant","content":"hello"}}]}"#;
     let (base, request) = serve_once("HTTP/1.1 200 OK", body.to_vec()).await;
     let sink = RecordingSink::new();
-    let result = within(run_rest_openai(&sink, &base, KEY, "gpt-x", PROMPT, None)).await;
+    let result = within(run_rest_openai(
+        &sink, &base, KEY, "gpt-x", PROMPT, None, true,
+    ))
+    .await;
     assert_eq!(result, Ok(()));
     assert_eq!(
         sink.events(),

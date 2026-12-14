@@ -127,6 +127,7 @@ pub(super) async fn dispatch_to_provider(
                     &model,
                     prompt,
                     max_tokens,
+                    true,
                 )
                 .await
             })
@@ -155,6 +156,7 @@ pub(super) async fn dispatch_to_provider(
                     &model,
                     prompt,
                     max_tokens,
+                    false,
                 )
                 .await
             })

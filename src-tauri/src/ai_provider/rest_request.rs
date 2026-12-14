@@ -45,15 +45,23 @@ pub(super) fn anthropic_request(
         .json(&body)
 }
 
+/// Whether `model` belongs to a family that rejects the legacy `max_tokens`
+/// field and requires `max_completion_tokens` instead.
+pub(super) fn requires_max_completion_tokens(model: &str) -> bool {
+    let model = model.trim().to_ascii_lowercase();
+    model == "gpt-6" || model.starts_with("gpt-6-")
+}
+
 /// `POST {endpoint}/v1/chat/completions` against the OpenAI API (and any
 /// OpenAI-compatible endpoint — `dispatch.rs` routes both here).
 ///
 /// Body fields:
 ///   - `model` — caller-resolved.
 ///   - `messages` — single user message with `prompt` as content.
-///   - `max_tokens` — OPTIONAL. Only inserted when the arg is `Some`. (Newer
-///     OpenAI models prefer `max_completion_tokens`; for compatibility with
-///     OpenAI-API-compatible endpoints we use the legacy field name.)
+///   - token limit — OPTIONAL. Only inserted when the arg is `Some`. GPT-6
+///     family models on the official OpenAI endpoint reject `max_tokens` and
+///     get `max_completion_tokens`; older models and generic
+///     OpenAI-compatible endpoints keep the legacy `max_tokens` field.
 pub(super) fn openai_request(
     client: &reqwest::Client,
     endpoint: &str,
@@ -61,13 +69,19 @@ pub(super) fn openai_request(
     model: &str,
     prompt: &str,
     max_tokens: Option<u64>,
+    provider_is_openai: bool,
 ) -> reqwest::RequestBuilder {
     let mut body = serde_json::json!({
         "model": model,
         "messages": [{"role": "user", "content": prompt}]
     });
     if let Some(n) = max_tokens {
-        body["max_tokens"] = serde_json::json!(n);
+        let field = if provider_is_openai && requires_max_completion_tokens(model) {
+            "max_completion_tokens"
+        } else {
+            "max_tokens"
+        };
+        body[field] = serde_json::json!(n);
     }
 
     client
