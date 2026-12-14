@@ -4,39 +4,13 @@
 //! Google AI, Ollama) and forwards the response through a sink.  These are
 //! non-streaming implementations: the full response is fetched and then
 //! emitted as a single chunk. The requests themselves are built in
-//! `rest_request.rs`; this module owns sending them and the response contract.
+//! `rest_request.rs`, and the bounded response-body read lives in
+//! `rest_response.rs`; this module owns sending them and the response contract.
 
 use super::http_client;
 use super::rest_request;
+use super::rest_response::read_body_capped;
 use super::sink::AiSink;
-
-/// Cap on REST response body size before JSON parse. Mirrors the runner-side
-/// 5 MB output cap so a runaway provider can't OOM the process by returning
-/// a multi-GB body that gets fully buffered + parsed before the post-parse
-/// limit is checked. Aligns with `MAX_COLLECT_BYTES` in `ai_provider/mod.rs`.
-const MAX_REST_BODY_BYTES: usize = 5 * 1024 * 1024;
-
-/// Read a response body with a hard byte cap. Returns Err if the body
-/// exceeds the cap before fully reading. Uses byte-level reading rather than
-/// `resp.json()` so we can short-circuit on size.
-async fn read_body_capped(mut resp: reqwest::Response) -> Result<Vec<u8>, String> {
-    let mut buf: Vec<u8> = Vec::new();
-    loop {
-        match resp.chunk().await {
-            Ok(Some(chunk)) => {
-                if buf.len().saturating_add(chunk.len()) > MAX_REST_BODY_BYTES {
-                    return Err(format!(
-                        "Response body exceeded {} MB cap",
-                        MAX_REST_BODY_BYTES / (1024 * 1024)
-                    ));
-                }
-                buf.extend_from_slice(&chunk);
-            }
-            Ok(None) => return Ok(buf),
-            Err(e) => return Err(format!("Failed to read response body: {}", e)),
-        }
-    }
-}
 
 // ============================================================================
 // Anthropic

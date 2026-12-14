@@ -16,6 +16,7 @@
 //! - `capture`        -- A helper process's stdout, bounded in time and size
 //! - `spawn`          -- Process-spawn platform utilities (no shell in front, no console window)
 //! - `rest_request`   -- REST request builders (URL, headers, body, timeout), unsent
+//! - `rest_response`  -- Bounded REST response-body reading
 //! - `rest_providers` -- REST provider prompt execution
 //! - `dispatch`       -- `ProviderRequest` + provider dispatch shared by both entry points
 //! - `cancel`         -- Per-request cancel registry + `cancel_ai_prompt` (streaming path)
@@ -32,6 +33,7 @@ mod login_path;
 mod rest_api;
 mod rest_providers;
 mod rest_request;
+mod rest_response;
 pub mod sink;
 pub(crate) mod spawn;
 mod types;
