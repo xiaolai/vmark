@@ -20,7 +20,10 @@
  *   - A path already open in this window activates its existing tab and only
  *     carries the line nav. It never re-reads disk (which would discard edits)
  *     and never re-applies the read-only default (which would undo an F10
- *     unlock).
+ *     unlock). This is checked twice — before the read and again after it
+ *     resolves — because two rapid clicks can both pass the first check before
+ *     either read lands, leaving the later completion to reuse a tab that now
+ *     exists.
  *
  * @coordinates-with createTerminalInstance.ts — sole caller
  * @coordinates-with fileLinkProvider.ts — link-detection logic
@@ -38,6 +41,14 @@ import { readDocumentText } from "@/services/files/readDocumentText";
 import { applyOpenReadOnlyDefault } from "@/services/navigation/openReadOnlyDefault";
 
 const MAX_FILE_LINK_SIZE = 10 * 1024 * 1024; // 10 MB
+
+/** Activate an already-open tab and carry the parsed `:line` nav — nothing else. */
+function activateOpenTab(windowLabel: string, tabId: string, line: number | undefined): void {
+  useTabStore.getState().setActiveTab(windowLabel, tabId);
+  if (line && line > 0) {
+    setPendingContentSearchNav(tabId, line, "");
+  }
+}
 
 /** Attach the file-link provider to a Terminal. `getCwd` supplies the shell's
  *  live cwd (OSC 7) so relative paths resolve against it. */
@@ -64,15 +75,22 @@ export function setupFileLinks(term: Terminal, getCwd?: () => string | null): vo
       // re-ingesting would discard edits made in this tab, and re-applying the
       // read-only default would flip a tab the user explicitly unlocked (F10).
       // Activate it and carry the line nav; leave its content and lock alone.
+      // This fast path also spares the disk read when the tab is already open.
       const existing = useTabStore.getState().findTabByPath(windowLabel, filePath);
       if (existing) {
-        useTabStore.getState().setActiveTab(windowLabel, existing.id);
-        if (line && line > 0) {
-          setPendingContentSearchNav(existing.id, line, "");
-        }
+        activateOpenTab(windowLabel, existing.id, line);
         return;
       }
       readDocumentText(filePath).then((content) => {
+        // Re-check after the read: a concurrent click may have created this
+        // tab while the read was in flight. `createTab` would dedupe to it,
+        // but the ingest below would then overwrite edits made since and the
+        // read-only default would re-lock a tab the user unlocked (F10).
+        const opened = useTabStore.getState().findTabByPath(windowLabel, filePath);
+        if (opened) {
+          activateOpenTab(windowLabel, opened.id, line);
+          return;
+        }
         const tabId = useTabStore.getState().createTab(windowLabel, filePath);
         useDocumentStore.getState().ingestExternalContent(tabId, content, "disk-open", { filePath });
         applyOpenReadOnlyDefault(tabId, filePath);

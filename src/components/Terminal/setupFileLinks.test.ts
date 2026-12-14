@@ -135,6 +135,64 @@ describe("setupFileLinks — activate wiring", () => {
   });
 });
 
+/** A read that resolves only when the test says so. */
+function deferredRead() {
+  let resolve!: (value: string) => void;
+  const promise = new Promise<string>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
+
+describe("setupFileLinks — concurrent clicks", () => {
+  it("does not undo an F10 unlock or discard an edit when a late read lands after the tab exists", async () => {
+    useSettingsStore.getState().updateMarkdownSetting("openReadOnlyByDefault", true);
+    const first = deferredRead();
+    const second = deferredRead();
+    h.readTextFile
+      .mockImplementationOnce(() => first.promise)
+      .mockImplementationOnce(() => second.promise);
+
+    const { term, providers } = makeTerm("notes /work/notes.md:7");
+    setupFileLinks(term);
+
+    // Two rapid clicks: both pass the pre-read "is it open?" check before
+    // either read resolves, so both read the file from disk. Let each click's
+    // stat probe land (and its read start) before the next click.
+    clickFirstLink(providers);
+    await vi.waitFor(() => expect(h.readTextFile).toHaveBeenCalledTimes(1));
+    clickFirstLink(providers);
+    await vi.waitFor(() => expect(h.readTextFile).toHaveBeenCalledTimes(2));
+
+    // The first read lands, creating the tab and applying the read-only default.
+    first.resolve("# Notes");
+    const tab = await expectTabAt("/work/notes.md");
+    await vi.waitFor(() => expect(useDocumentStore.getState().isReadOnly(tab.id)).toBe(true));
+
+    // The user unlocks the tab (F10) and edits it.
+    useDocumentStore.getState().setReadOnly(tab.id, false);
+    useDocumentStore.getState().setEditorContent(tab.id, "# Edited");
+    const ingest = vi.spyOn(useDocumentStore.getState(), "ingestExternalContent");
+    const documentId = useDocumentStore.getState().getDocument(tab.id)!.documentId;
+    h.setPendingContentSearchNav.mockClear();
+
+    // The second read resolves late. Its tab now exists, so it must activate
+    // the tab and carry the nav — never re-ingest disk text or re-apply the
+    // read-only default.
+    second.resolve("# Notes (stale)");
+    await vi.waitFor(() =>
+      expect(h.setPendingContentSearchNav).toHaveBeenCalledWith(tab.id, 7, ""),
+    );
+
+    expect(ingest).not.toHaveBeenCalled();
+    expect(useDocumentStore.getState().isReadOnly(tab.id)).toBe(false);
+    expect(useDocumentStore.getState().getDocument(tab.id)?.content).toBe("# Edited");
+    expect(useDocumentStore.getState().getDocument(tab.id)?.documentId).toBe(documentId);
+    expect(useTabStore.getState().findTabByPath(W, "/work/notes.md")?.id).toBe(tab.id);
+    ingest.mockRestore();
+  });
+});
+
 describe("setupFileLinks — re-clicking an already-open file", () => {
   it("keeps an F10 unlock intact instead of re-ingesting and re-locking the tab", async () => {
     useSettingsStore.getState().updateMarkdownSetting("openReadOnlyByDefault", true);
