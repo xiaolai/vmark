@@ -10,15 +10,11 @@ import type { RestProviderType } from "@/types/aiGenies";
 
 export const MODEL_SUGGESTIONS: Record<RestProviderType, string[]> = {
   anthropic: [
-    "claude-sonnet-4-5-20250929",
+    "claude-sonnet-5-5",
     "claude-haiku-4-5-20251001",
   ],
   openai: [
-    "gpt-4o",
-    "gpt-4o-mini",
-    "gpt-4.1",
-    "gpt-4.1-mini",
-    "gpt-4.1-nano",
+    "gpt-6-luna",
   ],
   // Generic OpenAI-compatible provider — models vary by vendor, so there is
   // no meaningful curated list. Users type the model or fetch it via the

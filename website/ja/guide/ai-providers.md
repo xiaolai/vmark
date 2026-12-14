@@ -67,7 +67,7 @@ REST プロバイダーを選択すると、3 つのフィールドが表示さ�
 
 - **APIエンドポイント**——ベース URL（Google AI は固定エンドポイントを使用するため非表示）。末尾に `/v1` があっても構いません——VMark がパスが二重にならないよう正規化します（例：`https://host/v1` と `https://host` のどちらも動作します）
 - **APIキー**——シークレットキー。OS の資格情報ストアに保管され、`localStorage` や平文の設定ファイルには決して保存されません——[API キーの保存場所](#api-キーの保存場所)を参照してください
-- **モデル**——モデル識別子（例：`claude-sonnet-4-5-20250929`、`gpt-4o`、`gemini-2.0-flash`）
+- **モデル**——モデル識別子（例：`claude-sonnet-5-5`、`gpt-6-luna`、`gemini-2.0-flash`）
 
 ### 環境変数の自動入力
 
@@ -86,14 +86,14 @@ export ANTHROPIC_API_KEY="sk-ant-..."
 1. [console.anthropic.com](https://console.anthropic.com) から API キーを取得
 2. VMark の設定 > インテグレーションで **Anthropic** を選択
 3. API キーを貼り付け
-4. モデルを選択（デフォルト：`claude-sonnet-4-5-20250929`）
+4. モデルを選択（デフォルト：`claude-sonnet-5-5`）
 
 ### セットアップ：OpenAI（REST）
 
 1. [platform.openai.com](https://platform.openai.com) から API キーを取得
 2. VMark の設定 > インテグレーションで **OpenAI** を選択
 3. API キーを貼り付け
-4. モデルを選択（デフォルト：`gpt-4o`）
+4. モデルを選択（デフォルト：`gpt-6-luna`）
 
 ### セットアップ：OpenAI 互換（DeepSeek、Groq、OpenRouter など）
 
@@ -140,7 +140,7 @@ export ANTHROPIC_API_KEY="sk-ant-..."
 | DeepSeek / Groq / OpenRouter / 任意の OpenAI 互換 API | **OpenAI 互換**——エンドポイント、キー、モデルを設定 |
 | 最安値のクラウドオプションが欲しい | **任意の CLI プロバイダー**——サブスクリプションは API より劇的に安価 |
 | サブスクリプションなし、軽い利用のみ | API キーの環境変数を設定 → **REST プロバイダー**（トークン課金） |
-| 最高品質の出力が必要 | **Claude（CLI）** または `claude-sonnet-4-5-20250929` を使う **Anthropic（REST）** |
+| 最高品質の出力が必要 | **Claude（CLI）** または `claude-sonnet-5-5` を使う **Anthropic（REST）** |
 
 ## ジーニーごとのモデルオーバーライド
 

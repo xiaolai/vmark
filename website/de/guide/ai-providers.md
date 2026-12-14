@@ -67,7 +67,7 @@ Wenn Sie einen REST-Anbieter auswählen, erscheinen drei Felder:
 
 - **API-Endpunkt** — Die Basis-URL (für Google AI ausgeblendet, da ein fester Endpunkt verwendet wird). Ein abschließendes `/v1` ist in Ordnung — VMark normalisiert es, sodass der Pfad nicht verdoppelt wird (z. B. funktionieren `https://host/v1` und `https://host` beide)
 - **API-Schlüssel** — Ihr geheimer Schlüssel. Er wird im Anmeldedatenspeicher Ihres Betriebssystems aufbewahrt, nie in `localStorage` oder einer Klartext-Einstellungsdatei — siehe [Wo API-Schlüssel liegen](#wo-api-schlussel-liegen)
-- **Modell** — Der Modell-Bezeichner (z. B. `claude-sonnet-4-5-20250929`, `gpt-4o`, `gemini-2.0-flash`)
+- **Modell** — Der Modell-Bezeichner (z. B. `claude-sonnet-5-5`, `gpt-6-luna`, `gemini-2.0-flash`)
 
 ### Automatisches Ausfüllen von Umgebungsvariablen
 
@@ -86,14 +86,14 @@ erreicht VMark nur, wenn Sie die App aus dieser Shell heraus starten. Über das 
 1. API-Schlüssel von [console.anthropic.com](https://console.anthropic.com) abrufen
 2. In VMark Einstellungen > Integrationen **Anthropic** auswählen
 3. API-Schlüssel einfügen
-4. Modell auswählen (Standard: `claude-sonnet-4-5-20250929`)
+4. Modell auswählen (Standard: `claude-sonnet-5-5`)
 
 ### Einrichtung: OpenAI (REST)
 
 1. API-Schlüssel von [platform.openai.com](https://platform.openai.com) abrufen
 2. In VMark Einstellungen > Integrationen **OpenAI** auswählen
 3. API-Schlüssel einfügen
-4. Modell auswählen (Standard: `gpt-4o`)
+4. Modell auswählen (Standard: `gpt-6-luna`)
 
 ### Einrichtung: OpenAI-kompatibel (DeepSeek, Groq, OpenRouter, …)
 
@@ -140,7 +140,7 @@ Verwenden Sie dies, wenn Sie REST-ähnlichen Zugriff auf eine lokale Ollama-Inst
 | DeepSeek / Groq / OpenRouter / jede OpenAI-kompatible API | **OpenAI-kompatibel** — Endpunkt, Schlüssel und Modell festlegen |
 | Günstigste Cloud-Option gewünscht | **Jeder CLI-Anbieter** — Abonnement ist drastisch günstiger als API |
 | Kein Abonnement, nur leichte Nutzung | API-Schlüssel-Umgebungsvariable setzen → **REST-Anbieter** (pro Token) |
-| Höchste Ausgabequalität benötigt | **Claude (CLI)** oder **Anthropic (REST)** mit `claude-sonnet-4-5-20250929` |
+| Höchste Ausgabequalität benötigt | **Claude (CLI)** oder **Anthropic (REST)** mit `claude-sonnet-5-5` |
 
 ## Pro-Genie-Modellüberschreibung
 

@@ -12,8 +12,9 @@
 use super::{dispatch_to_provider, run_rest_with_cancel, ProviderRequest};
 use crate::ai_provider::sink::testing::{RecordingSink, SinkEvent};
 use crate::ai_provider::sink::AiSink;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio_util::sync::CancellationToken;
 
 fn request<'a>(provider: &'a str, prompt: &'a str) -> ProviderRequest<'a> {
@@ -149,6 +150,74 @@ async fn each_rest_arm_reaches_its_own_request_builder_and_surfaces_transport_er
             vec![],
             "{provider}: a transport failure is returned to the caller, not doubled into the sink"
         );
+    }
+}
+
+/// Serve a single 400 reply and keep the bytes of the request that arrived.
+async fn capture_one_request() -> (String, Arc<Mutex<Vec<u8>>>) {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind mock");
+    let port = listener.local_addr().expect("addr").port();
+    let captured = Arc::new(Mutex::new(Vec::new()));
+    let seen = Arc::clone(&captured);
+    tokio::spawn(async move {
+        let Ok((mut stream, _)) = listener.accept().await else {
+            return;
+        };
+        let mut buf = Vec::new();
+        let mut chunk = [0u8; 4096];
+        loop {
+            let n = stream.read(&mut chunk).await.unwrap_or(0);
+            if n == 0 {
+                break;
+            }
+            buf.extend_from_slice(&chunk[..n]);
+            if let Some(head_end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                let head = String::from_utf8_lossy(&buf[..head_end]);
+                let body_len = head
+                    .lines()
+                    .find_map(|line| {
+                        line.to_ascii_lowercase()
+                            .strip_prefix("content-length:")
+                            .and_then(|v| v.trim().parse::<usize>().ok())
+                    })
+                    .unwrap_or(0);
+                if buf.len() >= head_end + 4 + body_len {
+                    break;
+                }
+            }
+        }
+        *seen.lock().expect("capture") = buf;
+        let _ = stream
+            .write_all(
+                b"HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}",
+            )
+            .await;
+        let _ = stream.shutdown().await;
+    });
+    (format!("http://127.0.0.1:{port}"), captured)
+}
+
+#[tokio::test]
+async fn rest_arms_fall_back_to_current_model_ids_when_the_model_is_omitted() {
+    for (provider, expected) in [("anthropic", "claude-sonnet-5-5"), ("openai", "gpt-6-luna")] {
+        let (endpoint, captured) = capture_one_request().await;
+        let sink = Arc::new(RecordingSink::new());
+        let mut req = request(provider, "hi");
+        req.api_key = Some("k".to_string());
+        req.endpoint = Some(endpoint);
+        dispatch(&sink, req)
+            .await
+            .expect("a 400 is reported to the sink");
+
+        let raw = String::from_utf8_lossy(&captured.lock().expect("capture")).into_owned();
+        let body = raw
+            .split_once("\r\n\r\n")
+            .map(|(_, body)| body)
+            .expect("request has a body");
+        let json: serde_json::Value = serde_json::from_str(body).expect("JSON body");
+        assert_eq!(json["model"], expected, "{provider}");
     }
 }
 

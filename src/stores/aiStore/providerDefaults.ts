@@ -17,14 +17,14 @@ export const DEFAULT_REST_PROVIDERS: RestProviderConfig[] = [
     name: "Anthropic",
     endpoint: "https://api.anthropic.com",
     apiKey: "",
-    model: "claude-sonnet-4-5-20250929",
+    model: "claude-sonnet-5-5",
   },
   {
     type: "openai",
     name: "OpenAI",
     endpoint: "https://api.openai.com",
     apiKey: "",
-    model: "gpt-4o",
+    model: "gpt-6-luna",
   },
   {
     // Generic slot for any OpenAI-compatible API (DeepSeek, Groq, OpenRouter,

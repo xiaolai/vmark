@@ -27,7 +27,7 @@ const SHORT_REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 const VALIDATE_REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// The models offered for Anthropic, which has no listing endpoint to ask.
-const ANTHROPIC_MODELS: [&str; 2] = ["claude-sonnet-4-5-20250929", "claude-haiku-4-5-20251001"];
+const ANTHROPIC_MODELS: [&str; 2] = ["claude-sonnet-5-5", "claude-haiku-4-5-20251001"];
 
 async fn check_response(resp: reqwest::Response) -> Result<reqwest::Response, String> {
     if resp.status().is_success() {

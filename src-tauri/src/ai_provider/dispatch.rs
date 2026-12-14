@@ -99,7 +99,7 @@ pub(super) async fn dispatch_to_provider(
                 return Ok(());
             };
             let endpoint = endpoint::resolve_endpoint(endpoint, "https://api.anthropic.com");
-            let model = model.unwrap_or_else(|| "claude-sonnet-4-5-20250929".to_string());
+            let model = model.unwrap_or_else(|| "claude-sonnet-5-5".to_string());
             run_rest_with_cancel(sink, cancel, |s| async move {
                 rest_providers::run_rest_anthropic(
                     s.as_ref(),
@@ -118,7 +118,7 @@ pub(super) async fn dispatch_to_provider(
                 return Ok(());
             };
             let endpoint = endpoint::resolve_endpoint(endpoint, "https://api.openai.com");
-            let model = model.unwrap_or_else(|| "gpt-4o".to_string());
+            let model = model.unwrap_or_else(|| "gpt-6-luna".to_string());
             run_rest_with_cancel(sink, cancel, |s| async move {
                 rest_providers::run_rest_openai(
                     s.as_ref(),

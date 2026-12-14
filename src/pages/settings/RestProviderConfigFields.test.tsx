@@ -53,13 +53,13 @@ describe("RestProviderConfigFields", () => {
         type="anthropic"
         endpoint="https://api.anthropic.com"
         apiKey="sk-test"
-        model="claude-sonnet-4-5-20250929"
+        model="claude-sonnet-5-5"
       />,
     );
 
     expect(screen.getByPlaceholderText("API Endpoint")).toHaveValue("https://api.anthropic.com");
     expect(screen.getByPlaceholderText("API Key")).toHaveValue("sk-test");
-    expect(screen.getByPlaceholderText("Model")).toHaveValue("claude-sonnet-4-5-20250929");
+    expect(screen.getByPlaceholderText("Model")).toHaveValue("claude-sonnet-5-5");
   });
 
   it("renders an editable Name field only for openai-compatible", () => {
@@ -68,7 +68,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint="https://api.openai.com"
         apiKey=""
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
     // Non-custom providers have no name field.
@@ -145,7 +145,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint="https://api.openai.com"
         apiKey=""
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -181,15 +181,15 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey=""
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
     fireEvent.change(screen.getByPlaceholderText("Model"), {
-      target: { value: "gpt-4o-mini" },
+      target: { value: "gpt-6-mini" },
     });
 
-    expect(getUpdateMock()).toHaveBeenCalledWith("openai", { model: "gpt-4o-mini" });
+    expect(getUpdateMock()).toHaveBeenCalledWith("openai", { model: "gpt-6-mini" });
   });
 
   // --- Test API key button ---
@@ -200,7 +200,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey=""
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -215,7 +215,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey="sk-test"
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -248,7 +248,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint="https://api.openai.com"
         apiKey="sk-test"
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -300,7 +300,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey="sk-test"
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -326,7 +326,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey=""
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -357,7 +357,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint="https://api.openai.com"
         apiKey="sk-test"
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -365,7 +365,7 @@ describe("RestProviderConfigFields", () => {
 
     expect(mockInvoke).toHaveBeenCalledWith("validate_model", {
       provider: "openai",
-      model: "gpt-4o",
+      model: "gpt-6-luna",
       apiKey: "sk-test",
       endpoint: "https://api.openai.com",
     });
@@ -405,7 +405,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey="sk-secret"
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -419,7 +419,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey="sk-secret"
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -437,7 +437,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey="sk-secret"
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -464,7 +464,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey="sk-copy-me"
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -479,7 +479,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey=""
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -499,7 +499,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey=""
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -522,7 +522,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey="sk-test"
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -557,7 +557,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey="sk-test"
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -583,7 +583,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey=""
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -604,7 +604,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey="sk-test"
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -635,7 +635,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey="sk-bad"
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -662,7 +662,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey="sk-test"
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -688,7 +688,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey="sk-test"
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 
@@ -714,7 +714,7 @@ describe("RestProviderConfigFields", () => {
         type="openai"
         endpoint=""
         apiKey="sk-test"
-        model="gpt-4o"
+        model="gpt-6-luna"
       />,
     );
 

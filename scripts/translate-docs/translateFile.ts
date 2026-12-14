@@ -11,7 +11,7 @@ import fs from "node:fs";
 import { LANGUAGES, type TranslationJob } from "./model.js";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
-const MODEL = "claude-sonnet-4-5-20250929";
+const MODEL = "claude-sonnet-5-5";
 const MAX_TOKENS = 16000;
 
 // ---------------------------------------------------------------------------

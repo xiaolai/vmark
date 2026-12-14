@@ -65,7 +65,7 @@ Quando você seleciona um provedor REST, três campos aparecem:
 
 - **Endpoint da API** — A URL base (oculta para Google AI, que usa um endpoint fixo). Um `/v1` no final não tem problema — o VMark o normaliza para que o caminho não fique duplicado (por exemplo, `https://host/v1` e `https://host` funcionam)
 - **Chave de API** — Sua chave secreta. Ela fica no repositório de credenciais do seu sistema operacional, nunca no `localStorage` nem em um arquivo de configurações em texto simples — veja [Onde ficam as chaves de API](#onde-ficam-as-chaves-de-api)
-- **Modelo** — O identificador do modelo (por exemplo, `claude-sonnet-4-5-20250929`, `gpt-4o`, `gemini-2.0-flash`)
+- **Modelo** — O identificador do modelo (por exemplo, `claude-sonnet-5-5`, `gpt-6-luna`, `gemini-2.0-flash`)
 
 ### Preenchimento Automático de Variáveis de Ambiente
 
@@ -84,14 +84,14 @@ só chega ao VMark quando você abre o aplicativo a partir desse shell. Iniciado
 1. Obtenha uma chave de API em [console.anthropic.com](https://console.anthropic.com)
 2. Em Configurações > Integrações do VMark, selecione **Anthropic**
 3. Cole sua chave de API
-4. Escolha um modelo (padrão: `claude-sonnet-4-5-20250929`)
+4. Escolha um modelo (padrão: `claude-sonnet-5-5`)
 
 ### Configuração: OpenAI (REST)
 
 1. Obtenha uma chave de API em [platform.openai.com](https://platform.openai.com)
 2. Em Configurações > Integrações do VMark, selecione **OpenAI**
 3. Cole sua chave de API
-4. Escolha um modelo (padrão: `gpt-4o`)
+4. Escolha um modelo (padrão: `gpt-6-luna`)
 
 ### Configuração: Compatível com OpenAI (DeepSeek, Groq, OpenRouter, …)
 
@@ -138,7 +138,7 @@ Use isso quando quiser acesso no estilo REST a uma instância local do Ollama, o
 | DeepSeek / Groq / OpenRouter / qualquer API compatível com OpenAI | **Compatível com OpenAI** — defina o endpoint, a chave e o modelo |
 | Quer a opção de nuvem mais barata | **Qualquer provedor CLI** — assinatura é dramaticamente mais barata que API |
 | Sem assinatura, uso leve apenas | Defina a variável de ambiente da chave de API → **provedor REST** (pague por token) |
-| Precisa da maior qualidade de saída | **Claude (CLI)** ou **Anthropic (REST)** com `claude-sonnet-4-5-20250929` |
+| Precisa da maior qualidade de saída | **Claude (CLI)** ou **Anthropic (REST)** com `claude-sonnet-5-5` |
 
 ## Substituição de Modelo por Gênio
 

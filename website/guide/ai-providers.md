@@ -65,7 +65,7 @@ When you select a REST provider, three fields appear:
 
 - **API Endpoint** — The base URL (hidden for Google AI, which uses a fixed endpoint). A trailing `/v1` is fine — VMark normalizes it so the path isn't doubled (e.g. `https://host/v1` and `https://host` both work)
 - **API Key** — Your secret key. It is kept in your operating system's credential store, never in `localStorage` or a plaintext settings file — see [Where API keys live](#where-api-keys-live)
-- **Model** — The model identifier (e.g., `claude-sonnet-4-5-20250929`, `gpt-4o`, `gemini-2.0-flash`)
+- **Model** — The model identifier (e.g., `claude-sonnet-5-5`, `gpt-6-luna`, `gemini-2.0-flash`)
 
 ### Environment Variable Auto-Fill
 
@@ -84,14 +84,14 @@ reaches VMark only when you launch the app from that shell. Started from the Doc
 1. Get an API key from [console.anthropic.com](https://console.anthropic.com)
 2. In VMark Settings > Integrations, select **Anthropic**
 3. Paste your API key
-4. Choose a model (default: `claude-sonnet-4-5-20250929`)
+4. Choose a model (default: `claude-sonnet-5-5`)
 
 ### Setup: OpenAI (REST)
 
 1. Get an API key from [platform.openai.com](https://platform.openai.com)
 2. In VMark Settings > Integrations, select **OpenAI**
 3. Paste your API key
-4. Choose a model (default: `gpt-4o`)
+4. Choose a model (default: `gpt-6-luna`)
 
 ### Setup: OpenAI-compatible (DeepSeek, Groq, OpenRouter, …)
 
@@ -138,7 +138,7 @@ Use this when you want REST-style access to a local Ollama instance, or when Oll
 | DeepSeek / Groq / OpenRouter / any OpenAI-compatible API | **OpenAI-compatible** — set the endpoint, key, and model |
 | Want the cheapest cloud option | **Any CLI provider** — subscription is dramatically cheaper than API |
 | No subscription, light usage only | Set API key env var → **REST provider** (pay-per-token) |
-| Need the highest quality output | **Claude (CLI)** or **Anthropic (REST)** with `claude-sonnet-4-5-20250929` |
+| Need the highest quality output | **Claude (CLI)** or **Anthropic (REST)** with `claude-sonnet-5-5` |
 
 ## Per-Genie Model Override
 

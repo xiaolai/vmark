@@ -23,7 +23,7 @@ const GOOGLE_BASE: &str = "https://generativelanguage.googleapis.com";
 const ANTHROPIC_VERSION: &str = "2023-06-01";
 /// Model named by the Anthropic key test, which has no listing endpoint to
 /// call and so sends a one-token message instead.
-const ANTHROPIC_KEY_TEST_MODEL: &str = "claude-sonnet-4-5-20250929";
+const ANTHROPIC_KEY_TEST_MODEL: &str = "claude-sonnet-5-5";
 
 /// The REST providers the settings page can probe.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

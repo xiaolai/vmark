@@ -20,14 +20,14 @@ describe("ModelComboBox", () => {
     render(
       <ModelComboBox
         provider="openai"
-        value="gpt-4o"
+        value="gpt-6-luna"
         apiKey="sk-test"
         endpoint=""
         onChange={onChange}
       />,
     );
 
-    expect(screen.getByPlaceholderText("Model")).toHaveValue("gpt-4o");
+    expect(screen.getByPlaceholderText("Model")).toHaveValue("gpt-6-luna");
   });
 
   it("shows curated suggestions on focus (no auto-fetch for non-Ollama)", () => {
@@ -45,8 +45,7 @@ describe("ModelComboBox", () => {
 
     // Should show curated suggestions without calling list_models
     expect(screen.getByRole("listbox")).toBeInTheDocument();
-    expect(screen.getByText("gpt-4o")).toBeInTheDocument();
-    expect(screen.getByText("gpt-4o-mini")).toBeInTheDocument();
+    expect(screen.getByText("gpt-6-luna")).toBeInTheDocument();
     expect(mockInvoke).not.toHaveBeenCalled();
   });
 
@@ -81,10 +80,10 @@ describe("ModelComboBox", () => {
 
     fireEvent.focus(screen.getByPlaceholderText("Model"));
 
-    const option = screen.getByText("claude-sonnet-4-5-20250929");
+    const option = screen.getByText("claude-sonnet-5-5");
     fireEvent.mouseDown(option);
 
-    expect(onChange).toHaveBeenCalledWith("claude-sonnet-4-5-20250929");
+    expect(onChange).toHaveBeenCalledWith("claude-sonnet-5-5");
   });
 
   it("filters suggestions as user types", async () => {
@@ -102,17 +101,16 @@ describe("ModelComboBox", () => {
 
     const input = screen.getByPlaceholderText("Model");
     fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: "mini" } });
+    fireEvent.change(input, { target: { value: "luna" } });
 
-    // After typing "mini", only models containing "mini" should remain
+    // After typing "luna", only models containing "luna" should remain
     await waitFor(() => {
       const options = screen.getAllByRole("option");
       const texts = options.map((el) => el.textContent);
-      expect(texts).toContain("gpt-4o-mini");
-      expect(texts).toContain("gpt-4.1-mini");
+      expect(texts).toContain("gpt-6-luna");
       expect(texts).not.toContain("gpt-4o");
+      expect(texts).not.toContain("gpt-4o-mini");
       expect(texts).not.toContain("gpt-4.1");
-      expect(texts).not.toContain("gpt-4.1-nano");
     });
   });
 
@@ -191,7 +189,7 @@ describe("ModelComboBox", () => {
   });
 
   it("refresh merges curated + fetched for non-Ollama providers", async () => {
-    mockInvoke.mockResolvedValue(["gpt-4o", "gpt-4o-2024-08-06", "gpt-4.1"]);
+    mockInvoke.mockResolvedValue(["gpt-6-luna", "gpt-6-luna-2026-01-01", "gpt-6-mini"]);
 
     render(
       <ModelComboBox
@@ -208,11 +206,12 @@ describe("ModelComboBox", () => {
     await waitFor(() => {
       const options = screen.getAllByRole("option");
       const texts = options.map((el) => el.textContent);
-      // Curated models appear first
-      expect(texts[0]).toBe("gpt-4o");
-      expect(texts[1]).toBe("gpt-4o-mini");
-      // Fetched-only model appended (gpt-4o and gpt-4.1 are deduped)
-      expect(texts).toContain("gpt-4o-2024-08-06");
+      // Curated model appears first
+      expect(texts[0]).toBe("gpt-6-luna");
+      // Fetched-only models appended (gpt-6-luna is deduped)
+      expect(texts).toContain("gpt-6-luna-2026-01-01");
+      expect(texts).toContain("gpt-6-mini");
+      expect(texts.filter((t) => t === "gpt-6-luna")).toHaveLength(1);
     });
   });
 
@@ -367,7 +366,7 @@ describe("ModelComboBox", () => {
     fireEvent.keyDown(input, { key: "ArrowDown" }); // wrap to idx 0
     fireEvent.keyDown(input, { key: "Enter" });
 
-    expect(onChange).toHaveBeenCalledWith("claude-sonnet-4-5-20250929");
+    expect(onChange).toHaveBeenCalledWith("claude-sonnet-5-5");
   });
 
   it("Enter with no highlight closes dropdown", () => {
@@ -552,7 +551,7 @@ describe("ModelComboBox", () => {
     render(
       <ModelComboBox
         provider="openai"
-        value="gpt-4o"
+        value="gpt-6-luna"
         apiKey=""
         endpoint=""
         onChange={onChange}
@@ -561,7 +560,7 @@ describe("ModelComboBox", () => {
 
     fireEvent.focus(screen.getByPlaceholderText("Model"));
 
-    const selectedOption = screen.getByRole("option", { name: "gpt-4o" });
+    const selectedOption = screen.getByRole("option", { name: "gpt-6-luna" });
     expect(selectedOption).toHaveAttribute("aria-selected", "true");
   });
 
@@ -583,7 +582,7 @@ describe("ModelComboBox", () => {
     // Should still show curated models despite fetch failure
     await waitFor(() => {
       fireEvent.focus(screen.getByPlaceholderText("Model"));
-      expect(screen.getByText("gpt-4o")).toBeInTheDocument();
+      expect(screen.getByText("gpt-6-luna")).toBeInTheDocument();
     });
   });
 
@@ -603,11 +602,11 @@ describe("ModelComboBox", () => {
 
     // Get a list option and trigger mouseEnter
     const options = screen.getAllByRole("option");
-    fireEvent.mouseEnter(options[2]);
+    fireEvent.mouseEnter(options[0]);
 
     // Now Enter should select the item the mouse entered
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(onChange).toHaveBeenCalledWith(options[2].textContent);
+    expect(onChange).toHaveBeenCalledWith(options[0].textContent);
   });
 
   it("applies custom className", () => {

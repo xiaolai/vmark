@@ -67,7 +67,7 @@ Lorsque vous sélectionnez un fournisseur REST, trois champs apparaissent :
 
 - **Point de terminaison API** — L'URL de base (masquée pour Google AI, qui utilise un endpoint fixe). Un `/v1` final ne pose pas de problème — VMark le normalise afin que le chemin ne soit pas doublé (ex. `https://host/v1` et `https://host` fonctionnent tous les deux)
 - **Clé API** — Votre clé secrète. Elle est conservée dans le magasin d'identifiants de votre système d'exploitation, jamais dans `localStorage` ni dans un fichier de paramètres en clair — voir [Où sont stockées les clés API](#ou-sont-stockees-les-cles-api)
-- **Modèle** — L'identifiant du modèle (ex. `claude-sonnet-4-5-20250929`, `gpt-4o`, `gemini-2.0-flash`)
+- **Modèle** — L'identifiant du modèle (ex. `claude-sonnet-5-5`, `gpt-6-luna`, `gemini-2.0-flash`)
 
 ### Remplissage automatique par variable d'environnement
 
@@ -86,14 +86,14 @@ n'atteint VMark que si vous lancez l'application depuis ce shell. Lancé depuis 
 1. Obtenez une clé API sur [console.anthropic.com](https://console.anthropic.com)
 2. Dans VMark Paramètres > Intégrations, sélectionnez **Anthropic**
 3. Collez votre clé API
-4. Choisissez un modèle (par défaut : `claude-sonnet-4-5-20250929`)
+4. Choisissez un modèle (par défaut : `claude-sonnet-5-5`)
 
 ### Configuration : OpenAI (REST)
 
 1. Obtenez une clé API sur [platform.openai.com](https://platform.openai.com)
 2. Dans VMark Paramètres > Intégrations, sélectionnez **OpenAI**
 3. Collez votre clé API
-4. Choisissez un modèle (par défaut : `gpt-4o`)
+4. Choisissez un modèle (par défaut : `gpt-6-luna`)
 
 ### Configuration : compatible OpenAI (DeepSeek, Groq, OpenRouter, …)
 
@@ -140,7 +140,7 @@ Utilisez ceci lorsque vous souhaitez un accès de style REST à une instance Oll
 | DeepSeek / Groq / OpenRouter / toute API compatible OpenAI | **Compatible OpenAI** — définissez l'endpoint, la clé et le modèle |
 | Option cloud la moins chère | **N'importe quel fournisseur CLI** — l'abonnement est nettement moins cher que l'API |
 | Pas d'abonnement, usage léger uniquement | Définissez la variable d'env de clé API → **fournisseur REST** (paiement par jeton) |
-| Besoin de la meilleure qualité de sortie | **Claude (CLI)** ou **Anthropic (REST)** avec `claude-sonnet-4-5-20250929` |
+| Besoin de la meilleure qualité de sortie | **Claude (CLI)** ou **Anthropic (REST)** avec `claude-sonnet-5-5` |
 
 ## Remplacement de modèle par génie
 

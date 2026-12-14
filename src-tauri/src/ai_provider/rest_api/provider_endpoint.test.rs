@@ -189,7 +189,7 @@ fn key_probe_is_the_cheapest_request_each_provider_offers() {
     let body = resolve("anthropic", key(), None).key_probe().body.unwrap();
     assert_eq!(body["max_tokens"], 1);
     assert_eq!(body["messages"][0]["role"], "user");
-    assert!(body["model"].as_str().unwrap().starts_with("claude-"));
+    assert_eq!(body["model"], "claude-sonnet-5-5");
 }
 
 #[test]

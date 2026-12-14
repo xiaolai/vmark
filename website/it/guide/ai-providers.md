@@ -67,7 +67,7 @@ Quando selezioni un provider REST, appaiono tre campi:
 
 - **Endpoint API** — L'URL base (nascosto per Google AI, che usa un endpoint fisso). Un `/v1` finale va bene — VMark lo normalizza in modo che il percorso non venga duplicato (es. `https://host/v1` e `https://host` funzionano entrambi)
 - **Chiave API** — La tua chiave segreta. Viene conservata nell'archivio delle credenziali del sistema operativo, mai in `localStorage` o in un file di impostazioni in chiaro — vedi [Dove risiedono le chiavi API](#dove-risiedono-le-chiavi-api)
-- **Modello** — L'identificatore del modello (es. `claude-sonnet-4-5-20250929`, `gpt-4o`, `gemini-2.0-flash`)
+- **Modello** — L'identificatore del modello (es. `claude-sonnet-5-5`, `gpt-6-luna`, `gemini-2.0-flash`)
 
 ### Compilazione Automatica tramite Variabili d'Ambiente
 
@@ -86,14 +86,14 @@ raggiunge VMark solo quando avvii l'app da quella shell. Se viene avviato dal Do
 1. Ottieni una chiave API da [console.anthropic.com](https://console.anthropic.com)
 2. In Impostazioni VMark > Integrazioni, seleziona **Anthropic**
 3. Incolla la tua chiave API
-4. Scegli un modello (predefinito: `claude-sonnet-4-5-20250929`)
+4. Scegli un modello (predefinito: `claude-sonnet-5-5`)
 
 ### Configurazione: OpenAI (REST)
 
 1. Ottieni una chiave API da [platform.openai.com](https://platform.openai.com)
 2. In Impostazioni VMark > Integrazioni, seleziona **OpenAI**
 3. Incolla la tua chiave API
-4. Scegli un modello (predefinito: `gpt-4o`)
+4. Scegli un modello (predefinito: `gpt-6-luna`)
 
 ### Configurazione: Compatibile con OpenAI (DeepSeek, Groq, OpenRouter, …)
 
@@ -140,7 +140,7 @@ Usa questo quando vuoi accesso in stile REST a un'istanza Ollama locale, o quand
 | DeepSeek / Groq / OpenRouter / qualsiasi API compatibile con OpenAI | **Compatibile con OpenAI** — imposta endpoint, chiave e modello |
 | Vuoi l'opzione cloud più economica | **Qualsiasi provider CLI** — l'abbonamento è molto più economico dell'API |
 | Nessun abbonamento, uso leggero | Imposta la chiave API come variabile d'ambiente → **Provider REST** (paga per token) |
-| Hai bisogno dell'output di qualità più alta | **Claude (CLI)** o **Anthropic (REST)** con `claude-sonnet-4-5-20250929` |
+| Hai bisogno dell'output di qualità più alta | **Claude (CLI)** o **Anthropic (REST)** con `claude-sonnet-5-5` |
 
 ## Override del Modello per Genie
 
