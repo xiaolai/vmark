@@ -17,6 +17,10 @@
  *     through `readDocumentText`, the one reader that keeps a file's BOM and
  *     refuses UTF-16/UTF-32 (its message reaches the terminal like any other
  *     read failure).
+ *   - A path already open in this window activates its existing tab and only
+ *     carries the line nav. It never re-reads disk (which would discard edits)
+ *     and never re-applies the read-only default (which would undo an F10
+ *     unlock).
  *
  * @coordinates-with createTerminalInstance.ts — sole caller
  * @coordinates-with fileLinkProvider.ts — link-detection logic
@@ -54,8 +58,21 @@ export function setupFileLinks(term: Terminal, getCwd?: () => string | null): vo
         term.writeln(`\x1b[33m[Cannot open file: ${message}]\x1b[0m`);
         return;
       }
+      const windowLabel = getCurrentWindowLabel();
+      // `createTab` deduplicates by normalized path and returns the existing
+      // tab, so opening an already-open file must be handled BEFORE reading:
+      // re-ingesting would discard edits made in this tab, and re-applying the
+      // read-only default would flip a tab the user explicitly unlocked (F10).
+      // Activate it and carry the line nav; leave its content and lock alone.
+      const existing = useTabStore.getState().findTabByPath(windowLabel, filePath);
+      if (existing) {
+        useTabStore.getState().setActiveTab(windowLabel, existing.id);
+        if (line && line > 0) {
+          setPendingContentSearchNav(existing.id, line, "");
+        }
+        return;
+      }
       readDocumentText(filePath).then((content) => {
-        const windowLabel = getCurrentWindowLabel();
         const tabId = useTabStore.getState().createTab(windowLabel, filePath);
         useDocumentStore.getState().ingestExternalContent(tabId, content, "disk-open", { filePath });
         applyOpenReadOnlyDefault(tabId, filePath);

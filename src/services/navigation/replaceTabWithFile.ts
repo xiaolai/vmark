@@ -83,11 +83,13 @@ export async function replaceTabWithFile(params: {
     useDocumentStore.getState().ingestExternalContent(tabId, content, "disk-open", {
       filePath: targetPath,
     });
+    // Lock BEFORE the workspace await: the document is already loaded and the
+    // editor can mount while workspace configuration is still pending.
+    applyOpenReadOnlyDefault(tabId, targetPath);
     if (workspaceRoot) {
       await openWorkspaceWithConfig(workspaceRoot, { windowLabel });
     }
     applyFileOwnershipAfterOpen(tabId, targetPath);
-    applyOpenReadOnlyDefault(tabId, targetPath);
     useRecentFilesStore.getState().addFile(sourcePath);
     maybeMarkLargeMarkdownAsSource(tabId, sourcePath, route.forceSourceMode);
     // On success the indicator stays on until TiptapEditor's onCreate fires

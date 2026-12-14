@@ -4,6 +4,10 @@
 // carries the :line nav; plus the oversized-file and stat-failure guards. The
 // real link provider detects the path in a terminal line; link *detection*
 // edge cases are covered by fileLinkProvider.test.ts.
+//
+// Uses the real tab/document/settings stores so the read-only default and the
+// F10 override are observed through the document the user actually edits; only
+// the filesystem, window label and navigation bridge are mocked.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fileBytes } from "@/test/fileBytes";
 import type { ILink, ILinkProvider, Terminal } from "@xterm/xterm";
@@ -11,24 +15,27 @@ import type { ILink, ILinkProvider, Terminal } from "@xterm/xterm";
 const h = vi.hoisted(() => ({
   stat: vi.fn(async (_p: string) => ({ size: 1024 })),
   readTextFile: vi.fn(async (_p: string) => "file contents"),
-  createTab: vi.fn(() => "tab-1"),
-  ingestExternalContent: vi.fn(),
   setPendingContentSearchNav: vi.fn(),
 }));
 
-vi.mock("@tauri-apps/plugin-fs", () => ({ stat: h.stat, readFile: (path: string) => fileBytes(h.readTextFile(path)) }));
-vi.mock("@/stores/tabStore", () => ({
-  useTabStore: { getState: () => ({ createTab: h.createTab }) },
+vi.mock("@tauri-apps/plugin-fs", () => ({
+  stat: h.stat,
+  readFile: (path: string) => fileBytes(h.readTextFile(path)),
 }));
-vi.mock("@/stores/documentStore", () => ({
-  useDocumentStore: { getState: () => ({ ingestExternalContent: h.ingestExternalContent }) },
+vi.mock("@/services/persistence/workspaceStorage", () => ({
+  getCurrentWindowLabel: () => "main",
 }));
-vi.mock("@/services/persistence/workspaceStorage", () => ({ getCurrentWindowLabel: () => "main" }));
 vi.mock("@/services/navigation/contentSearchNavigation", () => ({
   setPendingContentSearchNav: h.setPendingContentSearchNav,
 }));
 
+import { rebootstrapFormats } from "@/lib/formats/registryBootstrap";
+import { useDocumentStore } from "@/stores/documentStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+import { useTabStore } from "@/stores/tabStore";
 import { setupFileLinks } from "./setupFileLinks";
+
+const W = "main";
 
 /** A terminal whose single buffer line is `text`; it records the provider. */
 function makeTerm(text: string) {
@@ -52,43 +59,56 @@ function clickFirstLink(providers: ILinkProvider[]) {
   links![0].activate({} as MouseEvent, links![0].text);
 }
 
-describe("setupFileLinks — activate wiring", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    h.stat.mockResolvedValue({ size: 1024 });
-    h.readTextFile.mockResolvedValue("file contents");
-  });
+/** The tab a path opened into, once the click's async read has landed. */
+async function expectTabAt(path: string) {
+  await vi.waitFor(() =>
+    expect(useTabStore.getState().findTabByPath(W, path)).not.toBeNull(),
+  );
+  return useTabStore.getState().findTabByPath(W, path)!;
+}
 
+beforeEach(() => {
+  vi.clearAllMocks();
+  h.stat.mockResolvedValue({ size: 1024 });
+  h.readTextFile.mockResolvedValue("file contents");
+  rebootstrapFormats();
+  useSettingsStore.getState().updateMarkdownSetting("openReadOnlyByDefault", false);
+  useTabStore.getState().removeWindow(W);
+  for (const id of Object.keys(useDocumentStore.getState().documents)) {
+    useDocumentStore.getState().removeDocument(id);
+  }
+});
+
+describe("setupFileLinks — activate wiring", () => {
   it("opens a tab, seeds the document, and carries the :line nav", async () => {
     const { term, providers } = makeTerm("error at /work/src/main.ts:42:7");
     setupFileLinks(term);
 
     clickFirstLink(providers);
+    const tab = await expectTabAt("/work/src/main.ts");
     await vi.waitFor(() =>
-      expect(h.setPendingContentSearchNav).toHaveBeenCalledWith("tab-1", 42, ""),
+      expect(h.setPendingContentSearchNav).toHaveBeenCalledWith(tab.id, 42, ""),
     );
-    expect(h.createTab).toHaveBeenCalledWith("main", "/work/src/main.ts");
-    expect(h.ingestExternalContent).toHaveBeenCalledWith(
-      "tab-1",
-      "file contents",
-      "disk-open",
-      { filePath: "/work/src/main.ts" },
-    );
+    expect(useDocumentStore.getState().getDocument(tab.id)?.content).toBe("file contents");
+    expect(useDocumentStore.getState().getDocument(tab.id)?.filePath).toBe("/work/src/main.ts");
   });
 
   it("does not set nav when no line / line 0 is parsed", async () => {
     const noLine = makeTerm("see /work/src/main.ts");
     setupFileLinks(noLine.term);
     clickFirstLink(noLine.providers);
-    await vi.waitFor(() => expect(h.createTab).toHaveBeenCalledWith("main", "/work/src/main.ts"));
+    await expectTabAt("/work/src/main.ts");
     expect(h.setPendingContentSearchNav).not.toHaveBeenCalled();
 
     vi.clearAllMocks();
     const lineZero = makeTerm("see /work/src/main.ts:0");
     setupFileLinks(lineZero.term);
     clickFirstLink(lineZero.providers);
-    await vi.waitFor(() => expect(h.createTab).toHaveBeenCalled());
+    // Wait until the second click has passed its stat probe, then assert that
+    // `:0` carried no navigation.
+    await vi.waitFor(() => expect(h.stat).toHaveBeenCalled());
     expect(h.setPendingContentSearchNav).not.toHaveBeenCalled();
+    expect(useTabStore.getState().findTabByPath(W, "/work/src/main.ts")).not.toBeNull();
   });
 
   it("refuses files over the 10MB cap (no read, no tab, warns)", async () => {
@@ -100,7 +120,7 @@ describe("setupFileLinks — activate wiring", () => {
       expect(term.writeln).toHaveBeenCalledWith(expect.stringContaining("File too large")),
     );
     expect(h.readTextFile).not.toHaveBeenCalled();
-    expect(h.createTab).not.toHaveBeenCalled();
+    expect(useTabStore.getState().findTabByPath(W, "/work/huge.log")).toBeNull();
   });
 
   it("surfaces a stat failure into the terminal and opens nothing", async () => {
@@ -111,6 +131,35 @@ describe("setupFileLinks — activate wiring", () => {
     await vi.waitFor(() =>
       expect(term.writeln).toHaveBeenCalledWith(expect.stringContaining("Cannot open file")),
     );
-    expect(h.createTab).not.toHaveBeenCalled();
+    expect(useTabStore.getState().findTabByPath(W, "/work/secret.key")).toBeNull();
+  });
+});
+
+describe("setupFileLinks — re-clicking an already-open file", () => {
+  it("keeps an F10 unlock intact instead of re-ingesting and re-locking the tab", async () => {
+    useSettingsStore.getState().updateMarkdownSetting("openReadOnlyByDefault", true);
+    h.readTextFile.mockResolvedValue("# Notes");
+    const { term, providers } = makeTerm("notes /work/notes.md:7");
+    setupFileLinks(term);
+
+    clickFirstLink(providers);
+    const tab = await expectTabAt("/work/notes.md");
+    await vi.waitFor(() =>
+      expect(h.setPendingContentSearchNav).toHaveBeenCalledWith(tab.id, 7, ""),
+    );
+    expect(useDocumentStore.getState().isReadOnly(tab.id)).toBe(true);
+
+    // The user explicitly unlocks this tab (F10).
+    useDocumentStore.getState().setReadOnly(tab.id, false);
+
+    h.setPendingContentSearchNav.mockClear();
+    clickFirstLink(providers);
+    // Still the same tab, and the pending line navigation is applied to it.
+    await vi.waitFor(() =>
+      expect(h.setPendingContentSearchNav).toHaveBeenCalledWith(tab.id, 7, ""),
+    );
+    expect(useDocumentStore.getState().isReadOnly(tab.id)).toBe(false);
+    // Re-clicking must not re-read the file from disk.
+    expect(h.readTextFile).toHaveBeenCalledTimes(1);
   });
 });
