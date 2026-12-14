@@ -16,8 +16,8 @@ describe("aiProviderStore", () => {
       activeProvider: null,
       cliProviders: [],
       restProviders: [
-        { type: "anthropic", name: "Anthropic", endpoint: "https://api.anthropic.com", apiKey: "", model: "claude-sonnet-4-5-20250929" },
-        { type: "openai", name: "OpenAI", endpoint: "https://api.openai.com", apiKey: "", model: "gpt-4o" },
+        { type: "anthropic", name: "Anthropic", endpoint: "https://api.anthropic.com", apiKey: "", model: "claude-sonnet-5-5" },
+        { type: "openai", name: "OpenAI", endpoint: "https://api.openai.com", apiKey: "", model: "gpt-6-luna" },
         { type: "openai-compatible", name: "OpenAI-compatible", endpoint: "", apiKey: "", model: "" },
         { type: "google-ai", name: "Google AI", endpoint: "", apiKey: "", model: "gemini-2.0-flash" },
         { type: "ollama-api", name: "Ollama (API)", endpoint: "http://localhost:11434", apiKey: "", model: "llama3.2" },
@@ -589,6 +589,27 @@ describe("aiProviderStore", () => {
       const types = restProviders.map((p) => p.type);
       expect(types).toContain("google-ai");
       expect(types).toContain("ollama-api");
+    });
+
+    it("preserves saved provider models while backfilling missing defaults", () => {
+      // A user who saved the old retired IDs keeps what they stored; only
+      // provider types missing from the saved store receive the new defaults.
+      useAiProviderStore.setState({
+        restProviders: [
+          { type: "anthropic", name: "Anthropic", endpoint: "https://api.anthropic.com", apiKey: "", model: "claude-sonnet-4-5-20250929" },
+          { type: "openai", name: "OpenAI", endpoint: "https://api.openai.com", apiKey: "", model: "gpt-4o" },
+        ],
+      });
+
+      const options = useAiProviderStore.persist.getOptions();
+      const postHydrate = options.onRehydrateStorage!(useAiProviderStore.getState());
+      postHydrate!();
+
+      const { restProviders } = useAiProviderStore.getState();
+      const byType = new Map(restProviders.map((p) => [p.type, p]));
+      expect(byType.get("anthropic")?.model).toBe("claude-sonnet-4-5-20250929");
+      expect(byType.get("openai")?.model).toBe("gpt-4o");
+      expect(byType.get("google-ai")?.model).toBe("gemini-2.0-flash");
     });
 
     it("does not duplicate existing providers on rehydration", () => {

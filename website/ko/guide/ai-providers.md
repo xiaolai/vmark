@@ -67,7 +67,7 @@ REST 제공자를 선택하면 세 가지 필드가 나타납니다:
 
 - **API 엔드포인트** — 기본 URL (고정 엔드포인트를 사용하는 Google AI는 숨겨짐). 끝에 `/v1`이 붙어 있어도 괜찮습니다 — VMark가 경로가 중복되지 않도록 정규화합니다(예: `https://host/v1`과 `https://host` 모두 작동)
 - **API 키** — 비밀 키. 운영 체제의 자격 증명 저장소에 보관되며, `localStorage`나 일반 텍스트 설정 파일에는 절대 저장되지 않습니다 — [API 키 저장 위치](#api-키-저장-위치)를 참고하세요
-- **모델** — 모델 식별자 (예: `claude-sonnet-4-5-20250929`, `gpt-4o`, `gemini-2.0-flash`)
+- **모델** — 모델 식별자 (예: `claude-sonnet-5-5`, `gpt-6-luna`, `gemini-2.0-flash`)
 
 ### 환경 변수 자동 채우기
 
@@ -86,14 +86,14 @@ export ANTHROPIC_API_KEY="sk-ant-..."
 1. [console.anthropic.com](https://console.anthropic.com)에서 API 키를 받습니다
 2. VMark 설정 > 통합에서 **Anthropic** 을 선택합니다
 3. API 키를 붙여넣습니다
-4. 모델을 선택합니다 (기본값: `claude-sonnet-4-5-20250929`)
+4. 모델을 선택합니다 (기본값: `claude-sonnet-5-5`)
 
 ### 설정: OpenAI (REST)
 
 1. [platform.openai.com](https://platform.openai.com)에서 API 키를 받습니다
 2. VMark 설정 > 통합에서 **OpenAI** 를 선택합니다
 3. API 키를 붙여넣습니다
-4. 모델을 선택합니다 (기본값: `gpt-4o`)
+4. 모델을 선택합니다 (기본값: `gpt-6-luna`)
 
 ### 설정: OpenAI 호환 (DeepSeek, Groq, OpenRouter, …)
 
@@ -140,7 +140,7 @@ export ANTHROPIC_API_KEY="sk-ant-..."
 | DeepSeek / Groq / OpenRouter / 모든 OpenAI 호환 API | **OpenAI 호환** — 엔드포인트, 키, 모델 설정 |
 | 가장 저렴한 클라우드 옵션 원함 | **모든 CLI 제공자** — 구독이 API보다 훨씬 저렴 |
 | 구독 없음, 가벼운 사용만 | API 키 환경 변수 설정 → **REST 제공자** (토큰당 요금) |
-| 최고 품질 출력 필요 | **Claude (CLI)** 또는 **Anthropic (REST)** + `claude-sonnet-4-5-20250929` |
+| 최고 품질 출력 필요 | **Claude (CLI)** 또는 **Anthropic (REST)** + `claude-sonnet-5-5` |
 
 ## 지니별 모델 재정의
 

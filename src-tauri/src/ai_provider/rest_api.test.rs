@@ -122,6 +122,8 @@ async fn anthropic_listing_is_curated_and_sends_nothing() {
         .await
         .expect("curated");
     assert_eq!(models, ANTHROPIC_MODELS.map(String::from).to_vec());
+    assert!(models.contains(&"claude-sonnet-5-5".to_string()));
+    assert!(!models.contains(&"claude-sonnet-4-5-20250929".to_string()));
 }
 
 #[tokio::test]

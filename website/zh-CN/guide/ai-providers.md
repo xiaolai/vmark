@@ -67,7 +67,7 @@ REST 提供商直接连接到云端（或本地）API。每个提供商需要端
 
 - **API 端点**——基础 URL（Google AI 使用固定端点，该字段隐藏）。末尾带 `/v1` 也没问题——VMark 会对其进行规范化，避免路径重复（例如 `https://host/v1` 和 `https://host` 都可以）
 - **API 密钥**——你的密钥。它保存在操作系统的凭据存储中，绝不会存放在 `localStorage` 或明文设置文件里——参见 [API 密钥的存放位置](#api-密钥的存放位置)
-- **模型**——模型标识符（例如 `claude-sonnet-4-5-20250929`、`gpt-4o`、`gemini-2.0-flash`）
+- **模型**——模型标识符（例如 `claude-sonnet-5-5`、`gpt-6-luna`、`gemini-2.0-flash`）
 
 ### 环境变量自动填充
 
@@ -86,14 +86,14 @@ export ANTHROPIC_API_KEY="sk-ant-..."
 1. 从 [console.anthropic.com](https://console.anthropic.com) 获取 API 密钥
 2. 在 VMark 设置 > 集成中选择 **Anthropic**
 3. 粘贴你的 API 密钥
-4. 选择模型（默认：`claude-sonnet-4-5-20250929`）
+4. 选择模型（默认：`claude-sonnet-5-5`）
 
 ### 设置：OpenAI（REST）
 
 1. 从 [platform.openai.com](https://platform.openai.com) 获取 API 密钥
 2. 在 VMark 设置 > 集成中选择 **OpenAI**
 3. 粘贴你的 API 密钥
-4. 选择模型（默认：`gpt-4o`）
+4. 选择模型（默认：`gpt-6-luna`）
 
 ### 设置：OpenAI 兼容（DeepSeek、Groq、OpenRouter……）
 
@@ -140,7 +140,7 @@ export ANTHROPIC_API_KEY="sk-ant-..."
 | DeepSeek / Groq / OpenRouter / 任何 OpenAI 兼容 API | **OpenAI 兼容**——设置端点、密钥和模型 |
 | 想要最便宜的云服务 | **任意 CLI 提供商**——订阅费比 API 便宜得多 |
 | 无订阅，仅轻量使用 | 设置 API 密钥环境变量 → **REST 提供商**（按 token 付费） |
-| 需要最高质量输出 | **Claude（CLI）** 或 **Anthropic（REST）**，使用 `claude-sonnet-4-5-20250929` |
+| 需要最高质量输出 | **Claude（CLI）** 或 **Anthropic（REST）**，使用 `claude-sonnet-5-5` |
 
 ## 单个精灵模型覆盖
 
