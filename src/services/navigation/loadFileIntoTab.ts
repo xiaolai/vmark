@@ -12,6 +12,7 @@ import { readDocumentText } from "@/services/files/readDocumentText";
 import { useTabStore } from "@/stores/tabStore";
 import { useDocumentStore } from "@/stores/documentStore";
 import { useRecentFilesStore } from "@/stores/workspaceStore";
+import { applyOpenReadOnlyDefault } from "./openReadOnlyDefault";
 
 /**
  * Load file content into a tab (new or existing).
@@ -29,5 +30,6 @@ export async function loadFileIntoTab(tabId: string, path: string): Promise<void
   useDocumentStore.getState().ingestExternalContent(tabId, content, "disk-open", {
     filePath: path,
   });
+  applyOpenReadOnlyDefault(tabId, path);
   useRecentFilesStore.getState().addFile(path);
 }

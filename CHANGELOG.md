@@ -11,6 +11,12 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.16] - 2026-12-14
+
+### Added
+
+- Settings → Markdown → Behavior → "Open Markdown files read-only by default": newly opened Markdown files start in Read-Only Mode. F10 and the status-bar lock still toggle it per tab, and untitled documents stay editable.
+
 ## [1.0.15] - 2026-12-13
 
 ### Changed
@@ -834,6 +840,7 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
 [Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.15...HEAD
+[1.0.16]: https://github.com/xiaolai/vmark/releases/tag/v1.0.16
 [1.0.15]: https://github.com/xiaolai/vmark/releases/tag/v1.0.15
 [1.0.14]: https://github.com/xiaolai/vmark/releases/tag/v1.0.14
 [1.0.13]: https://github.com/xiaolai/vmark/releases/tag/v1.0.13

@@ -85,6 +85,12 @@ export interface MarkdownSettings {
   tableFitToWidth: boolean; // Force tables to fit editor width (word-wrap cells)
   lintEnabled: boolean; // Run markdown lint checks and show diagnostics
   splitViewByDefault: boolean; // Open markdown in the source/preview split view
+  /**
+   * Open newly loaded Markdown files in Read-Only Mode. A view default only:
+   * the per-tab `readOnly` flag is still set normally, so F10 / the status-bar
+   * lock remains a two-way override, and untitled documents stay editable.
+   */
+  openReadOnlyByDefault: boolean;
 }
 
 // ---------------------------------------------------------------------------

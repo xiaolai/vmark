@@ -527,7 +527,7 @@ Toggle soft line wrapping with `Alt + Z`. When enabled, long lines wrap at the e
 
 ### Read-Only Mode (`F10`)
 
-Lock a document to prevent accidental edits. Toggle with `F10`. When active, all keyboard input and formatting commands are blocked — you can still scroll, select text, and copy. Useful for reviewing finished documents or referencing content while writing in another tab.
+Lock a document to prevent accidental edits. Toggle with `F10`. When active, all keyboard input and formatting commands are blocked — you can still scroll, select text, and copy. Useful for reviewing finished documents or referencing content while writing in another tab. To start every Markdown file locked, turn on **Open Markdown files read-only by default** in Settings → Markdown → Behavior.
 
 ### Outline Panel (`Ctrl + Shift + 1`)
 

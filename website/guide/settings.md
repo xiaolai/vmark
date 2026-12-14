@@ -155,7 +155,13 @@ See [Large Files](/guide/large-files) for the full breakdown of how large files 
 
 ## Markdown
 
-Paste behavior, layout, and HTML rendering settings.
+Opening behavior, paste behavior, layout, and HTML rendering settings.
+
+### Behavior
+
+| Setting | Description | Default | Options |
+|---------|-------------|---------|---------|
+| Open Markdown files read-only by default | New Markdown tabs open in Read-Only Mode. Untitled documents stay editable, and F10 or the status-bar lock toggles a tab in either direction | Off | On / Off |
 
 ### Paste & Input
 

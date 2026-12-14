@@ -527,7 +527,7 @@ Basculez le retour à la ligne automatique avec `Alt + Z`. Quand il est activé,
 
 ### Mode lecture seule (`F10`)
 
-Verrouillez un document pour empêcher les modifications accidentelles. Basculez avec `F10`. Lorsqu'il est actif, toute saisie au clavier et les commandes de mise en forme sont bloquées — vous pouvez toujours défiler, sélectionner du texte et copier. Utile pour relire des documents terminés ou consulter du contenu tout en écrivant dans un autre onglet.
+Verrouillez un document pour empêcher les modifications accidentelles. Basculez avec `F10`. Lorsqu'il est actif, toute saisie au clavier et les commandes de mise en forme sont bloquées — vous pouvez toujours défiler, sélectionner du texte et copier. Utile pour relire des documents terminés ou consulter du contenu tout en écrivant dans un autre onglet. Pour ouvrir chaque fichier Markdown verrouillé, activez **Ouvrir les fichiers Markdown en lecture seule par défaut** dans Paramètres → Markdown → Comportement.
 
 ### Panneau de plan (`Ctrl + Shift + 1`)
 

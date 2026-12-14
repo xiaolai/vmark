@@ -117,7 +117,7 @@ vi.mock("@xterm/addon-web-links", () => ({
 
 vi.mock("@/stores/settingsStore", () => ({
   useSettingsStore: {
-    getState: () => mockSettingsGetState(),
+    getState: () => ({ markdown: { openReadOnlyByDefault: false }, ...mockSettingsGetState() }),
   },
   themes: {
     default: { background: "#ffffff", foreground: "#1a1a1a" },
@@ -126,7 +126,7 @@ vi.mock("@/stores/settingsStore", () => ({
 }));
 
 vi.mock("@/stores/tabStore", () => ({
-  useTabStore: { getState: () => ({ createTab: mockCreateTab }) },
+  useTabStore: { getState: () => ({ createTab: mockCreateTab, findTabByPath: () => null }) },
 }));
 
 vi.mock("@/stores/documentStore", () => ({

@@ -526,7 +526,7 @@ Attiva/disattiva il ritorno a capo automatico con `Alt + Z`. Quando abilitato, l
 
 ### Modalità Sola Lettura (`F10`)
 
-Blocca un documento per prevenire modifiche accidentali. Attiva/disattiva con `F10`. Quando attiva, tutti gli input da tastiera e i comandi di formattazione sono bloccati — puoi comunque scorrere, selezionare testo e copiare. Utile per revisionare documenti finiti o consultare contenuti mentre scrivi in un'altra scheda.
+Blocca un documento per prevenire modifiche accidentali. Attiva/disattiva con `F10`. Quando attiva, tutti gli input da tastiera e i comandi di formattazione sono bloccati — puoi comunque scorrere, selezionare testo e copiare. Utile per revisionare documenti finiti o consultare contenuti mentre scrivi in un'altra scheda. Per aprire ogni file Markdown bloccato, attiva **Apri i file Markdown in sola lettura per impostazione predefinita** in Impostazioni → Markdown → Comportamento.
 
 ### Pannello Sommario (`Ctrl + Shift + 1`)
 

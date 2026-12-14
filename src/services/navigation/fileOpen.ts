@@ -28,6 +28,7 @@ import { getSupportedExtensions } from "@/lib/formats/registry";
 import { markdownExtensions } from "@/lib/formats/saveFilters";
 import { executeOpenDecision } from "./executeOpenDecision";
 import { applyFileOwnershipAfterOpen } from "@/services/workspaces/fileOwnership";
+import { applyOpenReadOnlyDefault } from "./openReadOnlyDefault";
 import { activateTabWithWorkspaceContext } from "@/services/workspaces/activateTabWithWorkspaceContext";
 import { tryOpenMediaFile } from "./openMediaFile";
 import { shouldShowProgressIndicator } from "@/utils/fileSizeThresholds";
@@ -130,6 +131,7 @@ export async function openFileInNewTabCore(
       filePath: path,
     });
     applyFileOwnershipAfterOpen(tabId, path);
+    applyOpenReadOnlyDefault(tabId, path);
     perfEnd("initDocument");
 
     useRecentFilesStore.getState().addFile(path);

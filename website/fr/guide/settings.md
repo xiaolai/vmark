@@ -158,7 +158,13 @@ Voir [Fichiers volumineux](/fr/guide/large-files) pour la ventilation complète 
 
 ## Markdown
 
-Comportement de collage, mise en page et paramètres de rendu HTML.
+Paramètres d'ouverture, de collage, de mise en page et de rendu HTML.
+
+### Comportement
+
+| Paramètre | Description | Par défaut | Options |
+|-----------|-------------|------------|---------|
+| Ouvrir les fichiers Markdown en lecture seule par défaut | Les nouveaux onglets Markdown s'ouvrent en mode lecture seule. Les documents sans titre restent modifiables, et F10 ou le cadenas de la barre d'état bascule un onglet dans les deux sens | Désactivé | Activé / Désactivé |
 
 ### Coller & Saisir
 

@@ -36,6 +36,7 @@ vi.mock("@/services/workspaces/openWorkspaceWithConfig", () => ({
 
 import { rebootstrapFormats } from "@/lib/formats/registryBootstrap";
 import { useDocumentStore } from "@/stores/documentStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useTabStore } from "@/stores/tabStore";
 import { useRecentFilesStore } from "@/stores/workspaceStore";
 import { replaceTabWithFile } from "./replaceTabWithFile";
@@ -51,7 +52,9 @@ function untitledTab(): string {
 beforeEach(() => {
   vi.clearAllMocks();
   fileSize.mockImplementation(() => 10);
+  openWorkspaceWithConfig.mockImplementation(() => Promise.resolve());
   rebootstrapFormats();
+  useSettingsStore.getState().updateMarkdownSetting("openReadOnlyByDefault", false);
   useTabStore.getState().removeWindow(W);
   for (const id of Object.keys(useDocumentStore.getState().documents)) {
     useDocumentStore.getState().removeDocument(id);
@@ -80,6 +83,51 @@ describe("replaceTabWithFile", () => {
     expect(useTabStore.getState().findTabByPath(W, "/docs/notes.md")?.id).toBe(tabId);
     expect(addFile).toHaveBeenCalledWith("/docs/notes.md");
     expect(openWorkspaceWithConfig).not.toHaveBeenCalled();
+  });
+
+  it("applies the Markdown read-only default to the replaced document", async () => {
+    diskText.mockReturnValue("# Read only");
+    useSettingsStore.getState().updateMarkdownSetting("openReadOnlyByDefault", true);
+    const tabId = untitledTab();
+
+    const result = await replaceTabWithFile({
+      windowLabel: W,
+      tabId,
+      targetPath: "/docs/reading.md",
+      sourcePath: "/docs/reading.md",
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(useDocumentStore.getState().isReadOnly(tabId)).toBe(true);
+  });
+
+  it("is read-only while the workspace configuration load is still pending", async () => {
+    diskText.mockReturnValue("# Pending");
+    useSettingsStore.getState().updateMarkdownSetting("openReadOnlyByDefault", true);
+    let release: () => void = () => {};
+    openWorkspaceWithConfig.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const tabId = untitledTab();
+
+    const pending = replaceTabWithFile({
+      windowLabel: W,
+      tabId,
+      targetPath: "/repo/reading.md",
+      sourcePath: "/repo/reading.md",
+      workspaceRoot: "/repo",
+    });
+
+    await vi.waitFor(() => expect(openWorkspaceWithConfig).toHaveBeenCalled());
+    // The document must be locked before the workspace await resolves: the
+    // editor can mount with the loaded content while config is still pending.
+    expect(useDocumentStore.getState().isReadOnly(tabId)).toBe(true);
+
+    release();
+    await expect(pending).resolves.toEqual({ ok: true });
   });
 
   it("opens the workspace it is given, for the calling window", async () => {

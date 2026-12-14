@@ -17,6 +17,7 @@ import { getFileName } from "@/utils/pathUtils";
 import { routeOpenBySize } from "@/services/navigation/largeFileRouting";
 import { maybeMarkLargeMarkdownAsSource } from "@/lib/formats/markdownLargeFile";
 import { applyFileOwnershipAfterOpen } from "@/services/workspaces/fileOwnership";
+import { applyOpenReadOnlyDefault } from "./openReadOnlyDefault";
 import { shouldShowProgressIndicator } from "@/utils/fileSizeThresholds";
 import { isBinaryMediaPath, replaceTabWithMediaFile } from "./openMediaFile";
 
@@ -82,6 +83,9 @@ export async function replaceTabWithFile(params: {
     useDocumentStore.getState().ingestExternalContent(tabId, content, "disk-open", {
       filePath: targetPath,
     });
+    // Lock BEFORE the workspace await: the document is already loaded and the
+    // editor can mount while workspace configuration is still pending.
+    applyOpenReadOnlyDefault(tabId, targetPath);
     if (workspaceRoot) {
       await openWorkspaceWithConfig(workspaceRoot, { windowLabel });
     }

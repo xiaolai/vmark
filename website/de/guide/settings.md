@@ -158,7 +158,13 @@ Siehe [Große Dateien](/de/guide/large-files) für die vollständige Aufschlüss
 
 ## Markdown
 
-Einfüge-Verhalten, Layout und HTML-Rendering-Einstellungen.
+Einstellungen für Öffnen, Einfügen, Layout und HTML-Rendering.
+
+### Verhalten
+
+| Einstellung | Beschreibung | Standard | Optionen |
+|-------------|-------------|---------|---------|
+| Markdown-Dateien standardmäßig schreibgeschützt öffnen | Neue Markdown-Tabs öffnen im Schreibschutzmodus. Unbenannte Dokumente bleiben bearbeitbar; F10 oder das Schloss in der Statusleiste schaltet einen Tab in beide Richtungen um | Aus | Ein / Aus |
 
 ### Einfügen & Eingabe
 

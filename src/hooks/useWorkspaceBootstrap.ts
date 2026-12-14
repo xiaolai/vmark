@@ -25,6 +25,7 @@ import { needsBootstrap } from "@/services/persistence/workspaceBootstrap";
 import { documentPathsForRestore } from "@/services/persistence/sessionTabs";
 import { waitForRestoreComplete, RESTORE_WAIT_TIMEOUT_MS } from "@/services/persistence/hotExit/hotExitCoordination";
 import { findExistingTabForPath } from "@/services/tabs/replaceableTab";
+import { applyOpenReadOnlyDefault } from "@/services/navigation/openReadOnlyDefault";
 import { workspaceWarn, workspaceError } from "@/utils/debug";
 
 /**
@@ -99,6 +100,7 @@ export function useWorkspaceBootstrap() {
           useDocumentStore
             .getState()
             .ingestExternalContent(tabId, content, "disk-open", { filePath });
+          applyOpenReadOnlyDefault(tabId, filePath);
         } catch (error) {
           // The file read fine — this is a real failure after the tab exists.
           // Roll the tab back rather than leaving an orphan with no document,
