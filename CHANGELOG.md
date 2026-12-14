@@ -11,6 +11,13 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.17] - 2026-12-15
+
+### Changed
+
+- Anthropic (REST) now defaults to `claude-sonnet-5-5` and OpenAI (REST) defaults to `gpt-6-luna`. Retired and retiring model IDs are removed from the curated suggestions, and the Anthropic API key test and fallback defaults use the current models. Existing saved provider settings keep the model they already have.
+- Requests to GPT-6 models now send `max_completion_tokens`, which those models require; older OpenAI models and OpenAI-compatible endpoints keep `max_tokens`.
+
 ## [1.0.16] - 2026-12-14
 
 ### Added
@@ -839,7 +846,8 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
-[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.15...HEAD
+[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.17...HEAD
+[1.0.17]: https://github.com/xiaolai/vmark/releases/tag/v1.0.17
 [1.0.16]: https://github.com/xiaolai/vmark/releases/tag/v1.0.16
 [1.0.15]: https://github.com/xiaolai/vmark/releases/tag/v1.0.15
 [1.0.14]: https://github.com/xiaolai/vmark/releases/tag/v1.0.14
