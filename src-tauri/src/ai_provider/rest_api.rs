@@ -106,7 +106,8 @@ pub async fn list_models(
 /// Validate that a specific model works by sending a minimal request.
 ///
 /// - OpenAI: POST /v1/chat/completions with a one-token cap
-///   (`max_completion_tokens` for GPT-6 family models, `max_tokens` otherwise)
+///   (`max_completion_tokens` with a 16-token cap for GPT-6 family models,
+///   which reject a 1-token cap, `max_tokens` otherwise)
 /// - Anthropic: POST /v1/messages with max_tokens=1
 /// - Google AI: POST generateContent with minimal content
 /// - Ollama: POST /api/show to check model existence

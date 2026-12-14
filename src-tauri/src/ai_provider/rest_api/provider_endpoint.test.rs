@@ -245,13 +245,13 @@ fn model_probe_posts_the_smallest_request_that_names_the_model() {
 fn openai_model_probe_uses_max_completion_tokens_for_the_gpt6_family() {
     let ep = resolve("openai", key(), Some("https://h.example"));
     let client = reqwest::Client::new();
-    for model in ["gpt-6-luna", "gpt-6"] {
+    for model in ["gpt-6-luna", "gpt-6", "gpt-6.1-terra", "gpt-6.2-sol"] {
         let probe = ep.model_probe(model);
         assert_eq!(
             probe.body,
             Some(serde_json::json!({
                 "model": model,
-                "max_completion_tokens": 1,
+                "max_completion_tokens": 16,
                 "messages": [{"role": "user", "content": "Hi"}]
             })),
             "{model}"
@@ -259,7 +259,7 @@ fn openai_model_probe_uses_max_completion_tokens_for_the_gpt6_family() {
         let req = ep.request(&client, probe).build().unwrap();
         let sent: serde_json::Value =
             serde_json::from_slice(req.body().unwrap().as_bytes().unwrap()).unwrap();
-        assert_eq!(sent["max_completion_tokens"], 1, "{model}");
+        assert_eq!(sent["max_completion_tokens"], 16, "{model}");
         assert!(sent.get("max_tokens").is_none(), "{model}");
     }
 }
