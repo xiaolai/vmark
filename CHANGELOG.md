@@ -11,6 +11,12 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.19] - 2026-12-16
+
+### Added
+
+- WYSIWYG editor width can now be resized directly: drag the left or right edge of the editor column, or focus a handle and use the arrow keys (Shift for larger steps). A readout shows the width while dragging, double-clicking a handle resets to 50em or toggles Unlimited, and Settings → Editor → Display shows any custom width.
+
 ## [1.0.18] - 2026-12-15
 
 ### Fixed
@@ -853,7 +859,8 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
-[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.18...HEAD
+[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.19...HEAD
+[1.0.19]: https://github.com/xiaolai/vmark/releases/tag/v1.0.19
 [1.0.18]: https://github.com/xiaolai/vmark/releases/tag/v1.0.18
 [1.0.17]: https://github.com/xiaolai/vmark/releases/tag/v1.0.17
 [1.0.16]: https://github.com/xiaolai/vmark/releases/tag/v1.0.16
