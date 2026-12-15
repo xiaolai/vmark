@@ -123,21 +123,43 @@ fn openai_posts_chat_completions_with_bearer_auth_and_omits_max_tokens_by_defaul
 
 #[test]
 fn openai_gpt6_sends_max_completion_tokens_when_a_cap_is_set() {
-    let req = build(openai_request(
-        &client(),
-        ENDPOINT,
-        KEY,
-        "gpt-6-luna",
-        PROMPT,
-        Some(9),
-        true,
-    ));
-    let body = body_json(&req);
-    assert_eq!(body["max_completion_tokens"], serde_json::json!(9));
-    assert!(
-        body.get("max_tokens").is_none(),
-        "GPT-6 rejects the legacy max_tokens field"
-    );
+    for model in ["gpt-6-luna", "gpt-6", "gpt-6.1-terra", "gpt-6.2-sol"] {
+        let req = build(openai_request(
+            &client(),
+            ENDPOINT,
+            KEY,
+            model,
+            PROMPT,
+            Some(9),
+            true,
+        ));
+        let body = body_json(&req);
+        assert_eq!(
+            body["max_completion_tokens"],
+            serde_json::json!(9),
+            "{model}"
+        );
+        assert!(
+            body.get("max_tokens").is_none(),
+            "{model} rejects the legacy max_tokens field"
+        );
+    }
+    for model in ["gpt-60", "gpt-6x", "gpt-6_luna"] {
+        let req = build(openai_request(
+            &client(),
+            ENDPOINT,
+            KEY,
+            model,
+            PROMPT,
+            Some(9),
+            true,
+        ));
+        assert_eq!(
+            body_json(&req)["max_tokens"],
+            serde_json::json!(9),
+            "{model} is not a GPT-6 variant"
+        );
+    }
 }
 
 #[test]

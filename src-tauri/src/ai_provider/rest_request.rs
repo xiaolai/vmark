@@ -47,9 +47,12 @@ pub(super) fn anthropic_request(
 
 /// Whether `model` belongs to a family that rejects the legacy `max_tokens`
 /// field and requires `max_completion_tokens` instead.
+///
+/// Matches `gpt-6`, `gpt-6-…` and dotted `gpt-6.N-…` ids; `gpt-60` and
+/// `gpt-6x` are different families and keep `max_tokens`.
 pub(super) fn requires_max_completion_tokens(model: &str) -> bool {
     let model = model.trim().to_ascii_lowercase();
-    model == "gpt-6" || model.starts_with("gpt-6-")
+    model == "gpt-6" || model.starts_with("gpt-6-") || model.starts_with("gpt-6.")
 }
 
 /// `POST {endpoint}/v1/chat/completions` against the OpenAI API (and any

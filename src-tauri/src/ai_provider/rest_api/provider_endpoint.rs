@@ -127,18 +127,24 @@ fn require_endpoint(endpoint: Option<String>) -> Result<String, String> {
     Ok(base)
 }
 
-/// The smallest chat request that names `model`: one token of output.
-fn one_token_chat(model: &str, use_max_completion_tokens: bool) -> serde_json::Value {
+/// GPT-6 spends an output cap of 1 or 2 entirely on reasoning and rejects
+/// the request with HTTP 400. 16 returns 200 with empty content; 32 would
+/// finish normally but is not needed to prove the model is usable.
+const GPT6_PROBE_MAX_COMPLETION_TOKENS: u64 = 16;
+
+/// The smallest chat request that names `model`. GPT-6 needs a larger output
+/// cap than the single token other models accept.
+fn model_check_body(model: &str, use_max_completion_tokens: bool) -> serde_json::Value {
     let mut body = serde_json::json!({
         "model": model,
         "messages": [{"role": "user", "content": "Hi"}]
     });
-    let field = if use_max_completion_tokens {
-        "max_completion_tokens"
+    let (field, cap) = if use_max_completion_tokens {
+        ("max_completion_tokens", GPT6_PROBE_MAX_COMPLETION_TOKENS)
     } else {
-        "max_tokens"
+        ("max_tokens", 1)
     };
-    body[field] = serde_json::json!(1);
+    body[field] = serde_json::json!(cap);
     body
 }
 
@@ -216,14 +222,14 @@ impl ProviderEndpoint {
         match self.provider {
             RestProvider::OpenAi => Probe::post(
                 self.url("/v1/chat/completions"),
-                one_token_chat(model, requires_max_completion_tokens(model)),
+                model_check_body(model, requires_max_completion_tokens(model)),
             ),
             RestProvider::OpenAiCompatible => Probe::post(
                 self.url("/v1/chat/completions"),
-                one_token_chat(model, false),
+                model_check_body(model, false),
             ),
             RestProvider::Anthropic => {
-                Probe::post(self.url("/v1/messages"), one_token_chat(model, false))
+                Probe::post(self.url("/v1/messages"), model_check_body(model, false))
             }
             RestProvider::GoogleAi => {
                 let id = model.strip_prefix("models/").unwrap_or(model);
