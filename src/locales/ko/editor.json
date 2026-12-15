@@ -2,6 +2,8 @@
   "splitPane.editorLabel": "{{format}} 편집기",
   "split.dividerLabel": "분할 크기 조정",
   "splitPane.resize": "소스 / 미리보기 크기 조절",
+  "editorWidth.resize": "편집기 너비 조정 (좌우 방향키 사용)",
+  "editorWidth.unlimited": "제한 없음",
   "splitPane.validationDiagnostics": "검증 진단",
   "splitPane.viewMode.label": "보기 모드",
   "splitPane.viewMode.source": "소스",

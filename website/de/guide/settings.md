@@ -109,14 +109,14 @@ Lesers zurück, sofern dieser nicht dieselbe Familie installiert hat.
 
 | Einstellung | Beschreibung | Standard | Optionen |
 |-------------|-------------|---------|---------|
-| Editor-Breite | Maximale Inhaltsbreite. Breitere Werte eignen sich für große Monitore; schmalere verbessern die Lesbarkeit | 50em (Mittel) | 36em (Kompakt), 42em (Schmal), 50em (Mittel), 60em (Weit), 80em (Extra Weit), Unbegrenzt |
+| Editor-Breite | Maximale Inhaltsbreite. Breitere Werte eignen sich für große Monitore; schmalere verbessern die Lesbarkeit. Im WYSIWYG-Modus können Sie einen Rand der Editorspalte ziehen, um eine eigene Breite festzulegen | 50em (Mittel) | 36em (Kompakt), 42em (Schmal), 50em (Mittel), 60em (Weit), 80em (Extra Weit), Unbegrenzt |
 
 ::: tip Dieselbe Breite liest sich in lateinischer Schrift und CJK unterschiedlich
 Die Editor-Breite wird in `em` gemessen, daher hängt die Zeilenlänge in *Zeichen* von der Schrift ab: Bei 50em fasst eine lateinische Zeile etwa 90–100 Zeichen (rund das Doppelte des typografischen Maßes von 45–75 Zeichen, was zu einem zweispaltigen Editor passt), während eine CJK-Zeile etwa 50 Vollbreitenzeichen fasst — genau im traditionellen Bereich von 40–60 für chinesischen Text. Wenn Sie überwiegend lateinische Prosa schreiben und ein buchähnliches Maß wünschen, wählen Sie 36–42em; für überwiegend CJK-Dokumente ist der Standard bereits das klassische Maß.
 :::
 
 ::: tip
-50em bei 18px Schriftgröße entspricht etwa 900px — eine angenehme Lesebreite für die meisten Displays.
+50em bei 18px Schriftgröße entspricht etwa 900px — eine angenehme Lesebreite für die meisten Displays. Im WYSIWYG-Modus können Sie auch den linken oder rechten Rand der Editorspalte ziehen, um die Breite frei anzupassen, oder zum Zurücksetzen auf einen Griff doppelklicken.
 :::
 
 ### Verhalten

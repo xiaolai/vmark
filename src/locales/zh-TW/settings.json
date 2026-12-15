@@ -101,6 +101,7 @@
   "editor.editorWidth.wide": "60em（寬）",
   "editor.editorWidth.extraWide": "80em（超寬）",
   "editor.editorWidth.unlimited": "不限制",
+  "editor.editorWidth.custom": "自訂（{{width}}em）",
   "editor.group.display": "顯示",
   "editor.editorWidth.label": "編輯器寬度",
   "editor.editorWidth.description": "內容最大寬度",

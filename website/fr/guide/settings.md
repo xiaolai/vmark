@@ -109,14 +109,14 @@ lecteur, à moins qu'il n'ait la même famille installée.
 
 | Paramètre | Description | Par défaut | Options |
 |-----------|-------------|------------|---------|
-| Largeur de l'éditeur | Largeur maximale du contenu. Des valeurs plus larges conviennent aux grands moniteurs ; des valeurs plus étroites améliorent la lisibilité | 50em (Moyen) | 36em (Compact), 42em (Étroit), 50em (Moyen), 60em (Large), 80em (Extra large), Illimité |
+| Largeur de l'éditeur | Largeur maximale du contenu. Des valeurs plus larges conviennent aux grands moniteurs ; des valeurs plus étroites améliorent la lisibilité. En mode WYSIWYG, faites glisser l'un des bords de la colonne de l'éditeur pour définir une largeur personnalisée | 50em (Moyen) | 36em (Compact), 42em (Étroit), 50em (Moyen), 60em (Large), 80em (Extra large), Illimité |
 
 ::: tip La même largeur ne se lit pas de la même façon en latin et en CJK
 La largeur de l'éditeur est mesurée en `em` ; la longueur de ligne en *caractères* dépend donc de l'écriture : à 50em, une ligne latine contient environ 90 à 100 caractères (environ 2× la justification typographique de 45 à 75 caractères, ce qui convient à un éditeur à deux volets), tandis qu'une ligne CJK contient environ 50 caractères pleine largeur — pile dans la fourchette traditionnelle de 40 à 60 pour le texte chinois. Si vous écrivez surtout de la prose latine et voulez une justification de livre, choisissez 36 à 42em ; pour les documents surtout CJK, la valeur par défaut est déjà la justification classique.
 :::
 
 ::: tip
-50em à 18px de taille de police correspond à environ 900px — une largeur de lecture confortable pour la plupart des écrans.
+50em à 18px de taille de police correspond à environ 900px — une largeur de lecture confortable pour la plupart des écrans. En mode WYSIWYG, vous pouvez aussi faire glisser le bord gauche ou droit de la colonne de l'éditeur pour la redimensionner librement, ou double-cliquer sur une poignée pour la réinitialiser.
 :::
 
 ### Comportement

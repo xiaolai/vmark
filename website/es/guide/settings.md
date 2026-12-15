@@ -109,14 +109,14 @@ tenga instalada la misma familia.
 
 | Configuración | Descripción | Predeterminado | Opciones |
 |---------------|-------------|----------------|---------|
-| Ancho del Editor | Ancho máximo del contenido. Los valores más amplios se adaptan a monitores grandes; los más estrechos mejoran la legibilidad | 50em (Medio) | 36em (Compacto), 42em (Estrecho), 50em (Medio), 60em (Amplio), 80em (Extra Amplio), Ilimitado |
+| Ancho del Editor | Ancho máximo del contenido. Los valores más amplios se adaptan a monitores grandes; los más estrechos mejoran la legibilidad. En modo WYSIWYG, arrastra cualquier borde de la columna del editor para fijar un ancho personalizado | 50em (Medio) | 36em (Compacto), 42em (Estrecho), 50em (Medio), 60em (Amplio), 80em (Extra Amplio), Ilimitado |
 
 ::: tip El mismo ancho se lee distinto en latín y en CJK
 El Ancho del Editor se mide en `em`, así que la longitud de línea en *caracteres* depende de la escritura: a 50em una línea latina contiene unos 90–100 caracteres (unas 2× la medida tipográfica de 45–75 caracteres, adecuada para un editor de dos paneles), mientras que una línea CJK contiene unos 50 caracteres de ancho completo — justo en el rango tradicional de 40–60 para el texto chino. Si escribes sobre todo prosa latina y quieres una medida de libro, elige 36–42em; para documentos mayoritariamente CJK el valor predeterminado ya es la medida clásica.
 :::
 
 ::: tip
-50em con un tamaño de fuente de 18px equivale aproximadamente a 900px — un ancho de lectura cómodo para la mayoría de las pantallas.
+50em con un tamaño de fuente de 18px equivale aproximadamente a 900px — un ancho de lectura cómodo para la mayoría de las pantallas. En modo WYSIWYG también puedes arrastrar el borde izquierdo o derecho de la columna del editor para redimensionarla libremente, o hacer doble clic en un tirador para restablecerla.
 :::
 
 ### Comportamiento

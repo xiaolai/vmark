@@ -101,6 +101,7 @@
   "editor.editorWidth.wide": "60em (Breit)",
   "editor.editorWidth.extraWide": "80em (Sehr breit)",
   "editor.editorWidth.unlimited": "Unbegrenzt",
+  "editor.editorWidth.custom": "Benutzerdefiniert ({{width}}em)",
   "editor.group.display": "Anzeige",
   "editor.editorWidth.label": "Editorbreite",
   "editor.editorWidth.description": "Maximale Inhaltsbreite",

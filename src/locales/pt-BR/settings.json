@@ -101,6 +101,7 @@
   "editor.editorWidth.wide": "60em (Largo)",
   "editor.editorWidth.extraWide": "80em (Extra largo)",
   "editor.editorWidth.unlimited": "Ilimitado",
+  "editor.editorWidth.custom": "Personalizado ({{width}}em)",
   "editor.group.display": "Exibição",
   "editor.editorWidth.label": "Largura do editor",
   "editor.editorWidth.description": "Largura máxima do conteúdo",

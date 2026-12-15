@@ -107,14 +107,14 @@ que ele tenha a mesma família instalada.
 
 | Configuração | Descrição | Padrão | Opções |
 |-------------|-----------|--------|--------|
-| Largura do Editor | Largura máxima do conteúdo. Valores maiores são adequados para monitores grandes; valores menores melhoram a legibilidade | 50em (Médio) | 36em (Compacto), 42em (Estreito), 50em (Médio), 60em (Largo), 80em (Extra Largo), Ilimitado |
+| Largura do Editor | Largura máxima do conteúdo. Valores maiores são adequados para monitores grandes; valores menores melhoram a legibilidade. No modo WYSIWYG, arraste qualquer borda da coluna do editor para definir uma largura personalizada | 50em (Médio) | 36em (Compacto), 42em (Estreito), 50em (Médio), 60em (Largo), 80em (Extra Largo), Ilimitado |
 
 ::: tip A mesma largura se lê de forma diferente em latim e em CJK
 A Largura do Editor é medida em `em`, então o comprimento da linha em *caracteres* depende do sistema de escrita: com 50em uma linha latina comporta cerca de 90–100 caracteres (cerca de 2× a medida tipográfica de 45–75 caracteres, o que convém a um editor de dois painéis), enquanto uma linha CJK comporta cerca de 50 caracteres de largura total — bem dentro da faixa tradicional de 40–60 para texto chinês. Se você escreve principalmente prosa em alfabeto latino e quer uma medida de livro, escolha 36–42em; para documentos principalmente em CJK, o padrão já é a medida clássica.
 :::
 
 ::: tip
-50em com tamanho de fonte 18px é aproximadamente 900px — uma largura de leitura confortável para a maioria dos monitores.
+50em com tamanho de fonte 18px é aproximadamente 900px — uma largura de leitura confortável para a maioria dos monitores. No modo WYSIWYG, você também pode arrastar a borda esquerda ou direita da coluna do editor para redimensioná-la livremente, ou clicar duas vezes em uma alça para restaurá-la.
 :::
 
 ### Comportamento

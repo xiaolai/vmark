@@ -25,6 +25,7 @@
  *
  * @coordinates-with lib/formats/adapters/markdown.tsx — declares the thunk that loads this
  * @coordinates-with components/Editor/FormatSurface.tsx — mounts it behind Suspense
+ * @coordinates-with components/Editor/EditorWidthFrame.tsx — wraps the WYSIWYG column with width-resize handles
  * @coordinates-with components/Editor/ImageViewer/ImageViewer.tsx — one viewer for both modes
  * @module lib/formats/adapters/markdownSurface
  */
@@ -39,6 +40,7 @@ import { MarkdownSplitView } from "@/components/Editor/MarkdownSplitView";
 import { HeadingPicker } from "@/components/Editor/HeadingPicker";
 import { DropZoneIndicator } from "@/components/Editor/DropZoneIndicator";
 import { ImageViewer } from "@/components/Editor/ImageViewer/ImageViewer";
+import { EditorWidthFrame } from "@/components/Editor/EditorWidthFrame";
 // The engine flag and its lazy panel live behind this slot, which has a
 // test. The surface no longer knows the workflow engine exists.
 import { WorkflowEngineSlot } from "@/components/Editor/WorkflowPanel/WorkflowEngineSlot";
@@ -98,14 +100,18 @@ export function MarkdownEditorSurface({ tabId }: { tabId: string }) {
       <Suspense fallback={null}>
         <SourceEditor key={`${editorKey}-source`} hidden={!sourceMode} readOnly={readOnly} />
       </Suspense>
-      <TiptapEditorInner key={`${editorKey}-wysiwyg`} hidden={sourceMode} readOnly={readOnly} />
+      <EditorWidthFrame key={`${editorKey}-wysiwyg`} hidden={sourceMode}>
+        <TiptapEditorInner hidden={sourceMode} readOnly={readOnly} />
+      </EditorWidthFrame>
     </>
   ) : sourceMode ? (
     <Suspense fallback={null}>
       <SourceEditor key={`${editorKey}-source`} readOnly={readOnly} />
     </Suspense>
   ) : (
-    <TiptapEditorInner key={`${editorKey}-wysiwyg`} readOnly={readOnly} />
+    <EditorWidthFrame key={`${editorKey}-wysiwyg`}>
+      <TiptapEditorInner readOnly={readOnly} />
+    </EditorWidthFrame>
   );
 
   return (

@@ -133,6 +133,19 @@ describe("Editor", () => {
     );
   });
 
+  it("wraps the WYSIWYG editor in the resizable width frame", async () => {
+    renderWithProvider(<Editor />);
+
+    await waitFor(
+      () => {
+        const frame = document.querySelector(".editor-content .editor-width-frame");
+        expect(frame).not.toBeNull();
+        expect(frame).toContainElement(document.querySelector(".tiptap-editor"));
+      },
+      { timeout: SURFACE_LOAD_TIMEOUT_MS },
+    );
+  });
+
   it("mounts the image viewer in Source mode so the source preview can open it", async () => {
     useUIStore.setState({ sourceMode: true });
     renderWithProvider(<Editor />);
