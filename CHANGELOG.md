@@ -11,6 +11,13 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.18] - 2026-12-15
+
+### Fixed
+
+- The GPT-6 model check now requests 16 completion tokens instead of 1, which GPT-6 models rejected with HTTP 400.
+- Dotted GPT-6 model IDs (`gpt-6.1-terra`, `gpt-6.2-sol`) now use `max_completion_tokens` like the rest of the GPT-6 family.
+
 ## [1.0.17] - 2026-12-15
 
 ### Changed
@@ -846,7 +853,8 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
-[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.17...HEAD
+[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.18...HEAD
+[1.0.18]: https://github.com/xiaolai/vmark/releases/tag/v1.0.18
 [1.0.17]: https://github.com/xiaolai/vmark/releases/tag/v1.0.17
 [1.0.16]: https://github.com/xiaolai/vmark/releases/tag/v1.0.16
 [1.0.15]: https://github.com/xiaolai/vmark/releases/tag/v1.0.15
