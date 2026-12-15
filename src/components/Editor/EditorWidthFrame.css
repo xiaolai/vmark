@@ -1,0 +1,126 @@
+/* WYSIWYG editor-width frame and drag handles.
+ *
+ * The frame replaces `.tiptap-editor` as the flex child of `.editor-content`
+ * and owns the `--editor-width` cap, so the handles sit on the centered
+ * column's exact outer edges and span the full height of the document. */
+
+.editor-width-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  /* Resolve --editor-width's em against the editor font size, exactly as
+     .tiptap-editor did when it owned the max-width itself. */
+  font-size: var(--editor-font-size, 18px);
+  max-width: var(--editor-width, 100em);
+  min-height: 100%;
+}
+
+/* Inside the frame the wrapper owns the width cap; let the editor fill the
+   frame both short (grow to viewport height) and tall (grow with content). */
+.editor-width-frame > .tiptap-editor {
+  width: 100%;
+  max-width: none;
+  height: auto;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-width-frame > .tiptap-editor > div {
+  height: auto;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-width-frame > .tiptap-editor > div > .ProseMirror {
+  flex: 1 0 auto;
+}
+
+/* Handles belong to WYSIWYG only (Source mode fills the container). */
+.editor-content:not([data-active-editor="wysiwyg"]) .editor-width-resize-handle {
+  display: none;
+}
+
+/* Paint stays 4px wide and centred on the column edge; at rest it is invisible. */
+.editor-width-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--space-1);
+  cursor: col-resize;
+  background: transparent;
+  z-index: var(--z-resize-handle);
+  touch-action: none;
+}
+
+.editor-width-resize-handle--left {
+  left: calc(var(--space-1) * -0.5);
+}
+
+.editor-width-resize-handle--right {
+  right: calc(var(--space-1) * -0.5);
+}
+
+/* D2: the visible bar stays 4px; the grab area spans 24px, biased into the
+   column's padding so it stays clear of the editor's vertical scrollbar. */
+.editor-width-resize-handle::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -18px;
+  right: -2px;
+}
+
+.editor-width-resize-handle--left::before {
+  left: -2px;
+  right: -18px;
+}
+
+/* Vertical guide — revealed on hover, during a drag, or on keyboard focus. */
+.editor-width-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--border-medium);
+  margin-left: calc(var(--border-medium) * -0.5);
+  background: transparent;
+  transition: background var(--duration-fast);
+}
+
+.editor-width-resize-handle:hover::after,
+.editor-width-resize-handle[data-dragging="true"]::after {
+  background: var(--border-color);
+}
+
+.editor-width-resize-handle[data-dragging="true"]::after,
+.editor-width-resize-handle:focus-visible::after {
+  background: var(--accent-primary);
+}
+
+/* Transient width readout — sticky to the viewport while the document scrolls. */
+.editor-width-frame__readout {
+  position: sticky;
+  top: var(--space-2);
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--space-6);
+  margin-bottom: calc(var(--space-6) * -1);
+  padding: 0 var(--space-2-5);
+  z-index: var(--z-resize-handle);
+  border: var(--border-thin) solid var(--border-color);
+  border-radius: var(--radius-pill);
+  background: var(--bg-secondary);
+  color: var(--text-color);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-base);
+  pointer-events: none;
+  opacity: var(--opacity-mostly-opaque);
+}

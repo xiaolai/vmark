@@ -106,14 +106,14 @@ family installed.
 
 | Setting | Description | Default | Options |
 |---------|-------------|---------|---------|
-| Editor Width | Maximum content width. Wider values suit large monitors; narrower values improve readability | 50em (Medium) | 36em (Compact), 42em (Narrow), 50em (Medium), 60em (Wide), 80em (Extra Wide), Unlimited |
+| Editor Width | Maximum content width. Wider values suit large monitors; narrower values improve readability. In WYSIWYG mode, drag either edge of the editor column to set a custom width | 50em (Medium) | 36em (Compact), 42em (Narrow), 50em (Medium), 60em (Wide), 80em (Extra Wide), Unlimited |
 
 ::: tip The same width reads differently in Latin and CJK
 Editor Width is measured in `em`, so the line length in *characters* depends on the script: at 50em a Latin line holds roughly 90–100 characters (about 2× a typographer's 45–75-character measure, which suits a two-pane editor), while a CJK line holds about 50 full-width characters — right in the traditional 40–60 range for Chinese text. If you write mostly Latin prose and want a book-like measure, choose 36–42em; for mostly-CJK documents the default is already the classical measure.
 :::
 
 ::: tip
-50em at 18px font size is roughly 900px — a comfortable reading width for most displays.
+50em at 18px font size is roughly 900px — a comfortable reading width for most displays. In WYSIWYG mode you can also drag the left or right edge of the editor column to resize it freely, or double-click a handle to reset it.
 :::
 
 ### Behavior

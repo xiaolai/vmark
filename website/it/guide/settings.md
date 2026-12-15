@@ -108,14 +108,14 @@ questi non abbia installata la stessa famiglia.
 
 | Impostazione | Descrizione | Predefinito | Opzioni |
 |-------------|-------------|-------------|---------|
-| Larghezza Editor | Larghezza massima del contenuto. Valori più ampi si addicono ai monitor grandi; valori più stretti migliorano la leggibilità | 50em (Medio) | 36em (Compatto), 42em (Stretto), 50em (Medio), 60em (Ampio), 80em (Extra Ampio), Illimitato |
+| Larghezza Editor | Larghezza massima del contenuto. Valori più ampi si addicono ai monitor grandi; valori più stretti migliorano la leggibilità. In modalità WYSIWYG, trascina un bordo della colonna dell'editor per impostare una larghezza personalizzata | 50em (Medio) | 36em (Compatto), 42em (Stretto), 50em (Medio), 60em (Ampio), 80em (Extra Ampio), Illimitato |
 
 ::: tip La stessa larghezza si legge diversamente in latino e in CJK
 La Larghezza Editor si misura in `em`, quindi la lunghezza della riga in *caratteri* dipende dalla scrittura: a 50em una riga latina contiene circa 90–100 caratteri (circa il doppio della misura tipografica di 45–75 caratteri, adatta a un editor a due riquadri), mentre una riga CJK contiene circa 50 caratteri a larghezza intera — esattamente nell'intervallo tradizionale di 40–60 per il testo cinese. Se scrivi soprattutto prosa latina e vuoi una misura da libro, scegli 36–42em; per documenti prevalentemente CJK il valore predefinito è già la misura classica.
 :::
 
 ::: tip
-50em con dimensione font di 18px è circa 900px — una larghezza di lettura comoda per la maggior parte dei display.
+50em con dimensione font di 18px è circa 900px — una larghezza di lettura comoda per la maggior parte dei display. In modalità WYSIWYG puoi anche trascinare il bordo sinistro o destro della colonna dell'editor per ridimensionarla liberamente, oppure fare doppio clic su una maniglia per reimpostarla.
 :::
 
 ### Comportamento

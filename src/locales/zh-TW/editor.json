@@ -2,6 +2,8 @@
   "splitPane.editorLabel": "{{format}} 編輯器",
   "split.dividerLabel": "調整分割",
   "splitPane.resize": "調整原始碼 / 預覽大小",
+  "editorWidth.resize": "調整編輯器寬度（使用左右方向鍵）",
+  "editorWidth.unlimited": "不限制",
   "splitPane.validationDiagnostics": "驗證診斷",
   "splitPane.viewMode.label": "檢視模式",
   "splitPane.viewMode.source": "原始碼",

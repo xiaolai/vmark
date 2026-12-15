@@ -2,6 +2,8 @@
   "splitPane.editorLabel": "Editor für {{format}}",
   "split.dividerLabel": "Teilung anpassen",
   "splitPane.resize": "Quelltext / Vorschau anpassen",
+  "editorWidth.resize": "Editorbreite anpassen (Pfeiltasten links und rechts)",
+  "editorWidth.unlimited": "Unbegrenzt",
   "splitPane.validationDiagnostics": "Validierungsdiagnose",
   "splitPane.viewMode.label": "Ansichtsmodus",
   "splitPane.viewMode.source": "Quelltext",

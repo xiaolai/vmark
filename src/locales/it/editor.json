@@ -2,6 +2,8 @@
   "splitPane.editorLabel": "Editor per {{format}}",
   "split.dividerLabel": "Ridimensiona divisione",
   "splitPane.resize": "Ridimensiona sorgente / anteprima",
+  "editorWidth.resize": "Ridimensiona larghezza editor (frecce sinistra e destra)",
+  "editorWidth.unlimited": "Illimitata",
   "splitPane.validationDiagnostics": "Diagnostica di convalida",
   "splitPane.viewMode.label": "Modalità di visualizzazione",
   "splitPane.viewMode.source": "Sorgente",

@@ -13,7 +13,7 @@
 // (id editor-settings-pane).
 
 import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { render, screen, act, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EditorSettings } from "./EditorSettings";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -207,6 +207,70 @@ describe("EditorSettings — typography selects", () => {
 
     expect(store().appearance.lineHeight).toBe(2);
     expect(select.value).toBe("2.0");
+  });
+});
+
+describe("EditorSettings — editor width custom values", () => {
+  const widthSelect = () =>
+    screen.getByRole("combobox", { name: /^editor width$/i }) as HTMLSelectElement;
+
+  it("shows a dynamic Custom option for a dragged width outside the presets", () => {
+    useSettingsStore.setState({
+      appearance: { ...store().appearance, editorWidth: 64 },
+    });
+    render(<EditorSettings />);
+
+    expect(widthSelect().value).toBe("64");
+    expect(
+      within(widthSelect()).getByRole("option", { name: /^custom \(64em\)$/i }),
+    ).toHaveValue("64");
+  });
+
+  it("does not add a Custom option for preset widths", () => {
+    render(<EditorSettings />);
+
+    expect(widthSelect().value).toBe("50");
+    expect(
+      within(widthSelect()).queryByRole("option", { name: /custom/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps custom values with a half-em fraction readable", () => {
+    useSettingsStore.setState({
+      appearance: { ...store().appearance, editorWidth: 64.5 },
+    });
+    render(<EditorSettings />);
+
+    expect(widthSelect().value).toBe("64.5");
+    expect(
+      within(widthSelect()).getByRole("option", { name: /^custom \(64\.5em\)$/i }),
+    ).toHaveValue("64.5");
+  });
+
+  it("switches from a custom width to a preset and writes the preset", async () => {
+    const user = userEvent.setup();
+    useSettingsStore.setState({
+      appearance: { ...store().appearance, editorWidth: 64 },
+    });
+    render(<EditorSettings />);
+
+    await user.selectOptions(widthSelect(), "60");
+
+    expect(store().appearance.editorWidth).toBe(60);
+    expect(widthSelect().value).toBe("60");
+    expect(
+      within(widthSelect()).queryByRole("option", { name: /custom/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows Unlimited for 0 without a Custom option", () => {
+    useSettingsStore.getState().updateAppearanceSetting("editorWidth", 0);
+    render(<EditorSettings />);
+
+    expect(widthSelect().value).toBe("0");
+    expect(
+      within(widthSelect()).queryByRole("option", { name: /custom/i }),
+    ).not.toBeInTheDocument();
   });
 });
 

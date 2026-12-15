@@ -101,6 +101,7 @@
   "editor.editorWidth.wide": "60em（広め）",
   "editor.editorWidth.extraWide": "80em（特広）",
   "editor.editorWidth.unlimited": "制限なし",
+  "editor.editorWidth.custom": "カスタム（{{width}}em）",
   "editor.group.display": "表示",
   "editor.editorWidth.label": "エディター幅",
   "editor.editorWidth.description": "コンテンツの最大幅",

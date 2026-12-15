@@ -17,6 +17,9 @@ import { SettingRow, SettingsGroup, Select, Toggle } from "./components";
 import { WhitespaceSettings } from "./WhitespaceSettings";
 import { FontSettings } from "./FontSettings";
 
+/** Fixed editor-width preset values; anything else renders a Custom option. */
+const EDITOR_WIDTH_PRESET_VALUES = new Set(["36", "42", "50", "60", "80", "0"]);
+
 /** Numeric option definitions */
 const numericOptions = {
   fontSize: [
@@ -110,12 +113,23 @@ export function EditorSettings() {
     },
   ];
 
+  const editorWidthValue = String(appearance.editorWidth);
   const editorWidthOptions = [
     { value: "36", label: t("editor.editorWidth.compact") },
     { value: "42", label: t("editor.editorWidth.narrow") },
     { value: "50", label: t("editor.editorWidth.medium") },
     { value: "60", label: t("editor.editorWidth.wide") },
     { value: "80", label: t("editor.editorWidth.extraWide") },
+    // A width dragged in the editor may be any value in 0..200; show it as a
+    // real option so the select never renders an unmatched/blank state.
+    ...(EDITOR_WIDTH_PRESET_VALUES.has(editorWidthValue)
+      ? []
+      : [
+          {
+            value: editorWidthValue,
+            label: t("editor.editorWidth.custom", { width: appearance.editorWidth }),
+          },
+        ]),
     { value: "0", label: t("editor.editorWidth.unlimited") },
   ];
 
@@ -143,7 +157,7 @@ export function EditorSettings() {
       <SettingsGroup title={t("editor.group.display")}>
         <SettingRow label={t("editor.editorWidth.label")} description={t("editor.editorWidth.description")}>
           <Select
-            value={String(appearance.editorWidth)}
+            value={editorWidthValue}
             options={editorWidthOptions}
             onChange={(v) => updateAppearanceSetting("editorWidth", Number(v))}
           />

@@ -2,6 +2,8 @@
   "splitPane.editorLabel": "{{format}} 用エディタ",
   "split.dividerLabel": "分割サイズを変更",
   "splitPane.resize": "ソース / プレビューのサイズを変更",
+  "editorWidth.resize": "エディター幅を変更（左右の矢印キーを使用）",
+  "editorWidth.unlimited": "制限なし",
   "splitPane.validationDiagnostics": "検証診断",
   "splitPane.viewMode.label": "表示モード",
   "splitPane.viewMode.source": "ソース",

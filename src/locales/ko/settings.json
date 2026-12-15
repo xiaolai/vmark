@@ -101,6 +101,7 @@
   "editor.editorWidth.wide": "60em (넓게)",
   "editor.editorWidth.extraWide": "80em (매우 넓게)",
   "editor.editorWidth.unlimited": "제한 없음",
+  "editor.editorWidth.custom": "사용자 지정 ({{width}}em)",
   "editor.group.display": "표시",
   "editor.editorWidth.label": "편집기 너비",
   "editor.editorWidth.description": "최대 콘텐츠 너비",

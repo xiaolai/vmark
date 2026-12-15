@@ -975,6 +975,20 @@ Verified: `4ad8d506b`
 
 Every document tab resolves to a format through `src/lib/formats/registry.ts`; `src/components/Editor/Editor.tsx` mounts the format's surface through `src/components/Editor/FormatSurface.tsx`. Markdown gets `src/lib/formats/adapters/markdownSurface.tsx` (WYSIWYG, Source or the markdown split); every other text format gets `src/components/Editor/SplitPaneEditor/SplitPaneEditor.tsx`. The markdown Source editor's extensions are composed once in `src/services/assembly/sourceEditorExtensions.ts` in the order `src/services/assembly/compositionOrder.ts` declares.
 
+### WYSIWYG editor width drag resize
+- id: editor-width-resize
+- feature: Editor modes (WYSIWYG/Source/Split)
+- summary: Drag the left or right edge of the centered WYSIWYG column to resize the content width in place, with a transient readout and a matching Settings value.
+- capabilities: two focusable vertical separators flanking the `.tiptap-editor` column inside `.editor-width-frame` (visible/active only in WYSIWYG mode); symmetric 2× pointer-delta tracking so the dragged edge follows the cursor 1:1; live `--editor-width` paint during the drag with one store commit on mouseup/blur/supersede/unmount; pixel→em conversion from `appearance.fontSize`, snapped to 1em; `editorWidth === 0` starts from the rendered editor width, snaps to Unlimited when dragged within 12px of the container edge, and clamps to 24–200em; keyboard ArrowLeft/ArrowRight in 1em steps (Shift = 5em) with aria-valuenow/valuetext; double-click resets a custom width to 50em and toggles 50em ⇄ Unlimited; transient sticky readout pill shows `Nem` or Unlimited; Settings Editor Width select appends a dynamic `Custom (Nem)` option for non-preset values
+- status: shipped-on
+- gate: always on; `appearance.editorWidth` (default 50em, 0 = Unlimited)
+- surfaces: left/right handles on the WYSIWYG editor column; keyboard on the focused handle; double-click; Settings → Editor → Display "Editor Width" select
+- code: `src/components/Editor/EditorWidthFrame.tsx`; `src/components/Editor/useEditorWidthResize.ts`; `src/components/Editor/EditorWidthFrame.css`; `src/lib/formats/adapters/markdownSurface.tsx`; `src/pages/settings/EditorSettings.tsx`
+- rust: none
+- docs: `website/guide/settings.md` §"Editor" (§"Display")
+- tests: `src/components/Editor/EditorWidthFrame.test.tsx`; `src/components/Editor/useEditorWidthResize.test.tsx`; `src/pages/settings/EditorSettings.test.tsx`
+- notes: Source and split-pane views intentionally have no width handles; split view is already constrained by its own divider. `useDocumentDrag` owns the document listener and body cursor/user-select lifetime.
+
 ### Editor mode switching (WYSIWYG / Source / Markdown Split)
 - id: editor-mode-switching
 - feature: Editor modes (WYSIWYG/Source/Split)
@@ -4147,7 +4161,7 @@ The Settings window is its own route (`src/pages/Settings.tsx`, panes under `src
 - id: editor-settings-pane
 - feature: Settings UI & persistence
 - summary: Font pickers and size/spacing selects, editor width, tab size, open-in-new-tab, the auto-pair family, copy behavior, whitespace/line-ending policy, and large-file handling.
-- capabilities: Typography group — the three font pickers from `FontSettings` (curated list, an Installed Fonts optgroup and Custom…, #1429; described by `typography-fonts`), font size 14/16/18/20/22, line height 1.4–2.2 (compact → extra), block spacing 0.5/1/1.5/2, CJK letter spacing off/0.02–0.12em; Display — editor width 36/42/50/60/80 em or unlimited; Behavior — tab size 2/4 (`general.tabSize`), open existing files in a new tab (`general.openInNewTab`), auto-pair (`markdown.autoPairEnabled`) with dependent CJK brackets `off|auto`, curly quotes and also-pair-right-double-quote rows, copy format `default|markdown`, copy on select; Whitespace — line endings on save `preserve|lf|crlf`, line breaks become hard breaks, preserve blank lines, hard-break style `twoSpaces|preserve|backslash`, show `<br>` tags, show invisibles; Large files — auto Source mode, warn above 5 MB
+- capabilities: Typography group — the three font pickers from `FontSettings` (curated list, an Installed Fonts optgroup and Custom…, #1429; described by `typography-fonts`), font size 14/16/18/20/22, line height 1.4–2.2 (compact → extra), block spacing 0.5/1/1.5/2, CJK letter spacing off/0.02–0.12em; Display — editor width 36/42/50/60/80 em or unlimited, plus a dynamic `Custom ({{width}}em)` option for a width set by dragging the WYSIWYG editor edges; Behavior — tab size 2/4 (`general.tabSize`), open existing files in a new tab (`general.openInNewTab`), auto-pair (`markdown.autoPairEnabled`) with dependent CJK brackets `off|auto`, curly quotes and also-pair-right-double-quote rows, copy format `default|markdown`, copy on select; Whitespace — line endings on save `preserve|lf|crlf`, line breaks become hard breaks, preserve blank lines, hard-break style `twoSpaces|preserve|backslash`, show `<br>` tags, show invisibles; Large files — auto Source mode, warn above 5 MB
 - status: shipped-on
 - gate: `general.tabSize`, `general.openInNewTab = false`, `general.lineEndingsOnSave = "preserve"`, `markdown.autoPairEnabled = true`, `markdown.autoPairCJKStyle = "auto"`, `markdown.autoPairCurlyQuotes = true`, `markdown.autoPairRightDoubleQuote = false`, `markdown.copyFormat = "default"`, `markdown.copyOnSelect = false`, `markdown.preserveLineBreaks = false`, `markdown.preserveBlankLines = true`, `markdown.hardBreakStyleOnSave = "preserve"`, `markdown.showBrTags = false`, `markdown.showInvisibles = false`, `largeFile.autoSourceMode = true`, `largeFile.warnAbove5MB = true`, `appearance.*` for typography
 - surfaces: settings pane `editor`
