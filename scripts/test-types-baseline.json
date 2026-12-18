@@ -192,7 +192,6 @@
   "src/plugins/toolbarActions/wysiwygAdapterFormatting.test.ts": 2,
   "src/plugins/toolbarActions/wysiwygAdapterLinkEditor.test.ts": 2,
   "src/plugins/toolbarActions/wysiwygMultiSelection.test.ts": 2,
-  "src/plugins/typewriterMode/tiptap.test.ts": 28,
   "src/plugins/videoEmbed/__tests__/VideoEmbedNodeView.test.ts": 2,
   "src/plugins/videoEmbed/__tests__/tiptap.paste.test.ts": 4,
   "src/plugins/videoEmbed/__tests__/tiptap.test.ts": 10,
