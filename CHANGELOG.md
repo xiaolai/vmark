@@ -11,6 +11,16 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.20] - 2026-12-19
+
+### Fixed
+
+- Typewriter mode no longer bounces the active line when pressing Enter in WYSIWYG mode: the viewport now animates monotonically to keep the new line centered.
+
+### Security
+
+- Raised the bounded Vite and semver dependency lines to address npm audit advisories; the unreachable website-only Vite 5 dev-server advisory is recorded in the audit baseline.
+
 ## [1.0.19] - 2026-12-16
 
 ### Added
@@ -859,7 +869,8 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
-[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.19...HEAD
+[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.20...HEAD
+[1.0.20]: https://github.com/xiaolai/vmark/releases/tag/v1.0.20
 [1.0.19]: https://github.com/xiaolai/vmark/releases/tag/v1.0.19
 [1.0.18]: https://github.com/xiaolai/vmark/releases/tag/v1.0.18
 [1.0.17]: https://github.com/xiaolai/vmark/releases/tag/v1.0.17
