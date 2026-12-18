@@ -25,6 +25,10 @@
       "module": "vite",
       "reason": "Windows existsSync bypass in launch-editor, reachable only from Vite's dev-server error overlay. vite@7 and vite@8 are pinned to patched lines by package.json overrides; the remaining instance is vite@5 under website>vitepress, whose 1.x line requires vite 5 and has no patched 5.x release. Website dev server only; the desktop app bundles built assets and never runs a Vite dev server."
     },
+    "GHSA-p4f5-76q4-ffq7": {
+      "module": "vite",
+      "reason": "Network-exposed Vite dev server permits remote code execution. vite@7 is pinned to >=7.3.8 and vite@8 to >=8.3.3 by package.json overrides; the remaining instance is vite@5 under website>vitepress, whose 1.x line requires vite 5 and has no patched 5.x release (the fix line is >=6.4.6). Website dev server only; the desktop app bundles built assets and never runs a Vite dev server, and CI never exposes it on the network."
+    },
     "GHSA-67mh-4wv8-2f99": {
       "module": "esbuild",
       "reason": "esbuild dev server, reached through website>vitepress>vite. Build-time only; no esbuild server runs in the app or in CI's built output."
