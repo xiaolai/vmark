@@ -164,19 +164,34 @@ export function useExplorerActionWiring({
     [contextMenu, openFileByType, duplicateFile, moveItem, deleteItem, copyPath, revealInFinder, handleNewFile, handleNewFolder, t, treeRef]
   );
 
-  // File activation (single click or Enter on a file row).
+  // Row activation: a plain click on any row, Enter on a file row, Cmd+ArrowDown.
   //
-  // react-arborist does not await this, so the promise ends here: the
-  // system-app branch of `openFileByType` has no try/catch of its own, and a
-  // refused `openWithDefaultApp` surfaced as an unhandled rejection.
+  // A FOLDER has nothing to open, so activating one expands or collapses it
+  // (#1847) — the same answer react-arborist's own Enter handler gives a
+  // non-leaf, and what the guide has always documented. The chevron button
+  // stops propagation, so a click on it toggles once, not twice.
+  //
+  // For a file, react-arborist does not await this, so the promise ends here:
+  // the system-app branch of `openFileByType` has no try/catch of its own, and
+  // a refused `openWithDefaultApp` surfaced as an unhandled rejection.
   // Same boundary treatment as the context-menu route above.
+  //
+  // A row BEING RENAMED activates nothing. react-arborist puts the row's
+  // onClick on the element that WRAPS this node's content, so every click
+  // inside the inline rename field bubbles to it and activates the row — which
+  // would toggle the folder being renamed on every caret placement, and (this
+  // part predates the folder branch) open the file being renamed. The chevron
+  // keeps working during a rename: it stops propagation and never reaches here.
   const handleActivate = useCallback(
-    (node: { data: FileNodeType }) => {
-      if (!node.data.isFolder) {
-        void openFileByType(node.data.id).catch((e: unknown) =>
-          fileExplorerError("Failed to open file:", node.data.id, e),
-        );
+    (node: { data: FileNodeType; toggle: () => void; isEditing: boolean }) => {
+      if (node.isEditing) return;
+      if (node.data.isFolder) {
+        node.toggle();
+        return;
       }
+      void openFileByType(node.data.id).catch((e: unknown) =>
+        fileExplorerError("Failed to open file:", node.data.id, e),
+      );
     },
     [openFileByType]
   );

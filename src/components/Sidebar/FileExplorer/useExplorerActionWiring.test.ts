@@ -55,6 +55,19 @@ function nodesFor(...ids: string[]) {
   return ids.map((id) => ({ data: { id, name: id, isFolder: !id.endsWith(".md") } }));
 }
 
+/** The node react-arborist hands `onActivate`; the handler reads these three. */
+function activated(
+  id: string,
+  isFolder: boolean,
+  extra: { toggle?: () => void; isEditing?: boolean } = {},
+) {
+  return {
+    data: { id, name: id, isFolder },
+    toggle: extra.toggle ?? vi.fn(),
+    isEditing: extra.isEditing ?? false,
+  };
+}
+
 beforeEach(() => {
   for (const fn of Object.values(ops)) fn.mockReset();
   toastError.mockReset();
@@ -84,7 +97,7 @@ describe("useExplorerActionWiring", () => {
 
   it("a failed VMark open becomes a toast, not a rejection", async () => {
     ops.openFile.mockRejectedValue(new Error("boom"));
-    wiring().handleActivate({ data: { id: "/ws/notes.md", name: "notes.md", isFolder: false } });
+    wiring().handleActivate(activated("/ws/notes.md", false));
     await flushMicrotasks();
     expect(toastError).toHaveBeenCalledTimes(1);
     // Handled at the INNER boundary (the supported-file branch's own catch),
@@ -97,12 +110,37 @@ describe("useExplorerActionWiring", () => {
     );
   });
 
-  it("activation opens files and ignores folders", () => {
-    const w = wiring();
-    w.handleActivate({ data: { id: "/ws/dir", name: "dir", isFolder: true } });
-    w.handleActivate({ data: { id: "/ws/a.md", name: "a.md", isFolder: false } });
+  it("activation opens a file", () => {
+    wiring().handleActivate(activated("/ws/a.md", false));
     expect(ops.openFile).toHaveBeenCalledTimes(1);
     expect(ops.openFile).toHaveBeenCalledWith("/ws/a.md");
+  });
+
+  // #1847 — a folder has nothing to open, so activating one expands or
+  // collapses it: what the guide has always documented ("Single-click a folder
+  // to expand or collapse it"), and what react-arborist's own Enter handler
+  // does for a non-leaf. Activation is the one route a plain row click and
+  // Cmd+ArrowDown both take, so the branch belongs here rather than in the row.
+  it("activation toggles a folder instead of opening it", () => {
+    const toggle = vi.fn();
+    wiring().handleActivate(activated("/ws/dir", true, { toggle }));
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(ops.openFile).not.toHaveBeenCalled();
+    expect(ops.openWithDefaultApp).not.toHaveBeenCalled();
+  });
+
+  // The row's onClick sits on the element wrapping the inline rename field, so
+  // a click that only places the caret activates the row. Toggling the folder
+  // under the field is new with #1847; opening the file under it is not.
+  it("a row being renamed activates nothing", () => {
+    const toggle = vi.fn();
+    const w = wiring();
+    w.handleActivate(activated("/ws/dir", true, { toggle, isEditing: true }));
+    w.handleActivate(activated("/ws/a.md", false, { isEditing: true }));
+    w.handleActivate(activated("/ws/archive.zip", false, { isEditing: true }));
+    expect(toggle).not.toHaveBeenCalled();
+    expect(ops.openFile).not.toHaveBeenCalled();
+    expect(ops.openWithDefaultApp).not.toHaveBeenCalled();
   });
 
   // Audit R2 #641 — react-arborist does not await an activation, so the
@@ -110,7 +148,7 @@ describe("useExplorerActionWiring", () => {
   // nothing.
   it("an activation whose open is refused is caught, not left unhandled", async () => {
     ops.openWithDefaultApp.mockRejectedValue(new Error("no default app"));
-    wiring().handleActivate({ data: { id: "/ws/archive.zip", name: "archive.zip", isFolder: false } });
+    wiring().handleActivate(activated("/ws/archive.zip", false));
     await new Promise((r) => setTimeout(r, 0));
     expect(explorerError).toHaveBeenCalled();
   });
