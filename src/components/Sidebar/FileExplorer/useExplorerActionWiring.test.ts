@@ -118,7 +118,7 @@ describe("useExplorerActionWiring", () => {
 
   // #1847 — a folder has nothing to open, so activating one expands or
   // collapses it: what the guide has always documented ("Single-click a folder
-  // to expand or collapse it"), and what react-arborist's own Enter handler
+  // to expand or collapse it"), and what react-arborist's own Space handler
   // does for a non-leaf. Activation is the one route a plain row click and
   // Cmd+ArrowDown both take, so the branch belongs here rather than in the row.
   it("activation toggles a folder instead of opening it", () => {

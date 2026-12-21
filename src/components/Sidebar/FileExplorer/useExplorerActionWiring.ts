@@ -164,10 +164,10 @@ export function useExplorerActionWiring({
     [contextMenu, openFileByType, duplicateFile, moveItem, deleteItem, copyPath, revealInFinder, handleNewFile, handleNewFolder, t, treeRef]
   );
 
-  // Row activation: a plain click on any row, Enter on a file row, Cmd+ArrowDown.
+  // Row activation: a plain click on any row, Cmd+ArrowDown on the focused row.
   //
   // A FOLDER has nothing to open, so activating one expands or collapses it
-  // (#1847) — the same answer react-arborist's own Enter handler gives a
+  // (#1847) — the same answer react-arborist's own Space handler gives a
   // non-leaf, and what the guide has always documented. The chevron button
   // stops propagation, so a click on it toggles once, not twice.
   //
