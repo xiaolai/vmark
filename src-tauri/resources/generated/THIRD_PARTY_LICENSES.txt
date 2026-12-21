@@ -1081,7 +1081,7 @@ rustversion 1.0.22
 semver 1.0.28
 serde 1.0.230
 serde-saphyr 1.3.0
-serde-saphyr 3.0.0
+serde-saphyr 3.1.0
 serde-untagged 0.1.9
 serde_core 1.0.230
 serde_derive 1.0.230
@@ -1639,13 +1639,13 @@ block2 0.5.1
 block2 0.6.2
 brotli-decompressor 5.0.3
 brotli-decompressor 6.0.1
-chrono 0.4.45
+chrono 0.4.46
 dispatch2 0.3.1
 dlopen2 0.8.2
 dlopen2_derive 0.4.3
 dpi 0.1.2
 granit-parser 1.3.0
-granit-parser 3.0.1
+granit-parser 3.1.1
 libappindicator-sys 0.9.0
 mac-notification-sys 0.6.15
 minisign-verify 0.3.0
@@ -4348,8 +4348,8 @@ DEALINGS IN THE SOFTWARE.
 ------------------------------------------------------------------------------
 MIT License (MIT)
 Used by:
-libsqlite3-sys 0.40.0
-rusqlite 0.43.0
+libsqlite3-sys 0.41.0
+rusqlite 0.44.0
 
 Copyright (c) 2014 The rusqlite developers
 
@@ -6188,7 +6188,7 @@ SOFTWARE.
 ------------------------------------------------------------------------------
 MIT License (MIT)
 Used by:
-tokio 1.54.1
+tokio 1.54.2
 tokio-util 0.7.20
 
 MIT License
@@ -6399,7 +6399,7 @@ DEALINGS IN THE SOFTWARE.
 ------------------------------------------------------------------------------
 MIT License (MIT)
 Used by:
-trash 5.4.0
+trash 5.4.2
 
 Copyright 2019 Artúr Barnabás Kovács
 
@@ -12784,7 +12784,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-hono 4.13.19 (MIT)
+hono 4.13.26 (MIT)
 
 MIT License
 

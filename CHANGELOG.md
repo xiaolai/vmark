@@ -11,6 +11,19 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.0.21] - 2026-12-22
+
+### Fixed
+
+- Clicking a folder's name or icon in the File Explorer sidebar now expands or collapses it, matching the documented single-click behaviour.
+- Hidden raw HTML in rich text now leaves a small visible placeholder where the content sits (double-click to view it in Source mode) instead of disappearing with no trace.
+- Existing installs that still carry the pre-#618 `"hidden"` HTML rendering default now migrate to Sanitized once on upgrade. Settings records an explicit HTML rendering choice so the migration does not rewrite it on a later upgrade.
+
+### Changed
+
+- Updated the content server to Hono 5.0.3; MCP packages remain on Hono 4.
+- Refreshed dependency patch/minor versions: `rusqlite` 0.44, the Rust `trash`/`tokio`/`chrono`/`serde-saphyr` group, and the pinned GitHub Actions.
+
 ## [1.0.20] - 2026-12-19
 
 ### Fixed
@@ -870,6 +883,7 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
 [Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.20...HEAD
+[1.0.21]: https://github.com/xiaolai/vmark/releases/tag/v1.0.21
 [1.0.20]: https://github.com/xiaolai/vmark/releases/tag/v1.0.20
 [1.0.19]: https://github.com/xiaolai/vmark/releases/tag/v1.0.19
 [1.0.18]: https://github.com/xiaolai/vmark/releases/tag/v1.0.18
