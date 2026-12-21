@@ -203,7 +203,7 @@ Siehe [Markdown-Lint](/de/guide/lint) für die vollständige Regelliste und Schw
 | Diese Tags zusätzlich erlauben | Zusätzlich erlaubte Tag-Namen, kommagetrennt | _(leer)_ | z. B. `kbd, samp, var` |
 
 ::: tip
-**Versteckt** klappt rohes HTML ein und rendert nichts. **Bereinigt** rendert HTML mit entfernten gefährlichen Tags. **Bereinigt + Stile** behält zusätzlich eine sichere Teilmenge von Inline-`style`-Attributen bei.
+**Versteckt** rendert rohes HTML nicht, sondern zeigt an seiner Stelle einen kleinen Platzhalter (Doppelklick, um das HTML im Quellmodus anzuzeigen). **Bereinigt** rendert HTML mit entfernten gefährlichen Tags. **Bereinigt + Stile** behält zusätzlich eine sichere Teilmenge von Inline-`style`-Attributen bei.
 
 **Streng** erlaubt einen kleinen, konservativen Satz von Tags. **Erweitert** rendert zusätzlich `<svg>` (und seine sicheren Kindelemente), `<figure>`/`<figcaption>`, `<details>`/`<summary>` und weitere semantische/strukturelle Tags — alle weiterhin bereinigt. Mit **Diese Tags zusätzlich erlauben** fügen Sie gezielt weitere hinzu (z. B. `kbd, samp, var`).
 :::

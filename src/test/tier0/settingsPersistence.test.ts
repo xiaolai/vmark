@@ -47,7 +47,7 @@ const plain = (value: unknown): Sections => JSON.parse(JSON.stringify(value)) as
 const onDisk = (): { state: Sections; version: number } =>
   JSON.parse(localStorage.getItem(KEY) ?? "null") as { state: Sections; version: number };
 /** The persisted schema version this build writes (settingsStore SETTINGS_VERSION). */
-const VERSION = 2;
+const VERSION = 3;
 const seed = (state: unknown, version = VERSION) => localStorage.setItem(KEY, JSON.stringify({ state, version }));
 /** The persisted blob with one section patched — what another window would write. */
 const withSection = (section: string, patch: Json): string => {

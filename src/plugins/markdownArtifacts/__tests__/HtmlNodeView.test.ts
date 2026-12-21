@@ -72,6 +72,7 @@ vi.mock("@/plugins/shared/resolveMediaPath", () => ({
 }));
 
 import { createHtmlInlineNodeView, createHtmlBlockNodeView } from "../HtmlNodeView";
+import i18n from "@/i18n";
 import type { NodeView } from "@tiptap/pm/view";
 
 // --- Helpers ---
@@ -156,10 +157,15 @@ describe("HtmlNodeView (inline)", () => {
       );
     });
 
-    it("hides element in hidden mode", () => {
+    it("renders a visible placeholder in hidden mode without injecting raw HTML", () => {
       mockHtmlRenderingMode = "hidden";
       createInlineView({ value: "<b>hidden</b>" });
-      expect(nodeView.dom.style.display).toBe("none");
+      expect(nodeView.dom.style.display).not.toBe("none");
+      const placeholder = nodeView.dom.querySelector(".html-hidden-placeholder");
+      expect(placeholder).not.toBeNull();
+      expect(placeholder?.textContent).toBe(i18n.t("editor:htmlHiddenPlaceholder"));
+      expect(nodeView.dom.innerHTML).not.toContain("<b>hidden</b>");
+      expect(mockSanitizeHtmlPreview).not.toHaveBeenCalled();
     });
 
     it("sets data-render-mode attribute", () => {
@@ -220,7 +226,8 @@ describe("HtmlNodeView (inline)", () => {
       vi.clearAllMocks();
 
       changeSettings("hidden");
-      expect(nodeView.dom.style.display).toBe("none");
+      expect(nodeView.dom.style.display).not.toBe("none");
+      expect(nodeView.dom.querySelector(".html-hidden-placeholder")).not.toBeNull();
     });
 
     it("does not re-render when mode stays the same", () => {
@@ -235,10 +242,23 @@ describe("HtmlNodeView (inline)", () => {
     it("switches from hidden to visible when mode changes", () => {
       mockHtmlRenderingMode = "hidden";
       createInlineView({ value: "<b>test</b>" });
-      expect(nodeView.dom.style.display).toBe("none");
+      expect(nodeView.dom.style.display).not.toBe("none");
+      expect(nodeView.dom.querySelector(".html-hidden-placeholder")).not.toBeNull();
 
       changeSettings("sanitized");
       expect(nodeView.dom.style.display).toBe("inline");
+      expect(nodeView.dom.querySelector(".html-hidden-placeholder")).toBeNull();
+    });
+
+    it("replaces rendered content with the placeholder when switching to hidden", () => {
+      mockHtmlRenderingMode = "sanitized";
+      createInlineView({ value: "<b>test</b>" });
+      expect(nodeView.dom.textContent).toBe("sanitized:test");
+
+      changeSettings("hidden");
+      expect(nodeView.dom.querySelector(".html-hidden-placeholder")).not.toBeNull();
+      expect(nodeView.dom.textContent).not.toContain("sanitized:");
+      expect(nodeView.dom.textContent).not.toContain("<b>test</b>");
     });
   });
 
@@ -323,6 +343,15 @@ describe("HtmlNodeView (inline)", () => {
       );
     });
 
+    it("double-clicking the hidden placeholder also opens source mode", () => {
+      mockHtmlRenderingMode = "hidden";
+      createInlineView({ value: "<b>hidden</b>" });
+      const placeholder = nodeView.dom.querySelector(".html-hidden-placeholder");
+      expect(placeholder).not.toBeNull();
+      placeholder!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      expect(mockToggleSourceModeWithCheckpoint).toHaveBeenCalledOnce();
+    });
+
     it("does not set cursor info when sourceLine is null", () => {
       createInlineView({ sourceLine: null });
       nodeView.dom.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
@@ -387,10 +416,14 @@ describe("HtmlNodeView (block)", () => {
       expect(nodeView.dom.style.display).toBe("block");
     });
 
-    it("hides in hidden mode", () => {
+    it("renders a visible placeholder in hidden mode", () => {
       mockHtmlRenderingMode = "hidden";
-      createBlockView();
-      expect(nodeView.dom.style.display).toBe("none");
+      createBlockView({ value: "<div>block</div>" });
+      expect(nodeView.dom.style.display).toBe("block");
+      const placeholder = nodeView.dom.querySelector(".html-hidden-placeholder");
+      expect(placeholder).not.toBeNull();
+      expect(placeholder?.textContent).toBe(i18n.t("editor:htmlHiddenPlaceholder"));
+      expect(nodeView.dom.innerHTML).not.toContain("<div>block</div>");
     });
   });
 
@@ -483,6 +516,19 @@ describe("HtmlNodeView — embedded media resolution", () => {
     const imgs = nodeView.dom.querySelectorAll("img");
     expect(imgs[0]?.getAttribute("src")).toBe("https://example.com/a.png");
     expect(imgs[1]?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
+  });
+
+  it("does not resolve embedded media while hidden", async () => {
+    mockHtmlRenderingMode = "hidden";
+    const node = createMockNode({ value: '<img src="secret.png" alt="">' }, "html_block");
+    nodeView = createHtmlBlockNodeView(node);
+    document.body.appendChild(nodeView.dom);
+
+    await flush();
+
+    expect(mockResolveImageSrc).not.toHaveBeenCalled();
+    expect(nodeView.dom.querySelector("img")).toBeNull();
+    expect(nodeView.dom.querySelector(".html-hidden-placeholder")).not.toBeNull();
   });
 
   it("leaves the document value untouched", async () => {

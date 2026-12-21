@@ -369,5 +369,6 @@
   "goToLine.placeholder": "Line number",
   "goToLine.invalid": "Enter a whole line number",
   "goToLine.unmapped": "This view has no source line numbers — switch to Source mode to jump there",
-  "goToLine.switchButton": "Switch to Source"
+  "goToLine.switchButton": "Switch to Source",
+  "htmlHiddenPlaceholder": "Raw HTML hidden — double-click to view in Source mode"
 }

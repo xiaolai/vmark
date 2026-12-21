@@ -10,6 +10,8 @@
  *   - Double-click triggers Source mode switch with cursor sync via sourceLine attribute,
  *     because raw HTML can only be meaningfully edited in source.
  *   - HTML is sanitized before innerHTML injection to prevent XSS from user content.
+ *   - Hidden mode renders a visible placeholder (never the raw HTML), so withheld
+ *     content leaves a discoverable trace; double-click still opens Source mode.
  *   - Embedded media (`img`/`source`) keeps its ORIGINAL relative `src`/`srcset`
  *     in the document for portability, but the rendered DOM rewrites it to the
  *     resolved asset URL — otherwise the webview resolves the relative path
@@ -22,6 +24,7 @@
  * @coordinates-with plugins/shared/resolveMediaPath.ts — the embedded-media resolver
  * @module plugins/markdownArtifacts/HtmlNodeView
  */
+import i18n from "@/i18n";
 import { hostSettings, type HtmlRendering } from "@/plugins/shared/hostSettings";
 import { hostDocument } from "@/plugins/shared/hostDocument";
 import type { Node as PMNode } from "@tiptap/pm/model";
@@ -146,10 +149,19 @@ class BaseHtmlNodeView implements NodeView {
   private render(): void {
     this.dom.setAttribute("data-value", this.value);
     this.dom.setAttribute("data-render-mode", this.renderMode);
+    // Bump for both branches: switching to hidden must cancel an in-flight
+    // media-resolution pass from the previous render.
+    const generation = ++this.renderGeneration;
 
     if (this.renderMode === "hidden") {
-      this.dom.style.display = "none";
+      this.dom.style.display = this.options.inline ? "inline" : "block";
       this.dom.innerHTML = "";
+      const placeholder = document.createElement("span");
+      placeholder.className = "html-hidden-placeholder";
+      const label = i18n.t("editor:htmlHiddenPlaceholder");
+      placeholder.textContent = label;
+      placeholder.setAttribute("title", label);
+      this.dom.appendChild(placeholder);
       return;
     }
 
@@ -169,7 +181,6 @@ class BaseHtmlNodeView implements NodeView {
     // origin, where no such file exists — so embedded media resolves through
     // the same path the Markdown image view uses. Whose document this is must
     // be read NOW: the awaits below give focus a chance to move (split pane).
-    const generation = ++this.renderGeneration;
     const documentPath = snapshotActiveFilePath();
     void this.resolveEmbeddedMedia(generation, documentPath);
   }

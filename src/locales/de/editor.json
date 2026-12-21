@@ -369,5 +369,6 @@
   "goToLine.placeholder": "Zeilennummer",
   "goToLine.invalid": "Ganze Zeilennummer eingeben",
   "goToLine.unmapped": "Diese Ansicht hat keine Quelltextzeilen — zum Springen in den Quelltext wechseln",
-  "goToLine.switchButton": "Zum Quelltext wechseln"
+  "goToLine.switchButton": "Zum Quelltext wechseln",
+  "htmlHiddenPlaceholder": "Rohes HTML ausgeblendet — zum Anzeigen im Quellmodus doppelklicken"
 }

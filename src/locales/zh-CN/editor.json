@@ -369,5 +369,6 @@
   "goToLine.placeholder": "行号",
   "goToLine.invalid": "请输入一个整数行号",
   "goToLine.unmapped": "当前视图没有源码行号——切换到源码模式即可跳转",
-  "goToLine.switchButton": "切换到源码"
+  "goToLine.switchButton": "切换到源码",
+  "htmlHiddenPlaceholder": "原始 HTML 已隐藏 — 双击可在源码模式下查看"
 }

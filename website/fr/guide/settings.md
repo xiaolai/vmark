@@ -203,7 +203,7 @@ Voir [Lint Markdown](/fr/guide/lint) pour la liste complète des règles et les 
 | Autoriser aussi ces balises | Noms de balises supplémentaires à autoriser, séparés par des virgules | _(vide)_ | ex. `kbd, samp, var` |
 
 ::: tip
-**Masqué** réduit le HTML brut et n'affiche rien. **Assaini** rend le HTML en supprimant les balises dangereuses. **Assaini + styles** préserve en plus un sous-ensemble sûr des attributs `style` en ligne.
+**Masqué** ne rend pas le HTML brut : un petit espace réservé apparaît à sa place (double-cliquez pour voir le HTML en mode Source). **Assaini** rend le HTML en supprimant les balises dangereuses. **Assaini + styles** préserve en plus un sous-ensemble sûr des attributs `style` en ligne.
 
 **Stricte** autorise un petit ensemble de balises prudent. **Étendu** rend en plus `<svg>` (et ses éléments enfants sûrs), `<figure>`/`<figcaption>`, `<details>`/`<summary>` et d'autres balises sémantiques/structurelles — toutes toujours assainies. Utilisez **Autoriser aussi ces balises** pour ajouter des balises précises en plus (par ex. `kbd, samp, var`).
 :::

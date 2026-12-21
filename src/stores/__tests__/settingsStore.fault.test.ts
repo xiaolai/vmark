@@ -518,10 +518,10 @@ describe("settingsStore — corrupted config recovery", () => {
     });
 
     it("drops the persisted state when the version is from the future", () => {
-      // Downgrade scenario: a newer build wrote shape v3; current binary
-      // doesn't know v3. Returning undefined tells zustand to keep the
+      // Downgrade scenario: a newer build wrote a newer shape; current binary
+      // doesn't know it. Returning undefined tells zustand to keep the
       // in-memory defaults instead of merging a possibly-corrupt blob.
-      expect(migrate({ general: { autoSaveEnabled: false } }, 3)).toBeUndefined();
+      expect(migrate({ general: { autoSaveEnabled: false } }, 4)).toBeUndefined();
       expect(migrate({ general: { autoSaveEnabled: false } }, 99)).toBeUndefined();
     });
 

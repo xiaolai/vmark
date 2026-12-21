@@ -202,7 +202,7 @@ Vedi [Lint markdown](/it/guide/lint) per l'elenco completo delle regole e i live
 | Consenti anche questi tag | Nomi di tag aggiuntivi da consentire, separati da virgole | _(vuoto)_ | es. `kbd, samp, var` |
 
 ::: tip
-**Nascosto** comprime l'HTML grezzo e non renderizza nulla. **Sanitizzato** renderizza HTML con tag pericolosi rimossi. **Sanitizzato + stili** preserva inoltre un sottoinsieme sicuro degli attributi `style` inline.
+**Nascosto** non renderizza l'HTML grezzo: mostra un piccolo segnaposto al suo posto (fai doppio clic per vedere l'HTML in modalità Sorgente). **Sanitizzato** renderizza HTML con tag pericolosi rimossi. **Sanitizzato + stili** preserva inoltre un sottoinsieme sicuro degli attributi `style` inline.
 
 **Rigoroso** consente un insieme di tag ridotto e prudente. **Esteso** renderizza inoltre `<svg>` (e i suoi elementi figli sicuri), `<figure>`/`<figcaption>`, `<details>`/`<summary>` e altri tag semantici/strutturali — sempre sanitizzati. Usa **Consenti anche questi tag** per aggiungere specifici tag extra (ad es. `kbd, samp, var`).
 :::

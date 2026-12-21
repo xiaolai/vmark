@@ -369,5 +369,6 @@
   "goToLine.placeholder": "Numéro de ligne",
   "goToLine.invalid": "Saisissez un numéro de ligne entier",
   "goToLine.unmapped": "Cette vue n’a pas de numéros de ligne source — passez en mode source pour y aller",
-  "goToLine.switchButton": "Passer en mode source"
+  "goToLine.switchButton": "Passer en mode source",
+  "htmlHiddenPlaceholder": "HTML brut masqué — double-cliquez pour afficher en mode Source"
 }

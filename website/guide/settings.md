@@ -200,7 +200,7 @@ See [Markdown Lint](/guide/lint) for the full rule list and severity levels.
 | Also allow these tags | Extra tag names to allow, comma-separated | _(empty)_ | e.g. `kbd, samp, var` |
 
 ::: tip
-**Hidden** collapses raw HTML and renders nothing. **Sanitized** renders HTML with dangerous tags stripped. **Sanitized + styles** additionally preserves a safe subset of inline `style` attributes.
+**Hidden** does not render raw HTML: it shows a small placeholder where the HTML sits (double-click to view the HTML in Source mode). **Sanitized** renders HTML with dangerous tags stripped. **Sanitized + styles** additionally preserves a safe subset of inline `style` attributes.
 
 **Strict** allows a small, conservative tag set. **Extended** additionally renders `<svg>` (and its safe child elements), `<figure>`/`<figcaption>`, `<details>`/`<summary>`, and other semantic/structural tags — all still sanitized. Use **Also allow these tags** to add specific extras on top (e.g. `kbd, samp, var`).
 :::
