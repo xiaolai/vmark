@@ -369,5 +369,6 @@
   "goToLine.placeholder": "行番号",
   "goToLine.invalid": "整数の行番号を入力してください",
   "goToLine.unmapped": "この表示にはソースの行番号がありません——ソースモードに切り替えるとその行へ移動できます",
-  "goToLine.switchButton": "ソースモードに切り替え"
+  "goToLine.switchButton": "ソースモードに切り替え",
+  "htmlHiddenPlaceholder": "生の HTML は非表示です — ソースモードで表示するにはダブルクリック"
 }

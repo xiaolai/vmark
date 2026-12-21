@@ -369,5 +369,6 @@
   "goToLine.placeholder": "줄 번호",
   "goToLine.invalid": "정수의 줄 번호를 입력해 주세요",
   "goToLine.unmapped": "이 보기에는 소스 줄 번호가 없어요——소스 모드로 전환하면 그 줄로 이동할 수 있어요",
-  "goToLine.switchButton": "소스 모드로 전환"
+  "goToLine.switchButton": "소스 모드로 전환",
+  "htmlHiddenPlaceholder": "원시 HTML 숨김 — 소스 모드에서 보려면 두 번 클릭"
 }

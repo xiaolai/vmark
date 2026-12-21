@@ -369,5 +369,6 @@
   "goToLine.placeholder": "行號",
   "goToLine.invalid": "請輸入整數行號",
   "goToLine.unmapped": "這個檢視沒有原始碼行號——切換到原始碼模式即可跳轉",
-  "goToLine.switchButton": "切換到原始碼"
+  "goToLine.switchButton": "切換到原始碼",
+  "htmlHiddenPlaceholder": "原始 HTML 已隱藏 — 雙擊可在原始碼模式下檢視"
 }

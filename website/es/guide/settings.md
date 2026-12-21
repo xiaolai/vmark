@@ -203,7 +203,7 @@ Consulta [Lint de Markdown](/es/guide/lint) para la lista completa de reglas y n
 | Permitir también estas etiquetas | Nombres de etiquetas adicionales permitidas, separados por comas | _(vacío)_ | p. ej. `kbd, samp, var` |
 
 ::: tip
-**Oculto** colapsa el HTML sin formato y no renderiza nada. **Saneado** renderiza HTML con las etiquetas peligrosas eliminadas. **Saneado + estilos** además conserva un subconjunto seguro de atributos `style` en línea.
+**Oculto** no renderiza el HTML sin formato: muestra un pequeño marcador en su lugar (haz doble clic para ver el HTML en el modo Código fuente). **Saneado** renderiza HTML con las etiquetas peligrosas eliminadas. **Saneado + estilos** además conserva un subconjunto seguro de atributos `style` en línea.
 
 **Estricto** permite un conjunto de etiquetas pequeño y conservador. **Ampliado** además renderiza `<svg>` (y sus elementos hijos seguros), `<figure>`/`<figcaption>`, `<details>`/`<summary>` y otras etiquetas semánticas/estructurales — todas igualmente saneadas. Usa **Permitir también estas etiquetas** para añadir extras concretos por encima (p. ej. `kbd, samp, var`).
 :::

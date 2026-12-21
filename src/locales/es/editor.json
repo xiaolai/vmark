@@ -369,5 +369,6 @@
   "goToLine.placeholder": "Número de línea",
   "goToLine.invalid": "Escribe un número de línea entero",
   "goToLine.unmapped": "Esta vista no tiene números de línea del fuente — cambia al modo fuente para ir allí",
-  "goToLine.switchButton": "Cambiar al modo fuente"
+  "goToLine.switchButton": "Cambiar al modo fuente",
+  "htmlHiddenPlaceholder": "HTML sin procesar oculto — haz doble clic para verlo en el modo Código fuente"
 }

@@ -201,7 +201,7 @@ Veja [Lint de Markdown](/pt-BR/guide/lint) para a lista completa de regras e ní
 | Permitir também estas tags | Nomes de tags extras a permitir, separados por vírgula | _(vazio)_ | ex.: `kbd, samp, var` |
 
 ::: tip
-**Oculto** colapsa o HTML bruto e não renderiza nada. **Sanitizado** renderiza HTML com tags perigosas removidas. **Sanitizado + estilos** também preserva um subconjunto seguro de atributos `style` inline.
+**Oculto** não renderiza o HTML bruto: mostra um pequeno marcador no lugar (clique duas vezes para ver o HTML no modo Fonte). **Sanitizado** renderiza HTML com tags perigosas removidas. **Sanitizado + estilos** também preserva um subconjunto seguro de atributos `style` inline.
 
 **Estrito** permite um conjunto de tags pequeno e conservador. **Estendido** também renderiza `<svg>` (e seus elementos filhos seguros), `<figure>`/`<figcaption>`, `<details>`/`<summary>` e outras tags semânticas/estruturais — todas ainda sanitizadas. Use **Permitir também estas tags** para acrescentar extras específicos (ex.: `kbd, samp, var`).
 :::

@@ -72,6 +72,12 @@ export interface MarkdownSettings {
   headingAlignment: HeadingAlignment; // Alignment for headings
   blockFontSize: BlockFontSize; // Font size for lists, blockquotes, tables, etc.
   htmlRenderingMode: HtmlRenderingMode; // Rich text display for raw HTML
+  /**
+   * Persisted marker set when the user explicitly picks an HTML rendering
+   * mode. Distinguishes a deliberate "hidden" choice from the old default so
+   * the versioned migration only rewrites the latter.
+   */
+  htmlRenderingModeExplicit?: boolean;
   htmlAllowlistLevel: HtmlAllowlistLevel; // Raw HTML tag breadth: strict (default) or extended
   htmlAllowlistCustomTags: string; // Extra allowed tags (comma/space separated, on top of the level)
   hardBreakStyleOnSave: HardBreakStyleOnSave; // Preserve or normalize hard break output

@@ -369,5 +369,6 @@
   "goToLine.placeholder": "Número da linha",
   "goToLine.invalid": "Digite um número de linha inteiro",
   "goToLine.unmapped": "Esta vista não tem números de linha do código-fonte — mude para o modo de código-fonte para ir até lá",
-  "goToLine.switchButton": "Mudar para o código-fonte"
+  "goToLine.switchButton": "Mudar para o código-fonte",
+  "htmlHiddenPlaceholder": "HTML bruto oculto — clique duas vezes para ver no modo Fonte"
 }

@@ -25,6 +25,8 @@
  *   - The persisted link-protocol list is the user's own: a default protocol a
  *     newer build introduces is added once, by the versioned `migrate`
  *     (LINK_PROTOCOLS_INTRODUCED), never unioned back on every load.
+ *   - The pre-#618 "hidden" HTML rendering default is migrated once (v3);
+ *     `markdown.htmlRenderingModeExplicit` preserves a deliberate choice.
  *
  * Known limitations:
  *   - No per-document or per-workspace setting overrides — all settings are global.
@@ -51,7 +53,7 @@ import { runPersistedSettingsMigrations } from "./settingsStore/migrations";
 import { initialState, type ObjectSections } from "./settingsStore/defaults";
 import { clampSettingValue } from "./settingsStore/clamp";
 import { reconcileSettings } from "./settingsStore/reconcile";
-import type { SettingsState, SettingsActions } from "./settingsTypes";
+import type { SettingsState, SettingsActions, MarkdownSettings } from "./settingsTypes";
 
 // Re-exported for tests + existing callers that import from "@/stores/settingsStore".
 export { CLAMP_RANGES, clampMergedSettings } from "./settingsStore/clamp";
@@ -99,7 +101,7 @@ export type {
 export { themesAsColors as themes } from "@/theme";
 
 /** The persisted settings schema version this build writes. */
-const SETTINGS_VERSION = 2;
+const SETTINGS_VERSION = 3;
 
 /**
  * The default link protocols each settings version introduced. A blob older
@@ -133,6 +135,20 @@ function addIntroducedLinkProtocols(state: Record<string, unknown>, fromVersion:
   advanced.customLinkProtocols = [...new Set([...introduced, ...own])];
 }
 
+/**
+ * #618 changed the default of `markdown.htmlRenderingMode` from "hidden" to
+ * "sanitized", but old installs had already persisted "hidden" on first write.
+ * Move that old default once on upgrade; leave a deliberate "hidden" alone
+ * when the blob carries the explicit-choice marker.
+ */
+function migrateLegacyHtmlRenderingModeDefault(state: Record<string, unknown>): void {
+  const markdown = state.markdown;
+  if (!isPlainObject(markdown)) return;
+  if (markdown.htmlRenderingMode !== "hidden") return;
+  if (markdown.htmlRenderingModeExplicit === true) return;
+  markdown.htmlRenderingMode = "sanitized";
+}
+
 // Helper to create section updaters - reduces duplication
 const createSectionUpdater = <T extends ObjectSections>(
   set: (fn: (state: SettingsState) => Partial<SettingsState>) => void,
@@ -154,7 +170,15 @@ export const useSettingsStore = create<SettingsState & SettingsActions>()(
       updateGeneralSetting: createSectionUpdater(set, "general"),
       updateAppearanceSetting: createSectionUpdater(set, "appearance"),
       updateCJKFormattingSetting: createSectionUpdater(set, "cjkFormatting"),
-      updateMarkdownSetting: createSectionUpdater(set, "markdown"),
+      updateMarkdownSetting: (key, value) =>
+        set((state) => {
+          const markdown: MarkdownSettings = {
+            ...state.markdown,
+            [key]: clampSettingValue("markdown", key, value),
+          };
+          if (key === "htmlRenderingMode") markdown.htmlRenderingModeExplicit = true;
+          return { markdown };
+        }),
       updateImageSetting: createSectionUpdater(set, "image"),
       updateTerminalSetting: createSectionUpdater(set, "terminal"),
       updateAdvancedSetting: createSectionUpdater(set, "advanced"),
@@ -173,6 +197,8 @@ export const useSettingsStore = create<SettingsState & SettingsActions>()(
       // downgrade) is dropped rather than deep-merged into a crashy state.
       // v2: the link-protocol list stopped being unioned with the defaults on
       // every load (see LINK_PROTOCOLS_INTRODUCED).
+      // v3: migrate the pre-#618 "hidden" HTML default to "sanitized" unless
+      // the user explicitly chose a mode (see migrateLegacyHtmlRenderingModeDefault).
       version: SETTINGS_VERSION,
       migrate: (persistedState, version) => {
         // A blob from a newer build (after a downgrade) is dropped: returning
@@ -182,6 +208,7 @@ export const useSettingsStore = create<SettingsState & SettingsActions>()(
         if (typeof version !== "number" || version > SETTINGS_VERSION) return undefined;
         if (!isPlainObject(persistedState)) return undefined;
         addIntroducedLinkProtocols(persistedState, version);
+        if (version < 3) migrateLegacyHtmlRenderingModeDefault(persistedState);
         return persistedState as unknown as SettingsState;
       },
       // Guard localStorage access for SSR/non-browser environments, and wrap it

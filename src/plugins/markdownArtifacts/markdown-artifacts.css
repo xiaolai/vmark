@@ -20,6 +20,24 @@
   display: block;
 }
 
+/* Hidden raw HTML keeps a small, non-interactive trace so readers know content
+   was withheld rather than silently dropped. */
+.tiptap-editor .html-hidden-placeholder {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0 var(--spacing-1);
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--subtle-bg);
+  color: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-tight);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 /* Selection styling for HTML preview blocks - subtle border like images */
 .tiptap-editor .html-preview-block.ProseMirror-selectednode,
 .tiptap-editor .html-preview-inline.ProseMirror-selectednode {
