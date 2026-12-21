@@ -10,7 +10,6 @@ overrides:
   ws: '>=8.21.0 <9'
   fast-uri: '>=4.2.3 <5'
   '@modelcontextprotocol/sdk': '>=1.31.0 <2'
-  hono: '>=4.13.16 <5'
   '@hono/node-server': '>=2.1.6 <3'
   express-rate-limit: '>=8.2.2 <9'
   lodash: '>=4.18.0 <5'
@@ -45,6 +44,9 @@ overrides:
   '@lezer/lr': '>=1.4.11 <2'
   image-size: '>=2.0.3 <3'
   re2js: '>=2.8.7 <2.9'
+  '@vmark/content-server>hono': '>=5.0.2 <6'
+  '@modelcontextprotocol/sdk>hono': '>=4.13.16 <5'
+  '@modelcontextprotocol/node>hono': '>=4.13.16 <5'
 
 packageExtensionsChecksum: sha256-j6KzacfxtzA89grrCZAX937S1T/9wEep8PH4pJAbI1Q=
 
@@ -492,7 +494,7 @@ importers:
     dependencies:
       '@hono/node-server':
         specifier: '>=2.1.6 <3'
-        version: 2.1.9(hono@4.13.26)
+        version: 2.1.9(hono@5.0.3)
       '@slidev/cli':
         specifier: ^53.1.0
         version: 53.1.0(@nuxt/kit@3.21.11(magicast@0.5.3))(@oxc-project/types@0.156.0)(@types/markdown-it@14.2.0)(@types/node@22.20.5)(@vitejs/devtools-kit@0.7.6(cac@7.1.0)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.46)(cac@7.1.0)(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(lightningcss@1.33.0)(magicast@0.5.3)(markdown-it@14.3.3)(oxc-parser@0.153.0)(playwright-chromium@1.65.1)(postcss@8.5.33)(react@19.3.1)(rolldown@1.2.19)(rollup@4.70.2)(sass@1.98.0)(srvx@1.0.8)(terser@5.51.4)(tsx@4.23.15)(vite-plugin-pwa@1.3.0(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(workbox-build@7.4.1)(workbox-window@7.4.1))
@@ -506,8 +508,8 @@ importers:
         specifier: ^9.0.3
         version: 9.0.3
       hono:
-        specifier: '>=4.13.16 <5'
-        version: 4.13.26
+        specifier: '>=5.0.2 <6'
+        version: 5.0.3
       ignore:
         specifier: ^7.0.16
         version: 7.0.16
@@ -2049,7 +2051,7 @@ packages:
     resolution: {integrity: sha512-Sk4NQd3GFY0WZWCzndwFMPwJhtD0y9qjsQ+pjID0/03nK9pxyBCUoUHCho8QYBLBVhi0ssL8UkNPHqbgSOFPIQ==}
     engines: {node: '>=20'}
     peerDependencies:
-      hono: '>=4.13.16 <5'
+      hono: ^4 || ^5.0.0-0
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -6624,6 +6626,10 @@ packages:
   hono@4.13.26:
     resolution: {integrity: sha512-VHFrQfA69ha3J0bpxZ0P0GgoKVv6vMH6kmhYC5jmWfRrDt3z5GspR7UrCSyDAc63reI9VvsfdWvPUXjzNU3xYQ==}
     engines: {node: '>=16.9.0'}
+
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
+    engines: {node: '>=22.12.0'}
 
   hookable@5.5.3:
     resolution: {integrity: sha512-Yc+BQe8SvoXH1643Qez1zqLRmbA5rCL+sSmk6TVos0LWVfNIB7PGncdlId77WzLGSIB5KaWgTaNTs2lNVEI6VQ==}
@@ -11773,6 +11779,10 @@ snapshots:
     dependencies:
       hono: 4.13.26
 
+  '@hono/node-server@2.1.9(hono@5.0.3)':
+    dependencies:
+      hono: 5.0.3
+
   '@humanfs/core@0.19.2':
     dependencies:
       '@humanfs/types': 0.15.0
@@ -16854,6 +16864,8 @@ snapshots:
       react-is: 16.13.1
 
   hono@4.13.26: {}
+
+  hono@5.0.3: {}
 
   hookable@5.5.3: {}
 
