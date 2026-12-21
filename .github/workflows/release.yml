@@ -156,7 +156,7 @@ jobs:
 
       - name: Create Release
         id: create-release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ steps.get-version.outputs.version }}
           name: VMark ${{ steps.get-version.outputs.version }}
@@ -299,7 +299,7 @@ jobs:
       # component has no license text. Every leg writes the same bytes:
       # src-tauri/about.toml lists all four release targets.
       - name: Install cargo-about
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-about@0.8.2
 
