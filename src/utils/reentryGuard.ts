@@ -7,6 +7,8 @@
  * Key decisions:
  *   - Per-window keying (windowLabel:operation) because module-level guards would
  *     block all windows when one shows a dialog (e.g., save confirmation)
+ *   - Callers may narrow the operation key to a document (`saveGuardOperation`)
+ *     so saving one tab does not lock out another tab in the same window
  *   - withReentryGuard returns undefined (not throws) when locked — callers
  *     can silently skip rather than catching errors
  *   - try/finally ensures locks are always released even on error
@@ -23,6 +25,14 @@ const guards = new Map<GuardKey, Set<string>>();
 
 function getGuardKey(windowLabel: string, operation: string): GuardKey {
   return `${windowLabel}:${operation}`;
+}
+
+/**
+ * Operation key for a single document's save guard. Scoped by tab so saving
+ * one document cannot lock out another document in the same window.
+ */
+export function saveGuardOperation(tabId: string): string {
+  return `save:${tabId}`;
 }
 
 /**

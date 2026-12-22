@@ -5,7 +5,10 @@ import { renderHook, act } from "@testing-library/react";
 
 vi.mock("@/contexts/WindowContext", () => ({ useWindowLabel: vi.fn(() => "main") }));
 vi.mock("@/services/persistence/saveToPath", () => ({ saveToPath: vi.fn() }));
-vi.mock("@/utils/reentryGuard", () => ({ isOperationInProgress: vi.fn(() => false) }));
+vi.mock("@/utils/reentryGuard", () => ({
+  isOperationInProgress: vi.fn(() => false),
+  saveGuardOperation: (tabId: string) => `save:${tabId}`,
+}));
 vi.mock("@/utils/debug", () => ({ autoSaveLog: vi.fn(), saveError: vi.fn() }));
 
 import { useAutoSave } from "./useAutoSave";
