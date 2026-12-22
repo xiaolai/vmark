@@ -212,6 +212,8 @@ Consulta [Lint de Markdown](/es/guide/lint) para la lista completa de reglas y n
 Independientemente de estos ajustes, las etiquetas peligrosas (`<script>`, `<style>`, `<iframe>`, `<form>`, controladores de eventos, …) se eliminan **siempre** — el campo de etiquetas personalizadas no puede volver a habilitarlas. La amplitud de la lista de permitidos solo afecta a la vista previa WYSIWYG; el HTML sin formato de tu archivo nunca se modifica.
 :::
 
+**Nota de actualización:** Si guardaste **Oculto** en una versión anterior a que VMark registrara una elección explícita de renderizado HTML, al actualizar se restablece a **Saneado** una vez. Si vuelves a elegir **Oculto**, se recuerda.
+
 ## Archivos e Imágenes
 
 Explorador de archivos, guardado, historial de documentos, manejo de imágenes y herramientas de documentos.
