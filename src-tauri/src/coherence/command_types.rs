@@ -61,7 +61,26 @@ pub(super) fn parse_rfc3339(text: &str) -> Result<jiff::Timestamp, String> {
     if !is_rfc3339_shape(text) {
         return Err("not an RFC 3339 date-time".to_string());
     }
-    text.parse::<jiff::Timestamp>().map_err(|e| e.to_string())
+    // RFC 3339 allows arbitrary fractional precision; jiff parses nanoseconds.
+    // Truncate digits past the ninth, as chrono did, instead of rejecting.
+    let parsed = match text.find('.') {
+        Some(dot) => {
+            let frac_end = text[dot + 1..]
+                .find(|c: char| !c.is_ascii_digit())
+                .map_or(text.len(), |i| dot + 1 + i);
+            if frac_end - dot - 1 > 9 {
+                let mut trimmed = String::with_capacity(text.len() - (frac_end - dot - 10));
+                trimmed.push_str(&text[..dot + 1]);
+                trimmed.push_str(&text[dot + 1..dot + 10]);
+                trimmed.push_str(&text[frac_end..]);
+                trimmed.parse::<jiff::Timestamp>()
+            } else {
+                text.parse::<jiff::Timestamp>()
+            }
+        }
+        None => text.parse::<jiff::Timestamp>(),
+    };
+    parsed.map_err(|e| e.to_string())
 }
 
 fn is_rfc3339_shape(t: &str) -> bool {

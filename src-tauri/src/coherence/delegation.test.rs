@@ -173,6 +173,20 @@ fn relaxed_non_rfc3339_expiry_is_rejected_and_never_authorizes() {
 }
 
 #[test]
+fn revocation_with_sub_nanosecond_fraction_still_supersedes() {
+    let grant = Uuid::now_v7();
+    let base = grant_entry(grant, "codex-cli", &["resolve.accept-newer"], FUTURE, None);
+    let mut revoke = grant_entry(grant, "codex-cli", &[], FUTURE, Some(base.id));
+    let (head, tail) = base.time.split_once('.').unwrap();
+    let digits = tail.trim_end_matches('Z');
+    revoke.time = format!("{head}.{digits}1234567Z"); // 10 fractional digits
+    let store = DelegationStore::from_entries(&[base, revoke]);
+    assert!(store
+        .live_delegation_for("codex-cli", "resolve.accept-newer", NOW)
+        .is_none());
+}
+
+#[test]
 fn grant_then_revoke_roundtrip_through_the_kernel() {
     let (_td, mut kernel) = workspace();
     let receipt = perform_delegate(
