@@ -212,6 +212,8 @@ Voir [Lint Markdown](/fr/guide/lint) pour la liste complète des règles et les 
 Quels que soient ces paramètres, les balises dangereuses (`<script>`, `<style>`, `<iframe>`, `<form>`, gestionnaires d'événements, …) sont **toujours** supprimées — le champ des balises personnalisées ne peut pas les réactiver. L'étendue de la liste d'autorisation n'affecte que l'aperçu WYSIWYG ; le HTML brut de votre fichier n'est jamais modifié.
 :::
 
+**Note de mise à niveau :** Si vous aviez enregistré **Masqué** dans une version antérieure à l'enregistrement par VMark d'un choix explicite de rendu HTML, la mise à niveau le réinitialise une fois à **Assaini**. Si vous choisissez à nouveau **Masqué**, ce choix est conservé.
+
 ## Fichiers & Images
 
 Explorateur de fichiers, enregistrement, historique du document, gestion des images et outils de document.

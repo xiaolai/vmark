@@ -212,6 +212,8 @@ Siehe [Markdown-Lint](/de/guide/lint) für die vollständige Regelliste und Schw
 Unabhängig von diesen Einstellungen werden gefährliche Tags (`<script>`, `<style>`, `<iframe>`, `<form>`, Event-Handler, …) **immer** entfernt — das Feld für zusätzliche Tags kann sie nicht wieder aktivieren. Der Umfang der Erlaubnisliste wirkt sich nur auf die WYSIWYG-Vorschau aus; das rohe HTML in Ihrer Datei wird nie verändert.
 :::
 
+**Hinweis zum Upgrade:** Wenn Sie **Versteckt** in einer Version gespeichert hatten, in der VMark noch keine explizite HTML-Rendering-Auswahl erfasste, wird es beim Upgrade einmalig auf **Bereinigt** zurückgesetzt. Wenn Sie **Versteckt** erneut wählen, wird diese Auswahl beibehalten.
+
 ## Dateien & Bilder
 
 Dateibrowser, Speichern, Dokumentverlauf, Bildbehandlung und Dokumentwerkzeuge.
