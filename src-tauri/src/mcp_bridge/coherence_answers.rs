@@ -155,7 +155,7 @@ fn answer_coherence_inner(
                 .get("reason")
                 .and_then(|v| v.as_str())
                 .map(str::to_string);
-            let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+            let now = format!("{:.3}", jiff::Timestamp::now());
             let read = kernel.ledger().read_all()?;
             let store = DelegationStore::from_entries(&read.entries);
             // The audit reference is the STABLE grant id, not the current

@@ -47,7 +47,7 @@ impl CoherenceIndex {
         let mut collected = Vec::new();
         for row in rows {
             let (obj, path, schema, time, entry_id) = row.map_err(|e| e.to_string())?;
-            let parsed = chrono::DateTime::parse_from_rfc3339(&time).ok();
+            let parsed = super::command_types::parse_rfc3339(&time).ok();
             collected.push((parsed, time, entry_id, obj, path, schema));
         }
         collected.sort_by(|a, b| (a.0, &a.1, &a.2).cmp(&(b.0, &b.1, &b.2)));

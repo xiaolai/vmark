@@ -50,6 +50,32 @@ fn a_path_with_no_file_name_still_produces_a_base() {
     assert!(name.starts_with("config.backup."), "got {name}");
 }
 
+#[test]
+fn the_generated_base_carries_a_local_yyyymmdd_hhmmss_timestamp() {
+    let path = Path::new("/home/u/.claude.json");
+    let base = generate_backup_path(path);
+    let name = base.file_name().unwrap().to_string_lossy().to_string();
+    let suffix = name
+        .strip_prefix(".claude.json.backup.")
+        .unwrap_or_else(|| panic!("unexpected backup name: {name}"));
+    assert_eq!(suffix.len(), 15, "got {suffix}");
+    assert_eq!(suffix.as_bytes()[8], b'_', "got {suffix}");
+    assert!(
+        suffix
+            .bytes()
+            .enumerate()
+            .all(|(i, b)| i == 8 || b.is_ascii_digit()),
+        "got {suffix}"
+    );
+}
+
+#[test]
+fn the_backup_timestamp_uses_the_local_non_utc_time() {
+    let now: jiff::Timestamp = "2026-01-02T03:04:05Z".parse().unwrap();
+    let zoned = now.in_tz("America/New_York").unwrap();
+    assert_eq!(backup_timestamp(&zoned), "20260101_220405");
+}
+
 // -- content and durability ------------------------------------------------
 
 #[test]

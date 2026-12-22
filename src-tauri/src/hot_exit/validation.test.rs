@@ -77,7 +77,7 @@ fn make_window(label: &str, tab_ids: &[&str], active: Option<&str>) -> WindowSta
 fn make_session(windows: Vec<WindowState>) -> SessionData {
     SessionData {
         version: SCHEMA_VERSION,
-        timestamp: chrono::Utc::now().timestamp(),
+        timestamp: jiff::Timestamp::now().as_second(),
         vmark_version: TEST_VERSION.to_string(),
         windows,
         workspace: None,

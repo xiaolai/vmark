@@ -11,6 +11,17 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-23
+
+### Changed
+
+- Rust timestamps, RFC 3339 parsing and formatting, and local backup names now use the maintained `jiff` crate instead of unmaintained `chrono`; persisted ledger timestamps keep their previous parsing and ordering behaviour.
+- The settings guide (all locales) now documents that a pre-v3 Hidden HTML rendering choice is reset to Sanitized once on upgrade.
+
+### Fixed
+
+- Saving one document no longer drops a concurrent save of another tab in the same window while the first save finishes its history and journal bookkeeping.
+
 ## [1.1.0] - 2026-12-22
 
 ### Changed
@@ -897,6 +908,7 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
 [Unreleased]: https://github.com/xiaolai/vmark/compare/v1.1.0...HEAD
+[1.1.1]: https://github.com/xiaolai/vmark/releases/tag/v1.1.1
 [1.1.0]: https://github.com/xiaolai/vmark/releases/tag/v1.1.0
 [1.0.21]: https://github.com/xiaolai/vmark/releases/tag/v1.0.21
 [1.0.20]: https://github.com/xiaolai/vmark/releases/tag/v1.0.20

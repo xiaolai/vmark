@@ -24,7 +24,7 @@ pub struct DelegationEntry {
     pub scope: Vec<String>,
     pub expires: String,
     pub supersedes: Option<Uuid>,
-    sort_key: (chrono::DateTime<chrono::FixedOffset>, Uuid),
+    sort_key: (jiff::Timestamp, Uuid),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -97,14 +97,14 @@ impl DelegationStore {
         scope: &str,
         now: &str,
     ) -> Option<&DelegationEntry> {
-        let now = chrono::DateTime::parse_from_rfc3339(now).ok()?;
+        let now = super::command_types::parse_rfc3339(now).ok()?;
         self.by_grant
             .keys()
             .filter_map(|g| self.current(*g))
             .find(|e| {
                 e.delegate == principal
                     && e.scope.iter().any(|s| s == scope)
-                    && chrono::DateTime::parse_from_rfc3339(&e.expires)
+                    && super::command_types::parse_rfc3339(&e.expires)
                         .map(|exp| exp > now)
                         .unwrap_or(false)
             })
@@ -182,10 +182,9 @@ fn perform_delegate_locked(
     actor: &str,
     now: &str,
 ) -> Result<DelegateReceipt, String> {
-    let expires = chrono::DateTime::parse_from_rfc3339(&req.expires)
+    let expires = super::command_types::parse_rfc3339(&req.expires)
         .map_err(|e| format!("expires must be RFC 3339: {e}"))?;
-    let now_parsed =
-        chrono::DateTime::parse_from_rfc3339(now).map_err(|e| format!("clock: {e}"))?;
+    let now_parsed = super::command_types::parse_rfc3339(now).map_err(|e| format!("clock: {e}"))?;
     let (grant, scope, supersedes) = match req.revoke {
         Some(grant) => {
             let read = kernel.ledger().read_all()?;

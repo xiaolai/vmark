@@ -29,7 +29,7 @@ pub struct ClaimEntry {
     pub invalid_at: Option<String>,
     pub supersedes: Option<Uuid>,
     /// Reader total-order key (spec §5.1) for deterministic resolution.
-    sort_key: (chrono::DateTime<chrono::FixedOffset>, Uuid),
+    sort_key: (jiff::Timestamp, Uuid),
 }
 
 /// A concurrent-supersession conflict (D2.1): two surviving entries

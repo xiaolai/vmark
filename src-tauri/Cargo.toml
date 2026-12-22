@@ -1,6 +1,6 @@
 [package]
 name = "vmark"
-version = "1.1.0"
+version = "1.1.1"
 description = "The plain-text workspace where humans and AI collaborate"
 authors = ["Xiaolai"]
 license = "ISC"
@@ -90,8 +90,14 @@ uuid = { version = "1", features = ["v4", "v7", "serde"] }
 regex = "1"
 # Recoverable deletion for orphan-image cleanup (WI-12). Cleanup DELETES user
 # files on inference; the trash gives every wrong call an undo. `trash` is the
-# de-facto standard (maintained by Byron of gitoxide, ~5M downloads,
-# cross-platform: macOS NSFileManager, Windows Recycle Bin, XDG trash).
+# de-facto standard (cross-platform: macOS NSFileManager, Windows Recycle Bin,
+# XDG trash) with a single call site — files::ops::move_paths_to_trash — where
+# a failure keeps the file rather than deleting it (fail-safe).
+#
+# `trash` 5.4.2 is its final planned release and is unmaintained. It is kept
+# deliberately: no maintained cross-platform replacement exists (the crates.io
+# alternatives are CLI-only or Linux-only), and there is no RustSec advisory
+# against it. Re-evaluate if an advisory is filed or a maintained fork appears.
 trash = "5"
 urlencoding = "2"
 # WHATWG-spec URL parser — the same spec the browser's `URL` implements, so the
@@ -127,7 +133,12 @@ toml = "1.1"
 # document model is used directly, nothing is deserialised through it.
 toml_edit = "0.25"
 dirs = "7"
-chrono = "0.4"
+# Timestamps, RFC 3339 parsing/formatting, and local-time backup names.
+# Replaces chrono, which RUSTSEC-2026-0543 marks unmaintained (it names jiff
+# and time as the replacements). jiff was already in the lockfile through
+# `trash`; tzdb-bundle-platform supplies the bundled timezone data Windows
+# needs for local backup timestamps.
+jiff = { version = "1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo", "tzdb-bundle-platform"] }
 reqwest = { version = "0.13", features = ["json"] }
 tauri-plugin-window-state = "2"
 tauri-plugin-store = "2"

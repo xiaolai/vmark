@@ -438,7 +438,7 @@ fn inventory_checkable_stale_edges() {
     let contexts = ContextSet::load(&vmark.join("contexts"));
     let visible = contexts.effective_claims(DEFAULT_CONTEXT_ID);
     let fingerprint = store.claims_fingerprint(&visible);
-    let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+    let now = format!("{:.3}", jiff::Timestamp::now());
 
     let rows = index
         .breakdown_checked(&now, &DEFAULT_CONTEXT_ID.to_string(), &fingerprint)

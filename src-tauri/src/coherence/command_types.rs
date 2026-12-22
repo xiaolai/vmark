@@ -51,7 +51,98 @@ pub struct CoherenceStatus {
 }
 
 pub(super) fn now_rfc3339() -> String {
-    chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+    format!("{:.3}", jiff::Timestamp::now())
+}
+
+/// Strict RFC 3339 date-time parser. Jiff's timestamp parser also accepts
+/// relaxed ISO forms (e.g. missing seconds or offset); ledger inputs keep the
+/// RFC 3339 grammar chrono's `parse_from_rfc3339` enforced.
+pub(super) fn parse_rfc3339(text: &str) -> Result<jiff::Timestamp, String> {
+    if !is_rfc3339_shape(text) {
+        return Err("not an RFC 3339 date-time".to_string());
+    }
+    let leap_second = text.as_bytes()[17..19] == *b"60";
+    let mut candidate = text.to_string();
+    if leap_second {
+        candidate.replace_range(17..19, "59");
+    }
+    // RFC 3339 allows arbitrary fractional precision; jiff parses nanoseconds.
+    // Truncate digits past the ninth, as chrono did, instead of rejecting.
+    if let Some(dot) = candidate.find('.') {
+        let frac_end = candidate[dot + 1..]
+            .find(|c: char| !c.is_ascii_digit())
+            .map_or(candidate.len(), |i| dot + 1 + i);
+        if frac_end - dot - 1 > 9 {
+            candidate.replace_range(dot + 10..frac_end, "");
+        }
+    }
+    let parsed = candidate
+        .parse::<jiff::Timestamp>()
+        .map_err(|e| e.to_string())?;
+    if leap_second {
+        parsed
+            .checked_add(jiff::SignedDuration::from_secs(1))
+            .map_err(|e| e.to_string())
+    } else {
+        Ok(parsed)
+    }
+}
+
+fn is_rfc3339_shape(t: &str) -> bool {
+    let b = t.as_bytes();
+    let digit = |i: usize| b.get(i).is_some_and(|c| c.is_ascii_digit());
+    if b.len() < 20 {
+        return false;
+    }
+    for i in [0, 1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18] {
+        if !digit(i) {
+            return false;
+        }
+    }
+    if b[4] != b'-'
+        || b[7] != b'-'
+        || !matches!(b[10], b'T' | b't' | b' ')
+        || b[13] != b':'
+        || b[16] != b':'
+    {
+        return false;
+    }
+    let mut i = 19;
+    if b.get(i) == Some(&b'.') {
+        i += 1;
+        let start = i;
+        while b.get(i).is_some_and(|c| c.is_ascii_digit()) {
+            i += 1;
+        }
+        if i == start {
+            return false;
+        }
+    }
+    let tail = &t[i..];
+    if tail == "Z" || tail == "z" {
+        return true;
+    }
+    let rest = tail
+        .strip_prefix('+')
+        .or_else(|| tail.strip_prefix('-'))
+        .or_else(|| tail.strip_prefix('\u{2212}'));
+    let Some(rest) = rest else {
+        return false;
+    };
+    let rb = rest.as_bytes();
+    rb.len() == 5
+        && rb.iter().enumerate().all(|(j, c)| {
+            if j == 2 {
+                *c == b':'
+            } else {
+                c.is_ascii_digit()
+            }
+        })
+        && {
+            let hour = (rb[0] - b'0') * 10 + (rb[1] - b'0');
+            let minute = (rb[3] - b'0') * 10 + (rb[4] - b'0');
+            hour <= 23 && minute <= 59
+        }
 }
 
 /// v1 actor identity (spec §5.4.3): git user.name, else OS username.

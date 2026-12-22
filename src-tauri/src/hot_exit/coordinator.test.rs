@@ -107,7 +107,7 @@ fn normalize_mismatched_label_updates() {
 fn prepare_session_valid() {
     let session = SessionData {
         version: SCHEMA_VERSION,
-        timestamp: chrono::Utc::now().timestamp(),
+        timestamp: jiff::Timestamp::now().as_second(),
         vmark_version: "0.4.38".to_string(),
         windows: vec![],
         workspace: None,
@@ -117,7 +117,7 @@ fn prepare_session_valid() {
 
 #[test]
 fn prepare_session_stale_rejected() {
-    let stale_timestamp = chrono::Utc::now().timestamp() - (8 * 86_400); // 8 days ago
+    let stale_timestamp = jiff::Timestamp::now().as_second() - (8 * 86_400); // 8 days ago
     let session = SessionData {
         version: SCHEMA_VERSION,
         timestamp: stale_timestamp,
@@ -134,7 +134,7 @@ fn prepare_session_stale_rejected() {
 fn prepare_session_incompatible_version_rejected() {
     let session = SessionData {
         version: 999,
-        timestamp: chrono::Utc::now().timestamp(),
+        timestamp: jiff::Timestamp::now().as_second(),
         vmark_version: "0.4.38".to_string(),
         windows: vec![],
         workspace: None,

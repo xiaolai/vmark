@@ -13,7 +13,7 @@ use tempfile::TempDir;
 fn make_valid_session() -> SessionData {
     SessionData {
         version: SCHEMA_VERSION,
-        timestamp: chrono::Utc::now().timestamp(),
+        timestamp: jiff::Timestamp::now().as_second(),
         vmark_version: "0.6.9-test".to_string(),
         windows: vec![WindowState {
             window_label: "main".to_string(),

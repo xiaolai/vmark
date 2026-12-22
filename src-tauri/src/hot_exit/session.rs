@@ -222,7 +222,7 @@ impl SessionData {
     pub fn new(vmark_version: String) -> Self {
         Self {
             version: SCHEMA_VERSION,
-            timestamp: chrono::Utc::now().timestamp(),
+            timestamp: jiff::Timestamp::now().as_second(),
             vmark_version,
             windows: Vec::new(),
             workspace: None,
@@ -245,7 +245,7 @@ impl SessionData {
             return true; // Treat as stale to be safe
         }
 
-        let now = chrono::Utc::now().timestamp();
+        let now = jiff::Timestamp::now().as_second();
         // CHECKED: `self.timestamp` is untrusted — it comes straight off disk,
         // and `i64::MIN` deserializes happily. `now - i64::MIN` overflows, which
         // panics in a debug build. The neighbouring
