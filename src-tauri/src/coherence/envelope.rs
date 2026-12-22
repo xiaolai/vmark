@@ -46,8 +46,7 @@ impl Envelope {
     /// Deterministic reader order: (parsed RFC 3339 time, entry id).
     /// `None` for unparseable times — callers treat that as malformed.
     pub fn sort_key(&self) -> Option<(jiff::Timestamp, Uuid)> {
-        self.time
-            .parse::<jiff::Timestamp>()
+        super::command_types::parse_rfc3339(&self.time)
             .ok()
             .map(|t| (t, self.id))
     }

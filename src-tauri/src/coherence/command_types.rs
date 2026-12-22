@@ -54,6 +54,60 @@ pub(super) fn now_rfc3339() -> String {
     format!("{:.3}", jiff::Timestamp::now())
 }
 
+/// Strict RFC 3339 date-time parser. Jiff's timestamp parser also accepts
+/// relaxed ISO forms (e.g. missing seconds or offset); ledger inputs keep the
+/// RFC 3339 grammar chrono's `parse_from_rfc3339` enforced.
+pub(super) fn parse_rfc3339(text: &str) -> Result<jiff::Timestamp, String> {
+    if !is_rfc3339_shape(text) {
+        return Err("not an RFC 3339 date-time".to_string());
+    }
+    text.parse::<jiff::Timestamp>().map_err(|e| e.to_string())
+}
+
+fn is_rfc3339_shape(t: &str) -> bool {
+    let b = t.as_bytes();
+    let digit = |i: usize| b.get(i).is_some_and(|c| c.is_ascii_digit());
+    if b.len() < 20 {
+        return false;
+    }
+    for i in [0, 1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18] {
+        if !digit(i) {
+            return false;
+        }
+    }
+    if b[4] != b'-'
+        || b[7] != b'-'
+        || !matches!(b[10], b'T' | b't')
+        || b[13] != b':'
+        || b[16] != b':'
+    {
+        return false;
+    }
+    let mut i = 19;
+    if b.get(i) == Some(&b'.') {
+        i += 1;
+        let start = i;
+        while b.get(i).is_some_and(|c| c.is_ascii_digit()) {
+            i += 1;
+        }
+        if i == start {
+            return false;
+        }
+    }
+    match b.get(i) {
+        Some(b'Z' | b'z') => i + 1 == b.len(),
+        Some(b'+' | b'-') => {
+            i + 6 == b.len()
+                && digit(i + 1)
+                && digit(i + 2)
+                && b[i + 3] == b':'
+                && digit(i + 4)
+                && digit(i + 5)
+        }
+        _ => false,
+    }
+}
+
 /// v1 actor identity (spec §5.4.3): git user.name, else OS username.
 /// Never blank.
 pub fn actor_identity(root: &std::path::Path) -> String {

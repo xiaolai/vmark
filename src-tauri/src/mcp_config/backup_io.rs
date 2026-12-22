@@ -31,11 +31,14 @@ fn with_suffix(base: &Path, attempt: u32) -> PathBuf {
     base.with_file_name(format!("{}-{}", base_name, attempt))
 }
 
+/// Format a local zoned time as the backup suffix (`YYYYmmdd_HHMMSS`).
+fn backup_timestamp(now: &jiff::ZonedDateTime) -> String {
+    now.strftime("%Y%m%d_%H%M%S").to_string()
+}
+
 /// `<config>.backup.<YYYYmmdd_HHMMSS>` beside the config.
 pub(crate) fn generate_backup_path(config_path: &Path) -> PathBuf {
-    let timestamp = jiff::ZonedDateTime::now()
-        .strftime("%Y%m%d_%H%M%S")
-        .to_string();
+    let timestamp = backup_timestamp(&jiff::ZonedDateTime::now());
     let file_name = config_path
         .file_name()
         .map(|n| n.to_string_lossy().to_string())

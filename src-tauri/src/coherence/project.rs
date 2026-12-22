@@ -81,7 +81,7 @@ pub enum EdgeState {
 }
 
 fn parse_time(t: &str) -> Option<jiff::Timestamp> {
-    t.parse::<jiff::Timestamp>().ok()
+    super::command_types::parse_rfc3339(t).ok()
 }
 
 /// Latest applicable record wins: max (time, id); unparseable times are

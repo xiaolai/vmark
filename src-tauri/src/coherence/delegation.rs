@@ -97,15 +97,14 @@ impl DelegationStore {
         scope: &str,
         now: &str,
     ) -> Option<&DelegationEntry> {
-        let now = now.parse::<jiff::Timestamp>().ok()?;
+        let now = super::command_types::parse_rfc3339(now).ok()?;
         self.by_grant
             .keys()
             .filter_map(|g| self.current(*g))
             .find(|e| {
                 e.delegate == principal
                     && e.scope.iter().any(|s| s == scope)
-                    && e.expires
-                        .parse::<jiff::Timestamp>()
+                    && super::command_types::parse_rfc3339(&e.expires)
                         .map(|exp| exp > now)
                         .unwrap_or(false)
             })
@@ -183,13 +182,9 @@ fn perform_delegate_locked(
     actor: &str,
     now: &str,
 ) -> Result<DelegateReceipt, String> {
-    let expires = req
-        .expires
-        .parse::<jiff::Timestamp>()
+    let expires = super::command_types::parse_rfc3339(&req.expires)
         .map_err(|e| format!("expires must be RFC 3339: {e}"))?;
-    let now_parsed = now
-        .parse::<jiff::Timestamp>()
-        .map_err(|e| format!("clock: {e}"))?;
+    let now_parsed = super::command_types::parse_rfc3339(now).map_err(|e| format!("clock: {e}"))?;
     let (grant, scope, supersedes) = match req.revoke {
         Some(grant) => {
             let read = kernel.ledger().read_all()?;

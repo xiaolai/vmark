@@ -135,10 +135,10 @@ toml_edit = "0.25"
 dirs = "7"
 # Timestamps, RFC 3339 parsing/formatting, and local-time backup names.
 # Replaces chrono, which RUSTSEC-2026-0543 marks unmaintained (it names jiff
-# and time as the replacements). Already in the lockfile through `trash`'s
-# Linux module; these are the exact features it enables, so no new crate or
-# feature is pulled in.
-jiff = { version = "1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
+# and time as the replacements). jiff was already in the lockfile through
+# `trash`; tzdb-bundle-platform supplies the bundled timezone data Windows
+# needs for local backup timestamps.
+jiff = { version = "1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo", "tzdb-bundle-platform"] }
 reqwest = { version = "0.13", features = ["json"] }
 tauri-plugin-window-state = "2"
 tauri-plugin-store = "2"

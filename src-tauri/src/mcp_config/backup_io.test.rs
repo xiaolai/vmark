@@ -69,6 +69,13 @@ fn the_generated_base_carries_a_local_yyyymmdd_hhmmss_timestamp() {
     );
 }
 
+#[test]
+fn the_backup_timestamp_uses_the_local_non_utc_time() {
+    let now: jiff::Timestamp = "2026-01-02T03:04:05Z".parse().unwrap();
+    let zoned = now.in_tz("America/New_York").unwrap();
+    assert_eq!(backup_timestamp(&zoned), "20260101_220405");
+}
+
 // -- content and durability ------------------------------------------------
 
 #[test]
