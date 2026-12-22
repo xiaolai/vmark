@@ -74,6 +74,7 @@ vi.mock("@/utils/wysiwygFlush", () => ({
 
 vi.mock("@/utils/reentryGuard", () => ({
   withReentryGuard: vi.fn(async (_wl: string, _op: string, fn: () => Promise<unknown>) => fn()),
+  isOperationInProgress: vi.fn(() => false), saveGuardOperation: (tabId: string) => `save:${tabId}`,
 }));
 
 vi.mock("@/services/persistence/saveToPath", () => ({
@@ -783,7 +784,6 @@ describe("moveTabToNewWorkspaceWindow — empty tabs array fallback", () => {
     expect(mockInvoke).toHaveBeenCalledWith("open_workspace_in_new_window", expect.anything());
   });
 });
-
 
 // ---------------------------------------------------------------------------
 // handleSave — missing file and workspace opening edge cases

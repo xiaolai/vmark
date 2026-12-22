@@ -2,8 +2,12 @@
  * File Save Utilities
  *
  * Purpose: Core save operations — move tab to a new workspace window, and the
- *   Save / Save As / Move To handlers. Save All and Quit lives in
- *   saveAllQuit.ts and is re-exported here for the command binding.
+ *   Save / Save As / Move To handlers (Save All and Quit re-exported below).
+ *
+ * Key decisions:
+ *   - Save/Save As guards are per document, so one tab's post-write bookkeeping
+ *     cannot drop another tab's save; Move To keeps its window-wide guard and
+ *     blocks saves while it runs.
  *
  * @coordinates-with services/windowClose/saveDialog.ts — save path prompt and same-file comparison
  * @coordinates-with services/commands/fileCommands.ts — binds these handlers to menu commands
@@ -22,7 +26,7 @@ import { useDocumentStore } from "@/stores/documentStore";
 import { useTabStore } from "@/stores/tabStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { flushActiveWysiwygNow } from "@/utils/wysiwygFlush";
-import { withReentryGuard } from "@/utils/reentryGuard";
+import { withReentryGuard, saveGuardOperation, isOperationInProgress } from "@/utils/reentryGuard";
 import { saveToPath } from "@/services/persistence/saveToPath";
 import { serializeByPath } from "@/services/persistence/serializeByPath";
 import {
@@ -89,12 +93,13 @@ export async function handleSave(windowLabel: string): Promise<void> {
   fileOpsLog("handleSave called for window:", windowLabel);
   flushActiveWysiwygNow();
 
-  const guardResult = await withReentryGuard(windowLabel, "save", async () => {
-    const tabId = useTabStore.getState().activeTabId[windowLabel];
-    if (!tabId) {
-      fileOpsWarn("No active tab for save in window:", windowLabel);
-      return;
-    }
+  const tabId = useTabStore.getState().activeTabId[windowLabel];
+  if (!tabId) {
+    fileOpsWarn("No active tab for save in window:", windowLabel);
+    return;
+  }
+  if (isOperationInProgress(windowLabel, "save")) return;
+  const guardResult = await withReentryGuard(windowLabel, saveGuardOperation(tabId), async () => {
 
     const doc = useDocumentStore.getState().getDocument(tabId);
     if (!doc) {
@@ -189,10 +194,11 @@ export async function handleSave(windowLabel: string): Promise<void> {
 export async function handleSaveAs(windowLabel: string): Promise<void> {
   flushActiveWysiwygNow();
 
-  await withReentryGuard(windowLabel, "save", async () => {
-    const tabId = useTabStore.getState().activeTabId[windowLabel];
-    if (!tabId) return;
+  const tabId = useTabStore.getState().activeTabId[windowLabel];
+  if (!tabId) return;
+  if (isOperationInProgress(windowLabel, "save")) return;
 
+  await withReentryGuard(windowLabel, saveGuardOperation(tabId), async () => {
     const doc = useDocumentStore.getState().getDocument(tabId);
     if (!doc) return;
 
@@ -247,6 +253,9 @@ export async function handleMoveTo(windowLabel: string): Promise<void> {
   await withReentryGuard(windowLabel, "save", async () => {
     const tabId = useTabStore.getState().activeTabId[windowLabel];
     if (!tabId) return;
+    const anySaving = (useTabStore.getState().tabs[windowLabel] ?? []).some((t) =>
+      isOperationInProgress(windowLabel, saveGuardOperation(t.id)));
+    if (anySaving) return;
 
     const doc = useDocumentStore.getState().getDocument(tabId);
     if (!doc) return;

@@ -33,6 +33,7 @@ vi.mock("@/services/persistence/saveToPath", () => ({
 
 vi.mock("@/utils/reentryGuard", () => ({
   isOperationInProgress: vi.fn(() => false),
+  saveGuardOperation: (tabId: string) => `save:${tabId}`,
 }));
 
 vi.mock("@/utils/wysiwygFlush", () => ({

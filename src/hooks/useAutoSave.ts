@@ -11,7 +11,7 @@
  *
  * Key decisions:
  *   - Uses saveToPath() for consistent line ending normalization + history snapshots
- *   - Checks isOperationInProgress() to avoid conflicting with manual save
+ *   - Checks the window "save" guard (Move To) and each tab's save guard
  *   - Interval restarts when autoSaveInterval setting changes
  *   - Skips save if document is currently in the middle of an operation
  *   - Reentry guard prevents overlapping save cycles on slow filesystems
@@ -33,7 +33,7 @@ import { useDocumentStore } from "@/stores/documentStore";
 import { useTabStore } from "@/stores/tabStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { saveToPath } from "@/services/persistence/saveToPath";
-import { isOperationInProgress } from "@/utils/reentryGuard";
+import { isOperationInProgress, saveGuardOperation } from "@/utils/reentryGuard";
 import { flushActiveWysiwygNow } from "@/utils/wysiwygFlush";
 import { hasPendingWysiwygEdit } from "@/utils/wysiwygEditPending";
 import { autoSaveLog, saveError } from "@/utils/debug";
@@ -76,7 +76,11 @@ export function useAutoSave() {
         // An edit the editor has not written to the store yet must get there
         // before isDirty is read. With no such edit the flush would only
         // re-serialize the whole document, so an idle tick skips it.
-        if (hasPendingWysiwygEdit()) flushActiveWysiwygNow();
+        const activeTabId = useTabStore.getState().activeTabId?.[windowLabel];
+        const activeSaving =
+          activeTabId != null &&
+          isOperationInProgress(windowLabel, saveGuardOperation(activeTabId));
+        if (!activeSaving && hasPendingWysiwygEdit()) flushActiveWysiwygNow();
 
         // Iterate ALL tabs for this window — not just the active one
         const tabs = useTabStore.getState().tabs[windowLabel] ?? [];
@@ -88,6 +92,7 @@ export function useAutoSave() {
           // Skip if no document, not dirty, no file path (untitled), file was deleted,
           // or user chose "keep my changes" after external change (divergent)
           if (!doc || !doc.isDirty || !doc.filePath || doc.isMissing || doc.isDivergent) continue;
+          if (isOperationInProgress(windowLabel, saveGuardOperation(tab.id))) continue;
 
           try {
             const success = await saveToPath(tab.id, doc.filePath, doc.content, "auto");
