@@ -87,6 +87,7 @@ const PRIMITIVES = `
   --space-2: 8px;
   --space-2-5: 10px;
   --space-3: 12px;
+  --space-5: 20px;
   --space-half: 2px;
   --strong-color: rgb(63, 86, 99);
   --subtle-bg: rgba(0, 0, 0, 0.03);
