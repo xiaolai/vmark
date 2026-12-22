@@ -46,7 +46,7 @@ pub async fn hot_exit_capture(
         session,
         prev_session,
         &expected_labels,
-        chrono::Utc::now().timestamp(),
+        jiff::Timestamp::now().as_second(),
     );
 
     write_session_atomic(&app, &session)

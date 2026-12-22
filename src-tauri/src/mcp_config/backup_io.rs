@@ -19,8 +19,6 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-use chrono::Local;
-
 /// Upper bound on backup-name variants tried for one base name.
 const MAX_BACKUP_ATTEMPTS: u32 = 100;
 
@@ -35,7 +33,9 @@ fn with_suffix(base: &Path, attempt: u32) -> PathBuf {
 
 /// `<config>.backup.<YYYYmmdd_HHMMSS>` beside the config.
 pub(crate) fn generate_backup_path(config_path: &Path) -> PathBuf {
-    let timestamp = Local::now().format("%Y%m%d_%H%M%S");
+    let timestamp = jiff::ZonedDateTime::now()
+        .strftime("%Y%m%d_%H%M%S")
+        .to_string();
     let file_name = config_path
         .file_name()
         .map(|n| n.to_string_lossy().to_string())

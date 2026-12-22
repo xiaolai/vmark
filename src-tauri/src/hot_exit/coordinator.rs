@@ -64,8 +64,8 @@ static CAPTURE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 /// monotonic per-process sequence number so two captures started in the same
 /// millisecond never collide.
 fn generate_capture_id() -> String {
-    let seq = CAPTURE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    format!("capture-{}-{}", chrono::Utc::now().timestamp_millis(), seq)
+    let n = CAPTURE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    format!("capture-{}-{}", jiff::Timestamp::now().as_millisecond(), n)
 }
 
 /// Lock a capture's response accumulator.
@@ -235,7 +235,7 @@ fn assemble_session(mut windows: Vec<WindowState>) -> SessionData {
     sort_windows_deterministically(&mut windows);
     SessionData {
         version: SCHEMA_VERSION,
-        timestamp: chrono::Utc::now().timestamp(),
+        timestamp: jiff::Timestamp::now().as_second(),
         vmark_version: env!("CARGO_PKG_VERSION").to_string(),
         windows,
         workspace: None, // Workspace capture not yet implemented

@@ -45,8 +45,9 @@ pub enum TypedBody {
 impl Envelope {
     /// Deterministic reader order: (parsed RFC 3339 time, entry id).
     /// `None` for unparseable times — callers treat that as malformed.
-    pub fn sort_key(&self) -> Option<(chrono::DateTime<chrono::FixedOffset>, Uuid)> {
-        chrono::DateTime::parse_from_rfc3339(&self.time)
+    pub fn sort_key(&self) -> Option<(jiff::Timestamp, Uuid)> {
+        self.time
+            .parse::<jiff::Timestamp>()
             .ok()
             .map(|t| (t, self.id))
     }
@@ -59,7 +60,7 @@ impl Envelope {
             format: FORMAT_VERSION,
             id: Uuid::now_v7(),
             kind: kind.to_string(),
-            time: chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+            time: format!("{:.3}", jiff::Timestamp::now()),
             writer,
             idem: Uuid::now_v7(),
             body,

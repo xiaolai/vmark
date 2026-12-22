@@ -26,7 +26,7 @@ fn test_session_compatibility() {
 #[test]
 fn test_stale_session() {
     let mut session = SessionData::new(TEST_VERSION.to_string());
-    let now = chrono::Utc::now().timestamp();
+    let now = jiff::Timestamp::now().as_second();
 
     // 8 days old - should be stale
     session.timestamp = now - (8 * SECONDS_PER_DAY);
@@ -114,7 +114,7 @@ fn an_extreme_future_timestamp_is_stale() {
 #[test]
 fn a_fresh_timestamp_is_not_stale() {
     let mut session = SessionData::new(TEST_VERSION.to_string());
-    session.timestamp = chrono::Utc::now().timestamp();
+    session.timestamp = jiff::Timestamp::now().as_second();
 
     assert!(!session.is_stale(MAX_SESSION_AGE_DAYS));
 }

@@ -51,7 +51,7 @@ pub struct CoherenceStatus {
 }
 
 pub(super) fn now_rfc3339() -> String {
-    chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+    format!("{:.3}", jiff::Timestamp::now())
 }
 
 /// v1 actor identity (spec §5.4.3): git user.name, else OS username.

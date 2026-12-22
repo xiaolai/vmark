@@ -80,8 +80,8 @@ pub enum EdgeState {
     Unpinnable,
 }
 
-fn parse_time(t: &str) -> Option<chrono::DateTime<chrono::FixedOffset>> {
-    chrono::DateTime::parse_from_rfc3339(t).ok()
+fn parse_time(t: &str) -> Option<jiff::Timestamp> {
+    t.parse::<jiff::Timestamp>().ok()
 }
 
 /// Latest applicable record wins: max (time, id); unparseable times are

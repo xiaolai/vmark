@@ -228,3 +228,21 @@ fn entry_sort_key_rejects_garbage_time() {
     a.time = "yesterday-ish".into();
     assert!(a.sort_key().is_none());
 }
+
+#[test]
+fn entry_sort_key_orders_instants_across_offsets() {
+    // RFC 3339 offsets name the same instant in different clocks; ordering
+    // must follow the instant, not the written local time.
+    let mut early = Envelope::new_test("diagnostic", json!({ "code": "x", "message": "m" }));
+    early.time = "2026-07-18T09:00:00+02:00".into(); // 07:00Z
+    let mut late = early.clone();
+    late.time = "2026-07-18T08:00:00-00:00".into(); // 08:00Z
+    let (e, l) = match early.sort_key() {
+        Some(e) => match late.sort_key() {
+            Some(l) => (e, l),
+            None => panic!("late time must parse"),
+        },
+        None => panic!("offset time must parse"),
+    };
+    assert!(e < l);
+}

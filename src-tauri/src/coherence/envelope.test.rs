@@ -187,3 +187,30 @@ fn a_well_formed_entry_of_each_new_kind_is_accepted() {
     );
     assert!(lifecycle.typed().is_ok());
 }
+
+#[test]
+fn created_entry_time_is_utc_rfc3339_with_milliseconds() {
+    // The ledger wire format: UTC, fixed three-digit milliseconds, `Z` suffix.
+    // A replacement time library must keep this byte shape.
+    let e = env("diagnostic", json!({ "code": "x", "message": "m" }));
+    let t = &e.time;
+    assert_eq!(t.len(), 24, "got {t}");
+    assert_eq!(&t[4..5], "-", "got {t}");
+    assert_eq!(&t[7..8], "-", "got {t}");
+    assert_eq!(&t[10..11], "T", "got {t}");
+    assert_eq!(&t[13..14], ":", "got {t}");
+    assert_eq!(&t[16..17], ":", "got {t}");
+    assert_eq!(&t[19..20], ".", "got {t}");
+    assert_eq!(&t[23..24], "Z", "got {t}");
+    assert!(
+        t[..4].bytes().all(|b| b.is_ascii_digit()),
+        "year must be digits, got {t}"
+    );
+    for i in [5, 6, 8, 9, 11, 12, 14, 15, 17, 18, 20, 21, 22] {
+        assert!(t.as_bytes()[i].is_ascii_digit(), "got {t}");
+    }
+    assert!(
+        t.parse::<jiff::Timestamp>().is_ok(),
+        "must parse as a timestamp: {t}"
+    );
+}
