@@ -322,17 +322,18 @@ fn restore_with_nothing_on_disk_is_a_no_op() {
 // --- wire format ---------------------------------------------------------------
 
 #[test]
-fn resolved_payload_parses_from_the_frontend_shape() {
-    let parsed: Resolved = serde_json::from_str(
-        r#"{"label":"main","discardedTabIds":["a"],"settled":[{"tabId":"b","content":"c"}]}"#,
+fn resolution_payload_parses_from_the_frontend_shape() {
+    let parsed: Resolution = serde_json::from_str(
+        r#"{"discardedTabIds":["a"],"settled":[{"tabId":"b","content":"c"}]}"#,
     )
     .unwrap();
-    assert_eq!(parsed.label, "main");
-    assert_eq!(parsed.resolution.discarded_tab_ids, vec!["a".to_string()]);
-    assert_eq!(parsed.resolution.settled[0].tab_id, "b");
+    assert_eq!(parsed.discarded_tab_ids, vec!["a".to_string()]);
+    assert_eq!(parsed.settled[0].tab_id, "b");
 }
 
 #[test]
-fn resolved_payload_without_label_is_rejected() {
-    assert!(serde_json::from_str::<Resolved>(r#"{"discardedTabIds":[]}"#).is_err());
+fn resolution_payload_defaults_missing_fields() {
+    let parsed: Resolution = serde_json::from_str("{}").unwrap();
+    assert!(parsed.discarded_tab_ids.is_empty());
+    assert!(parsed.settled.is_empty());
 }

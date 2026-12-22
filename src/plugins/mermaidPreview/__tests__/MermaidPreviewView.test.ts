@@ -32,10 +32,8 @@ const { mockMermaidRender, mockMarkmapTransform } = vi.hoisted(() => ({
 }));
 
 vi.mock("mermaid", () => ({
-  default: {
-    initialize: () => undefined,
-    render: (...args: unknown[]) => mockMermaidRender(...args),
-  },
+  default: { initialize: () => undefined,
+    render: (...args: unknown[]) => mockMermaidRender(...args) },
 }));
 
 vi.mock("markmap-lib", () => ({
@@ -54,6 +52,7 @@ vi.mock("markmap-view", () => ({
 
 import { MermaidPreviewView, getMermaidPreviewView } from "../MermaidPreviewView";
 import { registerDiagramPreviewers } from "@/services/assembly/registerDiagramPreviewers";
+import { diagramPreviewer } from "@/plugins/shared/diagramPreviewRegistry";
 
 /** The popup's diagram area (mounted in document.body when no editor DOM is given). */
 const previewEl = () => document.querySelector(".mermaid-preview-content") as HTMLElement;
@@ -64,12 +63,13 @@ const flushRender = () => vi.advanceTimersByTimeAsync(0);
 /** The diagram sources mermaid was asked to render, in order. */
 const mermaidSources = () => mockMermaidRender.mock.calls.map(([, source]) => source as string);
 
-beforeEach(() => {
+beforeEach(async () => {
   registerDiagramPreviewers();
   mockMermaidRender.mockImplementation(async (_id: string, source: string) => ({
     svg: '<svg viewBox="0 0 200 100"><text>' + source + "</text></svg>",
   }));
   mockMarkmapTransform.mockImplementation(() => ({ root: { content: "" } }));
+  await diagramPreviewer("mermaid")?.("graph TD\nA-->B");
 });
 import { cleanupDescendants } from "@/plugins/shared/diagramCleanup";
 

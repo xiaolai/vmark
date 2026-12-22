@@ -331,15 +331,60 @@ describe("ImageViewer", () => {
     expect(img.style.transform).toContain("translate(60px, 30px)");
   });
 
-  it("shows an error state when the image fails to load, without throwing", () => {
+  it("shows an error state and hides the broken image when load fails, without throwing", () => {
     const { container } = render(<ImageViewer />);
     openViewer({ src: "asset://missing.png" });
     const img = container.querySelector("img") as HTMLImageElement;
 
     expect(() => fireEvent.error(img)).not.toThrow();
+    expect(img).toHaveAttribute("hidden");
     expect(screen.getByRole("alert")).toHaveTextContent("Image could not be loaded");
     // The dialog and its close path still exist.
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+  });
+
+  it("refits on window resize when preset is Fit, but keeps manual zoom presets", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<ImageViewer />);
+    openViewer();
+    const stage = container.querySelector(".image-viewer-stage") as HTMLElement;
+    const rectSpy = vi.spyOn(stage, "getBoundingClientRect").mockReturnValue(stageRect(1000, 800));
+    const img = loadImage(1600, 1200);
+    expect(scaleOf(img)).toBeCloseTo(1000 / 1600);
+
+    rectSpy.mockReturnValue(stageRect(800, 600));
+    fireEvent(window, new Event("resize"));
+    expect(scaleOf(img)).toBeCloseTo(800 / 1600);
+
+    await user.click(screen.getByRole("button", { name: "200%" }));
+    rectSpy.mockReturnValue(stageRect(400, 300));
+    fireEvent(window, new Event("resize"));
+    expect(scaleOf(img)).toBe(2);
+  });
+
+  it("keeps the viewer open when an inactive split pane unmounts, and closes when the trigger pane or last viewer unmounts", () => {
+    const triggerA = document.createElement("img");
+    document.body.appendChild(triggerA);
+    const paneA = render(<ImageViewer />);
+    const paneB = render(<ImageViewer />);
+    openViewer({ trigger: triggerA });
+
+    paneB.unmount();
+    expect(useImageViewerStore.getState().isOpen).toBe(true);
+
+    paneA.unmount();
+    expect(useImageViewerStore.getState().isOpen).toBe(false);
+
+    const triggerB = document.createElement("img");
+    document.body.appendChild(triggerB);
+    const paneA2 = render(<ImageViewer />);
+    const paneB2 = render(<ImageViewer />);
+    openViewer({ trigger: triggerB });
+    triggerB.remove();
+    paneB2.unmount();
+    expect(useImageViewerStore.getState().isOpen).toBe(false);
+    paneA2.unmount();
+    triggerA.remove();
   });
 
   it("opens the newest request when opened repeatedly", () => {

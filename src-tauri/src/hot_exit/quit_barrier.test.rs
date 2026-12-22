@@ -131,7 +131,7 @@ fn a_window_arriving_during_capture_is_recaptured_after_it() {
 fn cancel_refuses_every_waiting_window_and_returns_to_idle() {
     let mut b = collecting(&["main", "doc-1"]);
     b.ready("main", Resolution::default());
-    let (steps, prior) = b.cancel();
+    let (_, steps, prior) = b.cancel();
     assert_eq!(steps, vec![answer("main", false)]);
     assert!(prior.is_none(), "nothing was written, nothing to undo");
     assert_eq!(
@@ -152,10 +152,67 @@ fn cancel_hands_back_the_prior_files_once_a_write_began() {
         backup: None,
     };
     assert!(b.set_prior(gen, prior.clone()));
-    let (_, undo) = b.cancel();
+    let (cancelled_gen, _, undo) = b.cancel();
+    assert_eq!(cancelled_gen, gen);
     assert_eq!(undo, Some(prior));
-    let (_, again) = b.cancel();
+    let (_, _, again) = b.cancel();
     assert!(again.is_none(), "a second cancel undoes nothing");
+}
+
+#[test]
+fn rapid_cancel_then_requit_adopts_prior_and_blocks_stale_restore() {
+    let mut b = collecting(&["main"]);
+    b.ready("main", Resolution::default());
+    let gen1 = b.generation;
+    let p0 = Prior {
+        session: Some(b"P0".to_vec()),
+        backup: None,
+    };
+    assert!(b.set_prior(gen1, p0.clone()));
+    let (cancelled_gen1, _, _) = b.cancel();
+    assert_eq!(cancelled_gen1, gen1);
+
+    // Attempt 2 begins before attempt 1's async undo task acquires capture_lock.
+    assert!(b.begin(&set(&["main"])).is_empty());
+    let gen2 = b.generation;
+    assert_ne!(gen2, gen1);
+    b.ready("main", Resolution::default());
+
+    // Attempt 1's stale undo cannot run now that attempt 2 started, AND
+    // attempt 2 adopts P0 instead of snapshotting attempt 1's dirty disk write.
+    assert!(b.take_pending_restore(gen1).is_none());
+    assert!(b.adopt_pending_prior(gen2));
+    assert!(!b.adopt_pending_prior(gen2));
+    assert!(b.take_pending_restore(gen1).is_none());
+    assert!(!b.capture_inputs(gen2).expect("live gen2").first_write);
+
+    // If attempt 2 itself cancels, attempt 2 owns restoring P0.
+    let (cancelled_gen2, _, undo2) = b.cancel();
+    assert_eq!(cancelled_gen2, gen2);
+    assert_eq!(undo2.as_ref(), Some(&p0));
+    assert!(b.take_pending_restore(gen1).is_none());
+    assert_eq!(b.take_pending_restore(gen2), Some(p0));
+}
+
+#[test]
+fn rapid_cancel_then_requit_cancelled_before_write_transfers_prior_to_gen2() {
+    let mut b = collecting(&["main"]);
+    b.ready("main", Resolution::default());
+    let gen1 = b.generation;
+    let p0 = Prior {
+        session: Some(b"P0".to_vec()),
+        backup: Some(b"B0".to_vec()),
+    };
+    assert!(b.set_prior(gen1, p0.clone()));
+    b.cancel();
+
+    b.begin(&set(&["main"]));
+    let gen2 = b.generation;
+    let (cancelled_gen2, _, undo2) = b.cancel();
+    assert_eq!(cancelled_gen2, gen2);
+    assert_eq!(undo2.as_ref(), Some(&p0));
+    assert!(b.take_pending_restore(gen1).is_none());
+    assert_eq!(b.take_pending_restore(gen2), Some(p0));
 }
 
 #[test]

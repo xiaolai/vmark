@@ -86,6 +86,10 @@ pub struct Barrier {
     scheduled: HashSet<String>,
     resolutions: HashMap<String, Resolution>,
     prior: Option<Prior>,
+    /// Cancelled attempt's un-reverted prior snapshot, paired with the
+    /// generation permitted to restore it. Preserved across `begin()` so a
+    /// rapid re-quit adopts it instead of snapshotting the cancelled write.
+    pending_prior: Option<(u64, Prior)>,
     written: Option<SessionData>,
 }
 
@@ -99,9 +103,11 @@ impl Barrier {
     pub fn begin(&mut self, targets: &HashSet<String>) -> Vec<Step> {
         if self.phase == Phase::Idle {
             let generation = self.generation + 1;
+            let pending_prior = self.pending_prior.take();
             *self = Barrier {
                 generation,
                 phase: Phase::Collecting,
+                pending_prior,
                 ..Barrier::default()
             };
         }
@@ -175,16 +181,54 @@ impl Barrier {
         steps
     }
 
-    /// Refuse every waiting window and hand back what a write must undo.
-    pub fn cancel(&mut self) -> (Vec<Step>, Option<Prior>) {
+    /// Adopt a cancelled attempt's un-reverted prior snapshot as this attempt's
+    /// `prior` so it never snapshots the cancelled attempt's dirty disk write.
+    pub fn adopt_pending_prior(&mut self, generation: u64) -> bool {
+        if !self.live(generation) || self.prior.is_some() {
+            return false;
+        }
+        if let Some((_, prior)) = self.pending_prior.take() {
+            self.prior = Some(prior);
+            return true;
+        }
+        false
+    }
+
+    /// Take the pending restore snapshot iff no newer attempt has started and
+    /// `cancelled_generation` still owns it.
+    pub fn take_pending_restore(&mut self, cancelled_generation: u64) -> Option<Prior> {
+        if self.generation != cancelled_generation {
+            return None;
+        }
+        let matches = self
+            .pending_prior
+            .as_ref()
+            .is_some_and(|(gen, _)| *gen == cancelled_generation);
+        matches
+            .then(|| self.pending_prior.take().map(|(_, prior)| prior))
+            .flatten()
+    }
+
+    /// Refuse every waiting window and hand back the generation + prior to undo.
+    pub fn cancel(&mut self) -> (u64, Vec<Step>, Option<Prior>) {
+        if self.phase == Phase::Idle {
+            return (self.generation, Vec::new(), None);
+        }
         let mut labels: Vec<String> = self.waiting.drain().collect();
         labels.sort();
-        let prior = self.prior.take();
+        let prior = self
+            .prior
+            .take()
+            .or_else(|| self.pending_prior.take().map(|(_, p)| p));
+        let generation = self.generation;
+        let pending_prior = prior.clone().map(|p| (generation, p));
         *self = Barrier {
-            generation: self.generation,
+            generation,
+            pending_prior,
             ..Barrier::default()
         };
         (
+            generation,
             labels.iter().map(|label| answer(label, false)).collect(),
             prior,
         )

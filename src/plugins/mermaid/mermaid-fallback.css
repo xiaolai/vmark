@@ -51,6 +51,12 @@
 .mermaid-preview .edgePath path,
 .mermaid-preview .flowchart-link {
   stroke: var(--text-secondary, #6b7280);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mermaid-preview .vmark-decision {
+  fill: var(--bg-color, #ffffff);
 }
 
 /* ========================================

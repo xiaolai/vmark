@@ -16,11 +16,17 @@ import {
 const TOKEN_NAMES = [
   "--bg-color",
   "--bg-secondary",
+  "--bg-tertiary",
   "--text-color",
   "--text-secondary",
   "--border-color",
+  "--control-border",
   "--accent-primary",
+  "--accent-bg",
+  "--error-color",
+  "--error-bg",
   "--md-char-color",
+  "--font-sans",
   "--font-mono",
 ];
 
@@ -43,7 +49,13 @@ describe("readDiagramThemeTokens", () => {
     expect(tokens.textSecondary).toBe("#666666");
     expect(tokens.borderColor).toBe("#d5d4d4");
     expect(tokens.accentPrimary).toBe("#0066cc");
+    expect(tokens.accentBg).toBe("rgba(0, 102, 204, 0.1)");
+    expect(tokens.controlBorder).toBe("#7e7d7d");
+    expect(tokens.bgTertiary).toBe("#d9d8d8");
+    expect(tokens.errorColor).toBe("#b81e29");
+    expect(tokens.errorBg).toBe("#ffebe9");
     expect(tokens.mdCharColor).toBe("#777777");
+    expect(tokens.fontSans).toContain("system-ui");
     expect(tokens.fontMono).toContain("mono");
     expect(tokens.isDark).toBe(false);
   });

@@ -140,6 +140,7 @@ macro_rules! all_commands {
             hot_exit::commands::hot_exit_restore_multi_window,
             hot_exit::commands::hot_exit_get_window_state,
             hot_exit::commands::hot_exit_window_restore_complete,
+            hot_exit::quit_capture::quit_window_resolved,
             tab_transfer::detach_tab_to_new_window,
             tab_transfer::transfer_tab_to_existing_window,
             tab_transfer::claim_tab_transfer,

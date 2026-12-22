@@ -8,13 +8,14 @@
 
 /* Mermaid diagram container */
 .code-block-preview.mermaid-preview {
-  padding: 1rem;
+  padding: var(--space-5);
   display: flex;
   justify-content: center;
   align-items: center;
   overflow: auto;
-  background-color: var(--bg-secondary);
-  border-radius: var(--radius-md);
+  background-color: var(--bg-color);
+  border: var(--border-thin) solid var(--border-color);
+  border-radius: var(--radius-lg);
   min-height: 100px;
   /* Scale container based on --mermaid-scale (set by JS from editor font size) */
   /* Using zoom instead of transform so container size adjusts */

@@ -35,28 +35,19 @@
 //! @coordinates-with src/services/windowClose/windowCloseFlow.ts — the window side
 
 use super::coordinator::{capture_session, hot_exit};
-use super::quit_barrier::{Barrier, CaptureJob, Prior, Resolution, Step};
+use super::quit_barrier::{Barrier, CaptureJob, Prior, Resolution, SettledTab, Step};
 use super::session::SessionData;
 use super::storage::{get_backup_session_path, get_session_path, write_session_atomic};
-use serde::{Deserialize, Serialize};
+use crate::command_error::CommandError;
+use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
 use std::path::Path;
-use std::sync::{LazyLock, Mutex, MutexGuard, Once};
-use tauri::{AppHandle, Emitter, Listener};
+use std::sync::{LazyLock, Mutex, MutexGuard};
+use tauri::{AppHandle, Emitter};
 
-/// Webview → Rust: this window's documents are resolved; it waits for the capture.
-pub const EVENT_WINDOW_RESOLVED: &str = "quit:window-resolved";
 /// Rust → webview: `{ label, proceed }` — close now, or stay open (quit cancelled).
 pub const EVENT_CAPTURE_FINISHED: &str = "quit:capture-finished";
-
-/// The `quit:window-resolved` payload: the window and its close decisions.
-#[derive(Deserialize)]
-struct Resolved {
-    label: String,
-    #[serde(flatten)]
-    resolution: Resolution,
-}
 
 /// The `quit:capture-finished` payload.
 #[derive(Serialize, Clone)]
@@ -164,7 +155,6 @@ fn put_back(path: &Path, bytes: Option<&[u8]>) -> Result<(), String> {
 
 static BARRIER: LazyLock<Mutex<Barrier>> = LazyLock::new(Mutex::default);
 static APP: Mutex<Option<AppHandle>> = Mutex::new(None);
-static LISTEN: Once = Once::new();
 
 /// The barrier of the quit in progress (crate-visible so quit.rs's tests can
 /// observe what `cancel_quit` does to it).
@@ -175,21 +165,27 @@ pub(crate) fn barrier() -> MutexGuard<'static, Barrier> {
 /// A quit started (or was retried) for `targets`: open the barrier.
 pub fn begin(app: &AppHandle, targets: &HashSet<String>) {
     *APP.lock().unwrap_or_else(|p| p.into_inner()) = Some(app.clone());
-    LISTEN.call_once(|| {
-        let handle = app.clone();
-        app.listen(
-            EVENT_WINDOW_RESOLVED,
-            move |event| match serde_json::from_str::<Resolved>(event.payload()) {
-                Ok(r) => {
-                    let steps = barrier().ready(&r.label, r.resolution);
-                    run(&handle, steps);
-                }
-                Err(e) => log::error!("[quit] unreadable {EVENT_WINDOW_RESOLVED} payload: {e}"),
-            },
-        );
-    });
     let steps = barrier().begin(targets);
     run(app, steps);
+}
+
+/// Invoked by a quitting window once its documents are resolved.
+/// Derives the window label from Tauri so one window cannot forge another's decisions.
+#[tauri::command]
+pub async fn quit_window_resolved(
+    app: AppHandle,
+    webview: tauri::WebviewWindow,
+    discarded_tab_ids: Vec<String>,
+    settled: Vec<SettledTab>,
+) -> Result<(), CommandError> {
+    let label = webview.label().to_string();
+    let resolution = Resolution {
+        discarded_tab_ids,
+        settled,
+    };
+    let steps = barrier().ready(&label, resolution);
+    run(&app, steps);
+    Ok(())
 }
 
 /// A target window was destroyed: it no longer holds the barrier.
@@ -200,28 +196,34 @@ pub fn on_target_gone(app: &AppHandle, label: &str) {
 
 /// The quit was cancelled: keep waiting windows open, undo this attempt's write.
 pub fn cancel() {
-    let (steps, prior) = barrier().cancel();
+    let (cancelled_gen, steps, prior) = barrier().cancel();
     // Unit tests (`quit.test.rs`, `quit_broadcast.test.rs`) call `cancel_quit()`
     // with `APP` unset; keeping `APP`/`run`/`capture_session` reachable from
     // `#[test]` on Windows pulls unmanifested `tauri` runtime imports into
     // `vmark_lib-*.exe` and fails loader startup with `0xc0000139` (see Cargo.toml).
     #[cfg(not(all(test, target_os = "windows")))]
-    cancel_side_effects(steps, prior);
+    cancel_side_effects(cancelled_gen, steps, prior);
     #[cfg(all(test, target_os = "windows"))]
-    let _ = (steps, prior);
+    let _ = (cancelled_gen, steps, prior);
 }
 
 #[cfg(not(all(test, target_os = "windows")))]
-fn cancel_side_effects(steps: Vec<Step>, prior: Option<Prior>) {
+fn cancel_side_effects(cancelled_gen: u64, steps: Vec<Step>, prior: Option<Prior>) {
     let Some(app) = APP.lock().unwrap_or_else(|p| p.into_inner()).clone() else {
         return;
     };
     run(&app, steps);
-    let Some(prior) = prior else { return };
+    if prior.is_none() {
+        return;
+    }
     tauri::async_runtime::spawn(async move {
         let _guard = hot_exit(&app).capture_lock().await;
-        let paths = (get_session_path(&app), get_backup_session_path(&app));
-        let (Ok(session), Ok(backup)) = paths else {
+        // Re-check ownership under capture_lock so a rapid re-quit is never clobbered.
+        let Some(prior) = barrier().take_pending_restore(cancelled_gen) else {
+            return;
+        };
+        let (Ok(session), Ok(backup)) = (get_session_path(&app), get_backup_session_path(&app))
+        else {
             return;
         };
         let restored =
@@ -267,7 +269,7 @@ async fn capture_and_write(app: &AppHandle, job: &CaptureJob) -> Result<(), Stri
     let Some(inputs) = barrier().capture_inputs(job.generation) else {
         return Ok(());
     };
-    if inputs.first_write {
+    if inputs.first_write && !barrier().adopt_pending_prior(job.generation) {
         let (session, backup) = (get_session_path(app)?, get_backup_session_path(app)?);
         let prior = tauri::async_runtime::spawn_blocking(move || snapshot_prior(&session, &backup))
             .await

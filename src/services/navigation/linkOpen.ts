@@ -151,17 +151,18 @@ export async function openLinkTarget(
   sourcePath: string | null,
   navigateToFragment: ((targetId: string) => boolean) | null,
 ): Promise<void> {
-  if (!href) return;
+  const trimmed = href.trim();
+  if (!trimmed) return;
   try {
-    switch (classifyHref(href)) {
+    switch (classifyHref(trimmed)) {
       case "fragment":
-        navigateToFragment?.(href.slice(1));
+        navigateToFragment?.(trimmed.slice(1));
         return;
       case "filepath":
-        await openFilepathLink(href, sourcePath);
+        await openFilepathLink(trimmed, sourcePath);
         return;
       case "external":
-        await openExternalLink(href);
+        await openExternalLink(trimmed);
         return;
     }
   } catch (error) {

@@ -50,17 +50,19 @@ vi.mock("mermaid", () => ({
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MermaidPreviewView, getMermaidPreviewView } from "./MermaidPreviewView";
 import { registerDiagramPreviewers } from "@/services/assembly/registerDiagramPreviewers";
+import { diagramPreviewer } from "@/plugins/shared/diagramPreviewRegistry";
 
 const ANCHOR = { top: 100, left: 200, bottom: 120, right: 250 };
 
 /** Let the async mermaid render chain (lazy import, render lock) settle. */
 const flushRender = () => vi.advanceTimersByTimeAsync(0);
 
-beforeEach(() => {
+beforeEach(async () => {
   registerDiagramPreviewers();
   mockMermaidRender.mockImplementation(async (_id: string, source: string) => ({
     svg: '<svg viewBox="0 0 200 100"><text>' + source + "</text></svg>",
   }));
+  await diagramPreviewer("mermaid")?.("graph TD\nA-->B");
 });
 
 describe("MermaidPreviewView", () => {

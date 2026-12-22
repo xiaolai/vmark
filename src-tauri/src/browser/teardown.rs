@@ -62,11 +62,19 @@ use crate::lock_policy::lock_or_refuse;
 /// be tested without a live AppKit window.
 pub fn forget_window(state: &BrowserSurface, window_label: &str) -> Result<Vec<String>, String> {
     let mut reg = state.registry.lock().map_err(|e| e.to_string())?;
-    // FIRST, under the same guard: from here on no create or reservation may land
-    // under this label. Journey 37 showed the dying window's own frontend
-    // re-creating a view after the native teardown had run — a live WKWebView
-    // nothing could reach — because the label was still open for business.
+    // FIRST, under the same guard: from here on no create, reservation, or
+    // standing-grant sync may land under this label. Journey 37 showed the dying
+    // window's own frontend re-creating a view after the native teardown had run
+    // — a live WKWebView nothing could reach — because the label was still open
+    // for business.
     reg.mark_window_closed(window_label);
+    // Drop standing grants next, still under the registry guard (lock order:
+    // registry → grants), so a late `browser_set_grants` from the dying window
+    // cannot resurrect authority after teardown clears it.
+    if let Some(mut grants) = lock_or_refuse(&state.grants, "the browser grants (window teardown)")
+    {
+        forget_window_grants(&mut grants, window_label);
+    }
     let tabs = reg.tabs_in_window(window_label);
     for tab_id in &tabs {
         state.forget_tab_in(&mut reg, tab_id)?;
@@ -117,15 +125,10 @@ pub fn destroy_window<R: tauri::Runtime>(app: &AppHandle<R>, window_label: &str)
         return;
     }
 
-    // Grants next, and independently of whether the window had tabs: a window can
-    // have synced grants and closed every browser tab before it went away.
-    if let Some(mut grants) = lock_or_refuse(&state.grants, "the browser grants (window teardown)")
-    {
-        forget_window_grants(&mut grants, window_label);
-    }
-
-    // Every tab's state, under one guard: a concurrent command sees the window
-    // whole or gone, never half torn down.
+    // Mark the label closed, drop its standing grants, and forget every tab's
+    // state under one registry guard (lock order: registry → grants / tabs): a
+    // concurrent command sees the window whole or gone, never half torn down,
+    // and a late grant sync cannot resurrect authority after the drop.
     let tabs = match forget_window(&state, window_label) {
         Ok(tabs) => tabs,
         Err(e) => {

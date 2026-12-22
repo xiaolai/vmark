@@ -299,6 +299,16 @@ fn windows_lookup_judges_the_file_name_not_the_directory() {
 }
 
 #[test]
+fn windows_powershell_candidates_use_absolute_system32_fallback() {
+    let cands = windows_powershell_candidates(r"C:\Windows\");
+    assert_eq!(cands[0], "pwsh.exe");
+    assert_eq!(
+        cands[1],
+        r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
+    );
+}
+
+#[test]
 fn windows_lookup_handles_cjk_and_spaces_and_untrimmed_lines() {
     let out = "  C:\\用户\\Program Files\\工具\\codex  \r\n\r\n  C:\\用户\\Program Files\\工具\\codex.cmd \r\n";
     assert_eq!(

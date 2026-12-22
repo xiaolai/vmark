@@ -27,10 +27,15 @@
 export interface DiagramThemeTokens {
   bgColor: string;
   bgSecondary: string;
+  bgTertiary: string;
   textColor: string;
   textSecondary: string;
   borderColor: string;
+  controlBorder: string;
   accentPrimary: string;
+  accentBg: string;
+  errorColor: string;
+  errorBg: string;
   mdCharColor: string;
   /** Alert palette — the depth palette markmap paints branches with. */
   alertNote: string;
@@ -38,6 +43,7 @@ export interface DiagramThemeTokens {
   alertImportant: string;
   alertWarning: string;
   alertCaution: string;
+  fontSans: string;
   fontMono: string;
   /** Derived: dark class present or dark background luminance. */
   isDark: boolean;
@@ -47,16 +53,23 @@ export interface DiagramThemeTokens {
 const FALLBACKS = {
   "--bg-color": "#eeeded",
   "--bg-secondary": "#e5e4e4",
+  "--bg-tertiary": "#d9d8d8",
   "--text-color": "#1a1a1a",
   "--text-secondary": "#666666",
   "--border-color": "#d5d4d4",
+  "--control-border": "#7e7d7d",
   "--accent-primary": "#0066cc",
+  "--accent-bg": "rgba(0, 102, 204, 0.1)",
+  "--error-color": "#b81e29",
+  "--error-bg": "#ffebe9",
   "--md-char-color": "#777777",
   "--alert-note": "#085bbe",
   "--alert-tip": "#166d2f",
   "--alert-important": "#6f44bf",
   "--alert-warning": "#815600",
   "--alert-caution": "#b81e29",
+  "--font-sans":
+    'system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif',
   "--font-mono": 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace',
 } as const;
 
@@ -109,16 +122,22 @@ export function readDiagramThemeTokens(): DiagramThemeTokens {
   return {
     bgColor,
     bgSecondary: readToken(root, computed, "--bg-secondary"),
+    bgTertiary: readToken(root, computed, "--bg-tertiary"),
     textColor: readToken(root, computed, "--text-color"),
     textSecondary: readToken(root, computed, "--text-secondary"),
     borderColor: readToken(root, computed, "--border-color"),
+    controlBorder: readToken(root, computed, "--control-border"),
     accentPrimary: readToken(root, computed, "--accent-primary"),
+    accentBg: readToken(root, computed, "--accent-bg"),
+    errorColor: readToken(root, computed, "--error-color"),
+    errorBg: readToken(root, computed, "--error-bg"),
     mdCharColor: readToken(root, computed, "--md-char-color"),
     alertNote: readToken(root, computed, "--alert-note"),
     alertTip: readToken(root, computed, "--alert-tip"),
     alertImportant: readToken(root, computed, "--alert-important"),
     alertWarning: readToken(root, computed, "--alert-warning"),
     alertCaution: readToken(root, computed, "--alert-caution"),
+    fontSans: readToken(root, computed, "--font-sans"),
     fontMono: readToken(root, computed, "--font-mono"),
     isDark: hasDarkClass || isDarkColor(bgColor),
   };
@@ -129,16 +148,22 @@ export function serializeDiagramThemeTokens(tokens: DiagramThemeTokens): string 
   return [
     tokens.bgColor,
     tokens.bgSecondary,
+    tokens.bgTertiary,
     tokens.textColor,
     tokens.textSecondary,
     tokens.borderColor,
+    tokens.controlBorder,
     tokens.accentPrimary,
+    tokens.accentBg,
+    tokens.errorColor,
+    tokens.errorBg,
     tokens.mdCharColor,
     tokens.alertNote,
     tokens.alertTip,
     tokens.alertImportant,
     tokens.alertWarning,
     tokens.alertCaution,
+    tokens.fontSans,
     tokens.fontMono,
     tokens.isDark ? "dark" : "light",
   ].join("|");
