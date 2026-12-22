@@ -213,7 +213,10 @@ fn validate_standing_grants(grants: &[StandingGrant]) -> Result<(), String> {
     }
     for g in grants {
         if !origin_guard::is_origin_pattern(&g.origin_pattern) {
-            return Err(format!("not a valid origin pattern: '{}'", g.origin_pattern));
+            return Err(format!(
+                "not a valid origin pattern: '{}'",
+                g.origin_pattern
+            ));
         }
         for op in &g.operations {
             if !operation::is_known_operation(op) {
@@ -222,7 +225,9 @@ fn validate_standing_grants(grants: &[StandingGrant]) -> Result<(), String> {
             if operation::NEVER_AUTOMATED.contains(&op.as_str())
                 || operation::NEVER_GRANTABLE.contains(&op.as_str())
             {
-                return Err(format!("operation '{op}' can never be granted standing authority"));
+                return Err(format!(
+                    "operation '{op}' can never be granted standing authority"
+                ));
             }
         }
     }
@@ -244,21 +249,17 @@ pub(crate) fn set_standing_grants_at(
         return Err(BrowserError::WindowClosed(window_label.to_string()).into());
     }
     let mut by_window = state.grants.lock().map_err(lock_failure)?;
-    match validated {
-        Ok(()) if grants.is_empty() => {
-            by_window.remove(window_label);
-            Ok(())
-        }
-        Ok(()) => {
-            by_window.insert(window_label.to_string(), grants);
-            Ok(())
-        }
-        Err(reason) => {
-            // Fail CLOSED — never retain prior authority past a failed replacement.
-            by_window.remove(window_label);
-            Err(CommandError::invalid_input(reason))
-        }
+    if let Err(reason) = validated {
+        // Fail CLOSED — never retain prior authority past a failed replacement.
+        by_window.remove(window_label);
+        return Err(CommandError::invalid_input(reason));
     }
+    if grants.is_empty() {
+        by_window.remove(window_label);
+    } else {
+        by_window.insert(window_label.to_string(), grants);
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -276,7 +277,10 @@ pub(crate) fn set_standing_grants(
 }
 
 /// Ensure no non-terminal tab is bound to `profile` before deleting its store.
-pub(crate) fn ensure_profile_idle(state: &BrowserSurface, profile: &str) -> Result<(), CommandError> {
+pub(crate) fn ensure_profile_idle(
+    state: &BrowserSurface,
+    profile: &str,
+) -> Result<(), CommandError> {
     let has_live = state
         .registry
         .lock()

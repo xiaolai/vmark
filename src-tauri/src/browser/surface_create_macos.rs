@@ -154,7 +154,9 @@ pub fn forget_profile(app: &AppHandle, profile: String) -> Result<(), NativeSurf
             let live = state
                 .registry
                 .lock()
-                .map_err(|_| NativeSurfaceError::Unclassified("browser registry lock poisoned".into()))?
+                .map_err(|_| {
+                    NativeSurfaceError::Unclassified("browser registry lock poisoned".into())
+                })?
                 .has_live_profile_tab(&profile);
             if live {
                 return Err(NativeSurfaceError::Unclassified(format!(

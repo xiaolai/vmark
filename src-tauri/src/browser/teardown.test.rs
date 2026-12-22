@@ -259,17 +259,25 @@ fn dying_window_cannot_resurrect_or_clear_standing_grants_after_forget_window() 
     };
     let deadline = Instant::now() + Duration::from_secs(5);
     while s.registry.try_lock().is_ok() {
-        assert!(Instant::now() < deadline, "forget_window never locked registry");
+        assert!(
+            Instant::now() < deadline,
+            "forget_window never locked registry"
+        );
         thread::sleep(Duration::from_millis(5));
     }
     assert!(done_rx.try_recv().is_err());
     drop(grants_guard);
-    done_rx.recv_timeout(Duration::from_secs(5)).unwrap().unwrap();
+    done_rx
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap()
+        .unwrap();
     worker.join().unwrap();
     assert!(!s.grants.lock().unwrap().contains_key("main"));
 
     // Late grant sync from the dying window is refused while closed.
-    assert!(set_standing_grants_at(&s, "main", old_instance, vec![grant("https://stale.com")]).is_err());
+    assert!(
+        set_standing_grants_at(&s, "main", old_instance, vec![grant("https://stale.com")]).is_err()
+    );
     assert!(!s.grants.lock().unwrap().contains_key("main"));
 
     // After rebuild reopens "main", the replacement's grants cannot be
@@ -278,8 +286,13 @@ fn dying_window_cannot_resurrect_or_clear_standing_grants_after_forget_window() 
     let new_instance = s.registry.lock().unwrap().window_instance("main");
     assert_ne!(new_instance, old_instance);
     set_standing_grants_at(&s, "main", new_instance, vec![grant("https://new.com")]).unwrap();
-    assert!(set_standing_grants_at(&s, "main", old_instance, vec![grant("https://stale.com")]).is_err());
+    assert!(
+        set_standing_grants_at(&s, "main", old_instance, vec![grant("https://stale.com")]).is_err()
+    );
     assert!(set_standing_grants_at(&s, "main", old_instance, vec![]).is_err());
     let live = s.grants.lock().unwrap();
-    assert_eq!(live.get("main").unwrap()[0].origin_pattern, "https://new.com");
+    assert_eq!(
+        live.get("main").unwrap()[0].origin_pattern,
+        "https://new.com"
+    );
 }
