@@ -211,6 +211,8 @@ Vedi [Lint markdown](/it/guide/lint) per l'elenco completo delle regole e i live
 Indipendentemente da queste impostazioni, i tag pericolosi (`<script>`, `<style>`, `<iframe>`, `<form>`, gestori di eventi, …) vengono **sempre** rimossi — il campo dei tag personalizzati non può riabilitarli. L'ampiezza dell'elenco consentito influisce solo sull'anteprima WYSIWYG; l'HTML grezzo nel tuo file non viene mai modificato.
 :::
 
+**Nota sull'aggiornamento:** Se avevi salvato **Nascosto** in una versione precedente al salvataggio da parte di VMark di una scelta esplicita di rendering HTML, l'aggiornamento lo reimposta a **Sanitizzato** una sola volta. Se scegli di nuovo **Nascosto**, la scelta viene ricordata.
+
 ## File e Immagini
 
 Browser file, salvataggio, cronologia documenti, gestione immagini e strumenti documento.
