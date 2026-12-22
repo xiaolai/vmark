@@ -29,7 +29,7 @@ const REG_SZ: i32 = 1;
 const REG_EXPAND_SZ: i32 = 2;
 /// Literal segment stored as REG_SZ. `GetEnvironmentVariable` must leave it alone.
 const PERCENT_SEGMENT: &str = r"C:\VMarkPathProbe\%NAME%\bin";
-const POWERSHELL_TIMEOUT: Duration = Duration::from_secs(20);
+const POWERSHELL_TIMEOUT: Duration = Duration::from_secs(60);
 const OUTPUT_CAP: usize = 2 * 1024 * 1024;
 
 /// Unexpanded HKCU\Environment\Path, or absence of that value.
