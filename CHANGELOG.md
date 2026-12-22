@@ -11,6 +11,20 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-22
+
+### Changed
+
+- Mermaid diagrams now render with Mochie-inspired styling dynamically aligned across all six VMark themes (White, Paper, Mint, Sepia, Night, and Solarized), with WCAG AA contrast checking and matching export output.
+
+### Fixed
+
+- Hardened browser window teardown and file-grant synchronization so closing a window drops its standing grants cleanly and rejects stale or mismatched window grant requests.
+- Fixed a hot-exit session race during rapid cancel and re-quit sequences, and verified window close resolution through an authenticated `quit_window_resolved` command.
+- Prevented `forget_profile` from removing a WebKit profile store while live tabs still use it.
+- On Windows, the AI provider PATH probe now runs PowerShell without flashing a console window (`CREATE_NO_WINDOW`) and uses an explicit System32 WindowsPowerShell fallback.
+- Image Viewer now guards split-pane unmount transitions and refits the image on window resize in Fit mode, and link classification trims surrounding whitespace before resolving targets.
+
 ## [1.0.21] - 2026-12-22
 
 ### Fixed
@@ -882,7 +896,8 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
-[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.0.20...HEAD
+[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/xiaolai/vmark/releases/tag/v1.1.0
 [1.0.21]: https://github.com/xiaolai/vmark/releases/tag/v1.0.21
 [1.0.20]: https://github.com/xiaolai/vmark/releases/tag/v1.0.20
 [1.0.19]: https://github.com/xiaolai/vmark/releases/tag/v1.0.19
