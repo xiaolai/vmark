@@ -22,10 +22,6 @@
   zoom: var(--mermaid-scale, 1);
 }
 
-.code-block-preview.mermaid-preview:hover {
-  background-color: var(--bg-color);
-}
-
 .code-block-preview.mermaid-preview svg {
   max-width: 100%;
   height: auto;

@@ -2,17 +2,41 @@
  * Tests for Mochie-style Mermaid SVG geometry post-processing.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { diagramWarn } from "@/utils/debug";
 import { resolveExportPalette } from "./colorPalette";
 import { styleMermaidSvg } from "./svgPostProcess";
+
+vi.mock("@/utils/debug", () => ({
+  diagramWarn: vi.fn(),
+}));
 
 const palette = resolveExportPalette("light", "system-ui, sans-serif");
 
 describe("styleMermaidSvg", () => {
-  it("returns minimal mock or invalid SVG unchanged", () => {
+  it("returns minimal mock or invalid SVG unchanged and warns on XML parsererror", () => {
     expect(styleMermaidSvg("<svg>live</svg>", "flowchart", palette)).toBe("<svg>live</svg>");
     expect(styleMermaidSvg("not svg", "flowchart", palette)).toBe("not svg");
+    expect(diagramWarn).toHaveBeenCalledWith(
+      "Mermaid SVG post-process skipped due to XML parsererror",
+    );
     expect(styleMermaidSvg("", "flowchart", palette)).toBe("");
+  });
+
+  it("handles flowchart-* aliases and float-epsilon diamond vertices", () => {
+    const input = `<svg viewBox="0 0 100 100">
+      <g class="node"><rect class="basic label-container" x="0" y="0" width="40" height="20"/></g>
+      <g class="node"><polygon class="label-container" points="0,-20 20,0.2 0.25,20 -20,0"/></g>
+      <g class="node"><polygon class="label-container" points="0,-20 20,1.5 1.5,20 -20,0"/></g>
+    </svg>`;
+    const out = styleMermaidSvg(input, "flowchart-v2", palette);
+    const doc = new DOMParser().parseFromString(out, "image/svg+xml");
+    expect(doc.querySelector(".node > rect.basic")?.getAttribute("rx")).toBe(
+      String(palette.nodeRadius),
+    );
+    const polygons = doc.querySelectorAll(".node > polygon.label-container");
+    expect(polygons[0].classList.contains("vmark-decision")).toBe(true);
+    expect(polygons[1].classList.contains("vmark-decision")).toBe(false);
   });
 
   it("rounds flowchart nodes/clusters, tags diamond decisions, and converts point markers to open chevrons", () => {

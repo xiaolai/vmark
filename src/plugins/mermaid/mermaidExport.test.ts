@@ -72,12 +72,19 @@ afterEach(() => {
   capturedDoExport = null;
 });
 
-/** The mermaid theme of the most recent export (non-live) `initialize` call. */
-function lastExportTheme(): string | undefined {
-  const themes = mockMermaidInitialize.mock.calls
-    .map(([cfg]) => (cfg as { theme?: string }).theme)
-    .filter((theme) => theme !== "base");
-  return themes.at(-1);
+/** The most recent `initialize` call (live or export); export uses `theme: "base"` with `themeVariables.darkMode`. */
+function lastExportConfig(): { theme?: string; themeVariables?: { darkMode?: boolean } } | undefined {
+  return mockMermaidInitialize.mock.calls.at(-1)?.[0] as
+    | { theme?: string; themeVariables?: { darkMode?: boolean } }
+    | undefined;
+}
+
+/** The `initialize` call right before the live config restore. */
+function exportInitConfig(): { theme?: string; themeVariables?: { darkMode?: boolean } } | undefined {
+  const calls = mockMermaidInitialize.mock.calls.map(
+    ([cfg]) => cfg as { theme?: string; themeVariables?: { darkMode?: boolean } },
+  );
+  return calls.length >= 2 ? calls.at(-2) : calls.at(-1);
 }
 
 // ---------------------------------------------------------------------------
@@ -119,7 +126,9 @@ describe("export callback - light theme", () => {
       expect.stringMatching(/^export-/),
       "graph TD; A-->B",
     );
-    expect(lastExportTheme()).toBe("default");
+    expect(exportInitConfig()?.theme).toBe("base");
+    expect(exportInitConfig()?.themeVariables?.darkMode).toBe(false);
+    expect(lastExportConfig()?.theme).toBe("base");
     const [svg, scale, bg] = mockSvgToPngBytes.mock.calls[0];
     expect(svg).toContain("graph TD; A-->B");
     expect([scale, bg]).toEqual([2, "#ffffff"]);
@@ -143,7 +152,9 @@ describe("export callback - dark theme", () => {
     setupMermaidExport(container, "graph LR; X-->Y");
     await capturedDoExport!("dark");
 
-    expect(lastExportTheme()).toBe("dark");
+    expect(exportInitConfig()?.theme).toBe("base");
+    expect(exportInitConfig()?.themeVariables?.darkMode).toBe(true);
+    expect(lastExportConfig()?.theme).toBe("base");
     const [svg, scale, bg] = mockSvgToPngBytes.mock.calls[0];
     expect(svg).toContain("graph LR; X-->Y");
     expect([scale, bg]).toEqual([2, "#1e1e1e"]);

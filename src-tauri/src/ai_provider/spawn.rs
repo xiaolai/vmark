@@ -26,11 +26,7 @@ use super::capture::CaptureFailure;
 #[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-/// Suppress the child's console window on Windows.
-///
-/// Every direct `std::process::Command` construction in the backend must
-/// pass through this (usually via [`build_command`] or [`which_command`])
-/// so no spawn flashes a console window.
+/// Suppress the child's console window on Windows (`CREATE_NO_WINDOW`).
 #[cfg(target_os = "windows")]
 pub(crate) fn hide_console_window(cmd: &mut Command) {
     use std::os::windows::process::CommandExt;
@@ -241,28 +237,32 @@ pub(crate) fn windows_path_probe_script() -> String {
     )
 }
 
-/// Spawn PowerShell to get the full, CURRENT PATH.
-///
-/// Many Windows CLI tools (claude, codex, fnm, volta, etc.) add themselves
-/// to PATH via the PowerShell profile rather than the system environment
-/// variables, so the probe keeps `$env:Path`. The registry's Machine and User
-/// values are read as well, because no process can see a PATH edit made after
-/// it started (#1799). This mirrors the macOS approach where we spawn a login
-/// shell to source `.zshrc`/`.bashrc`.
-///
-/// Returns `None` if PowerShell is unavailable, times out (3s), or produces
-/// empty output.
+/// Candidate PowerShell executables for the Windows PATH probe: PowerShell 7+
+/// (`pwsh.exe`), then absolute Windows PowerShell 5.x under `windir` to avoid
+/// PATH hijacking.
+#[cfg(any(target_os = "windows", test))]
+pub(crate) fn windows_powershell_candidates(windir: &str) -> [String; 2] {
+    let base = windir.trim_end_matches(['\\', '/']);
+    [
+        "pwsh.exe".to_string(),
+        format!(r"{base}\System32\WindowsPowerShell\v1.0\powershell.exe"),
+    ]
+}
+
+/// Spawn PowerShell to get the full, CURRENT PATH (profile + registry fallbacks).
 #[cfg(target_os = "windows")]
 pub(crate) fn windows_profile_path() -> Result<String, Option<CaptureFailure>> {
     use super::capture::capture_stdout_detailed;
 
     let script = windows_path_probe_script();
-    // Try pwsh (PowerShell 7+) first, then powershell.exe (Windows PowerShell 5.x)
-    let shells = ["pwsh.exe", "powershell.exe"];
+    let windir = std::env::var("WINDIR").unwrap_or_else(|_| r"C:\Windows".to_string());
+    let shells = windows_powershell_candidates(&windir);
     let mut last_failure = None;
     for shell in &shells {
-        let mut command = Command::new(shell);
-        command.args(["-NoLogo", "-NonInteractive", "-Command", script.as_str()]);
+        let command = build_command(
+            shell,
+            &["-NoLogo", "-NonInteractive", "-Command", script.as_str()],
+        );
         let raw = match capture_stdout_detailed(
             command,
             std::time::Duration::from_secs(3),
@@ -274,8 +274,6 @@ pub(crate) fn windows_profile_path() -> Result<String, Option<CaptureFailure>> {
                 continue; // spawn failure, non-zero exit, or timeout — try next shell
             }
         };
-        // parse_sentinel only matches END after START, so profile startup
-        // noise containing the END marker can't panic or corrupt the value.
         if let Some(path) =
             parse_sentinel(&raw, WINDOWS_PATH_START, WINDOWS_PATH_END).filter(|p| !p.is_empty())
         {

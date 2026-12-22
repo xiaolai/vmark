@@ -13,7 +13,7 @@
  *
  * @coordinates-with stores/browserSessionStore — the metadata registry
  * @coordinates-with src-tauri browser/session_commands.rs — browser_forget_storage_state
- * @coordinates-with src-tauri browser/ai_commands.rs — browser_forget_profile
+ * @coordinates-with src-tauri browser/commands_auth.rs — browser_forget_profile
  * @module components/Browser/BrowserSessionsList
  */
 import { invoke } from "@tauri-apps/api/core";

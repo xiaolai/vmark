@@ -267,3 +267,20 @@ fn a_reservation_observed_before_a_teardown_is_refused_after_the_reopen() {
         Ok(AiReservation::Reserved)
     );
 }
+
+#[test]
+fn has_live_profile_tab_tracks_only_non_terminal_tabs_for_that_profile() {
+    let mut reg = BrowserRegistry::default();
+    let mut req = request("main", "https://a.example/");
+    req.profile = Some("work");
+    reg.reserve_ai_tab("p1", &req).unwrap();
+    reg.reserve_ai_tab("p2", &request("main", "https://b.example/"))
+        .unwrap();
+
+    assert!(reg.has_live_profile_tab("work"));
+    assert!(!reg.has_live_profile_tab("personal"));
+
+    reg.transition("p1", crate::browser::registry::Lifecycle::Destroyed)
+        .unwrap();
+    assert!(!reg.has_live_profile_tab("work"));
+}

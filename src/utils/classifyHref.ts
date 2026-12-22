@@ -25,8 +25,9 @@ const URI_SCHEME_RE = /^[a-z][a-z0-9+.-]+:/i;
  * the right open path.
  */
 export function classifyHref(href: string): LinkKind {
-  if (!href) return "filepath";
-  if (href.startsWith("#")) return "fragment";
-  if (URI_SCHEME_RE.test(href)) return "external";
+  const trimmed = href.trim();
+  if (!trimmed) return "filepath";
+  if (trimmed.startsWith("#")) return "fragment";
+  if (URI_SCHEME_RE.test(trimmed)) return "external";
   return "filepath";
 }

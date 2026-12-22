@@ -300,4 +300,14 @@ describe("openLinkTarget", () => {
     expect(mockEmit).not.toHaveBeenCalled();
     expect(openUrlMock).not.toHaveBeenCalled();
   });
+
+  it("trims whitespace and blocks leading-whitespace javascript: schemes", async () => {
+    const nav = vi.fn(() => true);
+    await openLinkTarget("  #trimmed", SOURCE, nav);
+    expect(nav).toHaveBeenCalledWith("trimmed");
+
+    await openLinkTarget("  javascript:alert(1)", SOURCE, null);
+    expect(openUrlMock).not.toHaveBeenCalled();
+    expect(mockEmit).not.toHaveBeenCalled();
+  });
 });

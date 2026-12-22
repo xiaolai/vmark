@@ -92,7 +92,13 @@ function clampByte(v: number): number {
   return Math.max(0, Math.min(255, Math.round(v)));
 }
 
-/** Parse `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, or basic keywords. */
+function parseAlpha(raw?: string): number {
+  if (raw === undefined) return 1;
+  const value = raw.endsWith("%") ? Number(raw.slice(0, -1)) / 100 : Number(raw);
+  return Math.max(0, Math.min(1, value));
+}
+
+/** Parse `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, CSS Color 4 `rgb(r g b / a)`, or basic keywords. */
 export function parseRgba(raw: string): RGBA | null {
   const trimmed = raw.trim().toLowerCase();
   if (!trimmed) return null;
@@ -115,16 +121,17 @@ export function parseRgba(raw: string): RGBA | null {
     return [r, g, b, a];
   }
 
-  const rgb = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/.exec(trimmed);
+  const rgb =
+    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+%?))?\s*\)$/.exec(trimmed) ??
+    /^rgba?\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+%?))?\s*\)$/.exec(trimmed);
   if (rgb) {
-    const a = rgb[4] !== undefined ? Math.max(0, Math.min(1, Number(rgb[4]))) : 1;
-    return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3]), a];
+    return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3]), parseAlpha(rgb[4])];
   }
 
   return null;
 }
 
-export function compositeOver(fg: RGBA, bg: RGB): RGB {
+function compositeOver(fg: RGBA, bg: RGB): RGB {
   const a = Math.max(0, Math.min(1, fg[3]));
   return [
     fg[0] * a + bg[0] * (1 - a),
@@ -133,7 +140,7 @@ export function compositeOver(fg: RGBA, bg: RGB): RGB {
   ];
 }
 
-export function toHex(rgb: RGB): string {
+function toHex(rgb: RGB): string {
   const [r, g, b] = rgb;
   return (
     "#" +
@@ -146,7 +153,7 @@ function channelToLinear(c: number): number {
   return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
 }
 
-export function relativeLuminance(rgb: RGB): number {
+function relativeLuminance(rgb: RGB): number {
   return (
     0.2126 * channelToLinear(rgb[0]) +
     0.7152 * channelToLinear(rgb[1]) +
@@ -185,10 +192,10 @@ export function ensureContrast(fg: RGB, bg: RGB, minRatio: number): string {
   return toHex(target);
 }
 
-function resolveRgb(raw: string, fallback: RGB): RGB {
+function resolveRgb(raw: string, fallback: RGB, base?: RGB): RGB {
   const parsed = parseRgba(raw);
   if (!parsed) return fallback;
-  return [parsed[0], parsed[1], parsed[2]];
+  return parsed[3] < 1 ? compositeOver(parsed, base ?? fallback) : [parsed[0], parsed[1], parsed[2]];
 }
 
 function resolveOverlayHex(raw: string, base: RGB, fallbackAlpha: number): string {
@@ -198,88 +205,83 @@ function resolveOverlayHex(raw: string, base: RGB, fallbackAlpha: number): strin
   return toHex(compositeOver([parsed[0], parsed[1], parsed[2], alpha], base));
 }
 
-/** Build the live Mochie-style Mermaid palette from VMark design tokens. */
-export function resolveMermaidPalette(tokens: DiagramThemeTokens): MermaidPalette {
-  const bgFallback: RGB = tokens.isDark ? [35, 38, 43] : [238, 237, 237];
-  const fgFallback: RGB = tokens.isDark ? [214, 217, 222] : [26, 26, 26];
-  const bg = resolveRgb(tokens.bgColor, bgFallback);
-  const bgSec = resolveRgb(tokens.bgSecondary, tokens.isDark ? [46, 50, 58] : [222, 221, 221]);
-  const text = resolveRgb(tokens.textColor, fgFallback);
-  const textSec = resolveRgb(tokens.textSecondary, tokens.isDark ? [162, 168, 173] : [94, 94, 94]);
-  const accent = resolveRgb(tokens.accentPrimary, tokens.isDark ? [97, 171, 255] : [0, 92, 185]);
-  const caution = resolveRgb(tokens.alertCaution, tokens.isDark ? [250, 133, 128] : [184, 30, 41]);
+interface PaletteInputs {
+  isDark: boolean;
+  bg: RGB;
+  bgSec: RGB;
+  text: RGB;
+  textSec: RGB;
+  accent: RGB;
+  caution: RGB;
+  nodeRgb: RGB;
+  nodeBorderAlpha: number;
+  fontFamily: string;
+}
 
-  const baseNodeHex = resolveOverlayHex(tokens.accentBg, bg, tokens.isDark ? 0.14 : 0.1);
-  let nodeRgb: RGB = resolveRgb(baseNodeHex, bg);
-  // Keep nodes visibly separated from cluster backgrounds (`labelSoft`) on
-  // tinted themes (e.g., mint/sepia) where accent wash and secondary surface
-  // share the same hue and luminance.
-  if (contrastRatio(nodeRgb, bgSec) < 1.15) {
-    const liftTarget: RGB = tokens.isDark
-      ? compositeOver([accent[0], accent[1], accent[2], 0.24], bg)
-      : [255, 255, 255];
-    for (let step = 1; step <= 10; step += 1) {
-      const candidate = mixRgb(nodeRgb, liftTarget, step * 0.08);
-      if (contrastRatio(candidate, bgSec) >= 1.15) {
-        nodeRgb = candidate;
-        break;
-      }
-      if (step === 10) nodeRgb = candidate;
-    }
-  }
-  const node = toHex(nodeRgb);
-  const nodeBorder = toHex(compositeOver([accent[0], accent[1], accent[2], tokens.isDark ? 0.34 : 0.28], bg));
-  const border = toHex(compositeOver([text[0], text[1], text[2], tokens.isDark ? 0.22 : 0.16], bg));
-  const criticalRgb = compositeOver([caution[0], caution[1], caution[2], tokens.isDark ? 0.2 : 0.12], bg);
-
+function composePalette(p: PaletteInputs): MermaidPalette {
+  const criticalRgb = compositeOver([p.caution[0], p.caution[1], p.caution[2], p.isDark ? 0.2 : 0.12], p.bg);
   return {
-    isDark: tokens.isDark,
-    node,
-    nodeText: ensureContrast(accent, nodeRgb, 4.5),
-    nodeBorder,
-    line: ensureContrast(textSec, bg, 3.0),
-    border,
-    label: toHex(bg),
-    labelText: ensureContrast(text, bg, 4.5),
-    labelSoft: toHex(bgSec),
+    isDark: p.isDark,
+    node: toHex(p.nodeRgb),
+    nodeText: ensureContrast(p.accent, p.nodeRgb, 4.5),
+    nodeBorder: toHex(compositeOver([p.accent[0], p.accent[1], p.accent[2], p.nodeBorderAlpha], p.bg)),
+    line: ensureContrast(p.textSec, p.bg, 3.0),
+    border: toHex(compositeOver([p.text[0], p.text[1], p.text[2], p.isDark ? 0.22 : 0.16], p.bg)),
+    label: toHex(p.bg),
+    labelText: ensureContrast(p.text, p.bg, 4.5),
+    labelSoft: toHex(p.bgSec),
     critical: toHex(criticalRgb),
-    criticalText: ensureContrast(caution, criticalRgb, 4.5),
-    fontFamily: tokens.fontSans,
+    criticalText: ensureContrast(p.caution, criticalRgb, 4.5),
+    fontFamily: p.fontFamily,
     ...GEOMETRY,
   };
 }
 
-/**
- * Fixed light/dark palette for PNG export (independent of active app theme).
- * Shares Mochie geometry and hierarchy so exported PNGs match on-screen style.
- */
-export function resolveExportPalette(
-  theme: "light" | "dark",
-  fontFamily: string,
-): MermaidPalette {
+/** Build the live Mochie-style Mermaid palette from VMark design tokens. */
+export function resolveMermaidPalette(tokens: DiagramThemeTokens): MermaidPalette {
+  const bg = resolveRgb(tokens.bgColor, tokens.isDark ? [35, 38, 43] : [238, 237, 237]);
+  const bgSec = resolveRgb(tokens.bgSecondary, tokens.isDark ? [46, 50, 58] : [222, 221, 221], bg);
+  const text = resolveRgb(tokens.textColor, tokens.isDark ? [214, 217, 222] : [26, 26, 26], bg);
+  const textSec = resolveRgb(tokens.textSecondary, tokens.isDark ? [162, 168, 173] : [94, 94, 94], bg);
+  const accent = resolveRgb(tokens.accentPrimary, tokens.isDark ? [97, 171, 255] : [0, 92, 185], bg);
+  const caution = resolveRgb(tokens.alertCaution, tokens.isDark ? [250, 133, 128] : [184, 30, 41], bg);
+
+  let nodeRgb = resolveRgb(resolveOverlayHex(tokens.accentBg, bg, tokens.isDark ? 0.14 : 0.1), bg);
+  // Lift nodes off tinted clusters (e.g., mint/sepia) sharing the same hue/luminance.
+  if (contrastRatio(nodeRgb, bgSec) < 1.15) {
+    const liftTarget: RGB = tokens.isDark
+      ? compositeOver([accent[0], accent[1], accent[2], 0.24], bg)
+      : [255, 255, 255];
+    const baseNode = nodeRgb;
+    for (let step = 1; step <= 10; step += 1) {
+      const candidate = mixRgb(baseNode, liftTarget, step * 0.08);
+      if (contrastRatio(candidate, bgSec) >= 1.15 || step === 10) {
+        nodeRgb = candidate;
+        break;
+      }
+    }
+  }
+  return composePalette({
+    isDark: tokens.isDark, bg, bgSec, text, textSec, accent, caution, nodeRgb,
+    nodeBorderAlpha: tokens.isDark ? 0.34 : 0.28, fontFamily: tokens.fontSans,
+  });
+}
+
+/** Fixed light/dark palette for PNG export (independent of active app theme). */
+export function resolveExportPalette(theme: "light" | "dark", fontFamily: string): MermaidPalette {
   const isDark = theme === "dark";
   const bg: RGB = isDark ? [17, 24, 39] : [255, 255, 255];
-  const bgSec: RGB = isDark ? [31, 41, 55] : [245, 245, 245];
-  const text: RGB = isDark ? [243, 244, 246] : [26, 26, 26];
-  const textSec: RGB = isDark ? [156, 163, 175] : [107, 114, 128];
   const accent: RGB = isDark ? [96, 165, 250] : [0, 102, 204];
-  const caution: RGB = isDark ? [248, 113, 113] : [201, 33, 45];
-  const nodeRgb = compositeOver([accent[0], accent[1], accent[2], isDark ? 0.18 : 0.1], bg);
-  const criticalRgb = compositeOver([caution[0], caution[1], caution[2], isDark ? 0.2 : 0.12], bg);
-
-  return {
+  return composePalette({
     isDark,
-    node: toHex(nodeRgb),
-    nodeText: ensureContrast(accent, nodeRgb, 4.5),
-    nodeBorder: toHex(compositeOver([accent[0], accent[1], accent[2], isDark ? 0.36 : 0.28], bg)),
-    line: ensureContrast(textSec, bg, 3.0),
-    border: toHex(compositeOver([text[0], text[1], text[2], isDark ? 0.22 : 0.16], bg)),
-    label: toHex(bg),
-    labelText: ensureContrast(text, bg, 4.5),
-    labelSoft: toHex(bgSec),
-    critical: toHex(criticalRgb),
-    criticalText: ensureContrast(caution, criticalRgb, 4.5),
+    bg,
+    bgSec: isDark ? [31, 41, 55] : [245, 245, 245],
+    text: isDark ? [243, 244, 246] : [26, 26, 26],
+    textSec: isDark ? [156, 163, 175] : [107, 114, 128],
+    accent,
+    caution: isDark ? [248, 113, 113] : [201, 33, 45],
+    nodeRgb: compositeOver([accent[0], accent[1], accent[2], isDark ? 0.18 : 0.1], bg),
+    nodeBorderAlpha: isDark ? 0.36 : 0.28,
     fontFamily,
-    ...GEOMETRY,
-  };
+  });
 }

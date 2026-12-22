@@ -137,11 +137,12 @@ describe("mermaid 12 defaults are pinned to the v11 rendering", () => {
 
     await renderMermaidForExport("graph TD; A", "dark");
 
-    // The export call is the one carrying the export theme; the last call is
-    // the restored live config.
+    // The export call uses theme "base" with darkMode: true from its fixed
+    // export palette; the last call is the restored live config.
     const exportCall = mockInitialize.mock.calls
-      .map((call) => call[0] as { theme?: string; layout?: string; look?: string })
-      .find((cfg) => cfg.theme === "dark");
+      .map((call) => call[0] as { theme?: string; layout?: string; look?: string; themeVariables?: { darkMode?: boolean } })
+      .find((cfg) => cfg.themeVariables?.darkMode === true);
+    expect(exportCall?.theme).toBe("base");
     expect(exportCall?.layout).toBe("dagre");
     expect(exportCall?.look).toBe("classic");
   });
@@ -155,12 +156,14 @@ describe("renderMermaidForExport", () => {
     const svg = await renderMermaidForExport("graph TD; A", "dark");
 
     expect(svg).toBe("<svg>live</svg>");
-    const themes = mockInitialize.mock.calls.map(
-      (call) => (call[0] as { theme: string }).theme,
+    const calls = mockInitialize.mock.calls.map(
+      (call) => call[0] as { theme: string; themeVariables?: { darkMode?: boolean } },
     );
-    expect(themes).toContain("dark");
+    expect(calls.every((cfg) => cfg.theme === "base")).toBe(true);
+    expect(calls.some((cfg) => cfg.themeVariables?.darkMode === true)).toBe(true);
     // Last initialize call must be the restored live config.
-    expect(themes.at(-1)).toBe("base");
+    expect(calls.at(-1)?.theme).toBe("base");
+    expect(calls.at(-1)?.themeVariables?.darkMode).toBe(false);
   });
 
   it("returns null when the module fails to load (null-on-failure contract)", async () => {
@@ -198,14 +201,16 @@ describe("renderMermaidForExport", () => {
     // Track which global config is active when each render STARTS —
     // mermaid reads the global config during render, so a live render
     // that starts while the export config is active would use it.
-    let activeTheme = "none";
+    let activeDarkMode = false;
     mockInitialize.mockImplementation((config: unknown) => {
-      activeTheme = (config as { theme: string }).theme;
+      activeDarkMode = Boolean(
+        (config as { themeVariables?: { darkMode?: boolean } }).themeVariables?.darkMode,
+      );
     });
     mockRender.mockImplementation(async () => {
-      const themeAtStart = activeTheme;
+      const darkAtStart = activeDarkMode;
       await new Promise((resolve) => setTimeout(resolve, 0));
-      return { svg: `<svg data-theme="${themeAtStart}"></svg>` };
+      return { svg: `<svg data-dark="${String(darkAtStart)}"></svg>` };
     });
 
     const { renderMermaid, renderMermaidForExport } = await loadPlugin();
@@ -216,8 +221,8 @@ describe("renderMermaidForExport", () => {
       renderMermaid("graph TD; B"),
     ]);
 
-    expect(exportSvg).toContain('data-theme="dark"');
-    expect(liveSvg).toContain('data-theme="base"');
+    expect(exportSvg).toContain('data-dark="true"');
+    expect(liveSvg).toContain('data-dark="false"');
   });
 });
 

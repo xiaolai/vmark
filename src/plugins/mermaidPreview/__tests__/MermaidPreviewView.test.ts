@@ -7,7 +7,7 @@
  * a real engine). A render is observed via `mermaid.render` and the DOM.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 
 vi.mock("@/plugins/shared/diagramCleanup", () => ({ cleanupDescendants: vi.fn() }));
 
@@ -63,6 +63,15 @@ const flushRender = () => vi.advanceTimersByTimeAsync(0);
 
 /** The diagram sources mermaid was asked to render, in order. */
 const mermaidSources = () => mockMermaidRender.mock.calls.map(([, source]) => source as string);
+
+// Preload lazy mermaid styling helpers so fake-timer microtask flushing matches production cache hits.
+beforeAll(async () => {
+  await Promise.all([
+    import("@/plugins/mermaid/colorPalette"),
+    import("@/plugins/mermaid/themeConfig"),
+    import("@/plugins/mermaid/svgPostProcess"),
+  ]);
+});
 
 beforeEach(() => {
   registerDiagramPreviewers();

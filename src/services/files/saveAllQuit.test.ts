@@ -39,7 +39,6 @@ vi.mock("sonner", () => ({
 
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { toast } from "sonner";
 import { useTabStore } from "@/stores/tabStore";
 import { useDocumentStore } from "@/stores/documentStore";
@@ -48,7 +47,7 @@ import { runSaveAllQuitFlow } from "@/services/files/saveAllQuit";
 import { statefulFs } from "@/test/statefulFsFake";
 import {
   QUIT_CAPTURE_FINISHED_EVENT,
-  QUIT_WINDOW_RESOLVED_EVENT,
+  QUIT_WINDOW_RESOLVED_COMMAND,
 } from "@/services/windowClose/quitCaptureBarrier";
 import {
   WINDOW,
@@ -95,14 +94,12 @@ function fakeCaptureBarrier() {
     }
     return () => {};
   });
-  vi.mocked(getCurrentWebviewWindow).mockReturnValue({
-    emit: async (event: string, payload: { label: string }) => {
-      if (event !== QUIT_WINDOW_RESOLVED_EVENT) return;
-      const disk = statefulFs.has(DOC) ? statefulFs.read(DOC) : null;
-      reports.push({ payload, disk, closedBefore: closed.length });
-      answer?.({ payload: { label: payload.label, proceed: rustProceeds } });
-    },
-  } as unknown as ReturnType<typeof getCurrentWebviewWindow>);
+  statefulFs.stubCommand(QUIT_WINDOW_RESOLVED_COMMAND, (payload) => {
+    const disk = statefulFs.has(DOC) ? statefulFs.read(DOC) : null;
+    reports.push({ payload, disk, closedBefore: closed.length });
+    answer?.({ payload: { label: WINDOW, proceed: rustProceeds } });
+    answer?.({ payload: { label: "doc-1", proceed: rustProceeds } });
+  });
 }
 
 beforeEach(() => {
@@ -277,7 +274,7 @@ describe("Save All and Quit — the hot-exit capture", () => {
 
     expect(reports).toEqual([
       {
-        payload: { label: WINDOW, discardedTabIds: [], settled: [] },
+        payload: { discardedTabIds: [], settled: [] },
         disk: EDITED,
         closedBefore: 0,
       },

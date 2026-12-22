@@ -44,4 +44,11 @@ describe("classifyHref", () => {
     expect(classifyHref("./笔记/第一章.md")).toBe("filepath");
     expect(classifyHref("#标题")).toBe("fragment");
   });
+
+  it("trims surrounding whitespace before classifying schemes and fragments", () => {
+    expect(classifyHref("  javascript:alert(1)")).toBe("external");
+    expect(classifyHref("\t https://example.com  ")).toBe("external");
+    expect(classifyHref("  #section  ")).toBe("fragment");
+    expect(classifyHref("   ")).toBe("filepath");
+  });
 });

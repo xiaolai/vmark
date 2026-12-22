@@ -235,3 +235,51 @@ fn after_forget_window_nothing_can_be_registered_under_that_label_again() {
     );
     assert!(reg.create("t4", "main").is_ok());
 }
+
+#[test]
+fn dying_window_cannot_resurrect_or_clear_standing_grants_after_forget_window() {
+    use crate::browser::mint::set_standing_grants_at;
+    use crate::browser::origin_guard::StandingGrant;
+
+    let grant = |origin: &str| StandingGrant {
+        origin_pattern: origin.into(),
+        operations: vec!["click".into()],
+    };
+    let s = Arc::new(surface_with(&[("t1", "main")]));
+    let old_instance = s.registry.lock().unwrap().window_instance("main");
+    set_standing_grants_at(&s, "main", old_instance, vec![grant("https://old.com")]).unwrap();
+
+    // Lock order proof: while grants is held, forget_window MUST already hold
+    // registry (registry → grants) so no grant sync can race past the tombstone.
+    let grants_guard = s.grants.lock().unwrap();
+    let (done_tx, done_rx) = mpsc::channel();
+    let worker = {
+        let s = Arc::clone(&s);
+        thread::spawn(move || done_tx.send(forget_window(&s, "main")).unwrap())
+    };
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while s.registry.try_lock().is_ok() {
+        assert!(Instant::now() < deadline, "forget_window never locked registry");
+        thread::sleep(Duration::from_millis(5));
+    }
+    assert!(done_rx.try_recv().is_err());
+    drop(grants_guard);
+    done_rx.recv_timeout(Duration::from_secs(5)).unwrap().unwrap();
+    worker.join().unwrap();
+    assert!(!s.grants.lock().unwrap().contains_key("main"));
+
+    // Late grant sync from the dying window is refused while closed.
+    assert!(set_standing_grants_at(&s, "main", old_instance, vec![grant("https://stale.com")]).is_err());
+    assert!(!s.grants.lock().unwrap().contains_key("main"));
+
+    // After rebuild reopens "main", the replacement's grants cannot be
+    // resurrected or wiped by the old instance's late call.
+    s.registry.lock().unwrap().reopen_window_label("main");
+    let new_instance = s.registry.lock().unwrap().window_instance("main");
+    assert_ne!(new_instance, old_instance);
+    set_standing_grants_at(&s, "main", new_instance, vec![grant("https://new.com")]).unwrap();
+    assert!(set_standing_grants_at(&s, "main", old_instance, vec![grant("https://stale.com")]).is_err());
+    assert!(set_standing_grants_at(&s, "main", old_instance, vec![]).is_err());
+    let live = s.grants.lock().unwrap();
+    assert_eq!(live.get("main").unwrap()[0].origin_pattern, "https://new.com");
+}

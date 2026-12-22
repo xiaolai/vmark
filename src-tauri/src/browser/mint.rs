@@ -18,11 +18,13 @@
 //! @coordinates-with browser/authorize.rs — the decision this authority feeds
 //! @coordinates-with browser/one_shot.rs — consumption of what is minted here
 
+use crate::browser::ai_guards::lock_failure;
 use crate::browser::one_shot::{OneShot, OneShotTarget};
 use crate::browser::operation;
 use crate::browser::origin_guard::{self, StandingGrant};
-use crate::browser::registry::AutomationMode;
+use crate::browser::registry::{AutomationMode, BrowserError};
 use crate::browser::surface::BrowserSurface;
+use crate::command_error::CommandError;
 use sha2::{Digest, Sha256};
 
 /// Cap on live single-use authorizations. An untrusted MCP client drives the
@@ -205,43 +207,43 @@ pub(crate) fn attach_ai_tab(
 /// indefinitely — the user revokes access and it silently does not take. Clearing
 /// fails CLOSED: the worst case is the user re-approves, versus authority outliving
 /// its revocation.
-pub(crate) fn set_standing_grants(
+fn validate_standing_grants(grants: &[StandingGrant]) -> Result<(), String> {
+    if grants.len() > MAX_GRANTS {
+        return Err(format!("too many grants (max {MAX_GRANTS})"));
+    }
+    for g in grants {
+        if !origin_guard::is_origin_pattern(&g.origin_pattern) {
+            return Err(format!("not a valid origin pattern: '{}'", g.origin_pattern));
+        }
+        for op in &g.operations {
+            if !operation::is_known_operation(op) {
+                return Err(format!("not a browser operation: '{op}'"));
+            }
+            if operation::NEVER_AUTOMATED.contains(&op.as_str())
+                || operation::NEVER_GRANTABLE.contains(&op.as_str())
+            {
+                return Err(format!("operation '{op}' can never be granted standing authority"));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Mirror ONE window instance's grants under `registry → grants` lock order.
+/// Refuses closed or superseded instances without touching `grants`, so a late
+/// call from a dying `"main"` window cannot resurrect or clear a replacement's slice.
+pub(crate) fn set_standing_grants_at(
     state: &BrowserSurface,
     window_label: &str,
+    window_instance: u64,
     grants: Vec<StandingGrant>,
-) -> Result<(), String> {
-    let validated = (|| -> Result<(), String> {
-        if grants.len() > MAX_GRANTS {
-            return Err(format!("too many grants (max {MAX_GRANTS})"));
-        }
-        for g in &grants {
-            if !origin_guard::is_origin_pattern(&g.origin_pattern) {
-                return Err(format!(
-                    "not a valid origin pattern: '{}'",
-                    g.origin_pattern
-                ));
-            }
-            for op in &g.operations {
-                if !operation::is_known_operation(op) {
-                    return Err(format!("not a browser operation: '{op}'"));
-                }
-                // Refuse authority a standing grant can never confer: `upload` is
-                // NEVER_AUTOMATED and `eval`/`session` are NEVER_GRANTABLE, so the
-                // guard rejects them regardless. Storing them is inert state that
-                // misrepresents what the user has allowed.
-                if operation::NEVER_AUTOMATED.contains(&op.as_str())
-                    || operation::NEVER_GRANTABLE.contains(&op.as_str())
-                {
-                    return Err(format!(
-                        "operation '{op}' can never be granted standing authority"
-                    ));
-                }
-            }
-        }
-        Ok(())
-    })();
-
-    let mut by_window = state.grants.lock().map_err(|e| e.to_string())?;
+) -> Result<(), CommandError> {
+    let validated = validate_standing_grants(&grants);
+    let reg = state.registry.lock().map_err(lock_failure)?;
+    if reg.window_closed(window_label) || reg.window_instance(window_label) != window_instance {
+        return Err(BrowserError::WindowClosed(window_label.to_string()).into());
+    }
+    let mut by_window = state.grants.lock().map_err(lock_failure)?;
     match validated {
         Ok(()) if grants.is_empty() => {
             by_window.remove(window_label);
@@ -252,12 +254,40 @@ pub(crate) fn set_standing_grants(
             Ok(())
         }
         Err(reason) => {
-            // Fail CLOSED — see the doc comment. Never retain prior authority past a
-            // failed replacement; only THIS window's, since only it sent the batch.
+            // Fail CLOSED — never retain prior authority past a failed replacement.
             by_window.remove(window_label);
-            Err(reason)
+            Err(CommandError::invalid_input(reason))
         }
     }
+}
+
+#[cfg(test)]
+pub(crate) fn set_standing_grants(
+    state: &BrowserSurface,
+    window_label: &str,
+    grants: Vec<StandingGrant>,
+) -> Result<(), String> {
+    let instance = state
+        .registry
+        .lock()
+        .map_err(|e| e.to_string())?
+        .window_instance(window_label);
+    set_standing_grants_at(state, window_label, instance, grants).map_err(|e| e.to_string())
+}
+
+/// Ensure no non-terminal tab is bound to `profile` before deleting its store.
+pub(crate) fn ensure_profile_idle(state: &BrowserSurface, profile: &str) -> Result<(), CommandError> {
+    let has_live = state
+        .registry
+        .lock()
+        .map_err(lock_failure)?
+        .has_live_profile_tab(profile);
+    if has_live {
+        return Err(CommandError::conflict(format!(
+            "profile '{profile}' is still open in a live browser tab"
+        )));
+    }
+    Ok(())
 }
 
 #[cfg(test)]

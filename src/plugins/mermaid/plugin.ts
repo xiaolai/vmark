@@ -14,23 +14,27 @@ import {
   readDiagramThemeTokens,
   serializeDiagramThemeTokens,
 } from "@/plugins/shared/diagramThemeTokens";
-import { resolveMermaidPalette, type MermaidPalette } from "./colorPalette";
-import {
-  buildExportMermaidConfig,
-  buildMermaidRenderOptions,
-  buildMermaidThemeCSS,
-  buildMermaidThemeVariables,
-  detectMermaidFamily,
-} from "./themeConfig";
+import type { MermaidPalette } from "./colorPalette";
+import type { MermaidThemeVariables } from "./themeConfig";
 import { cleanupMermaidContainer, getMonoFontSize } from "./renderDomUtils";
 import { MERMAID_V11_RENDERING } from "./constants";
-import { styleMermaidSvg } from "./svgPostProcess";
 import { ensureSvgSize } from "./ensureSvgSize";
+
+interface MermaidStyling {
+  resolveMermaidPalette: typeof import("./colorPalette").resolveMermaidPalette;
+  buildExportMermaidConfig: typeof import("./themeConfig").buildExportMermaidConfig;
+  buildMermaidRenderOptions: typeof import("./themeConfig").buildMermaidRenderOptions;
+  buildMermaidThemeCSS: typeof import("./themeConfig").buildMermaidThemeCSS;
+  buildMermaidThemeVariables: typeof import("./themeConfig").buildMermaidThemeVariables;
+  detectMermaidFamily: typeof import("./themeConfig").detectMermaidFamily;
+  styleMermaidSvg: typeof import("./svgPostProcess").styleMermaidSvg;
+}
 
 const EXPORT_FONT_FAMILY = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-// Lazy-loaded mermaid instance
+// Lazy-loaded mermaid instance and Mochie styling helpers (keeps cold-start small).
 let mermaidModule: typeof import("mermaid") | null = null;
+let mermaidStyling: MermaidStyling | null = null;
 let mermaidLoadPromise: Promise<typeof import("mermaid")> | null = null;
 
 // Track the applied config (token snapshot + font size + family + strict) for re-initialization
@@ -41,12 +45,26 @@ let appliedConfigKey: string | null = null;
 let observedConfigKey: string | null = null;
 
 async function loadMermaid(): Promise<typeof import("mermaid")> {
-  if (mermaidModule) return mermaidModule;
+  if (mermaidModule && mermaidStyling) return mermaidModule;
   if (mermaidLoadPromise) return mermaidLoadPromise;
 
-  const promise: Promise<typeof import("mermaid")> = import("mermaid").then(
-    (mod) => {
+  const promise: Promise<typeof import("mermaid")> = Promise.all([
+    import("mermaid"),
+    import("./colorPalette"),
+    import("./themeConfig"),
+    import("./svgPostProcess"),
+  ]).then(
+    ([mod, colorPalette, themeConfig, svgPostProcess]) => {
       mermaidModule = mod;
+      mermaidStyling = {
+        resolveMermaidPalette: colorPalette.resolveMermaidPalette,
+        buildExportMermaidConfig: themeConfig.buildExportMermaidConfig,
+        buildMermaidRenderOptions: themeConfig.buildMermaidRenderOptions,
+        buildMermaidThemeCSS: themeConfig.buildMermaidThemeCSS,
+        buildMermaidThemeVariables: themeConfig.buildMermaidThemeVariables,
+        detectMermaidFamily: themeConfig.detectMermaidFamily,
+        styleMermaidSvg: svgPostProcess.styleMermaidSvg,
+      };
       return mod;
     },
     (error) => {
@@ -81,13 +99,38 @@ function computeConfigKey(family: string, strict: boolean): string {
   return `${computeThemeKey()}|${family}|${strict ? "strict" : "normal"}`;
 }
 
+function buildInitializeConfig(options: {
+  palette: MermaidPalette;
+  fontFamily: string;
+  fontSize: number;
+  strict: boolean;
+  themeVariables: MermaidThemeVariables;
+  themeCSS: string;
+}) {
+  const { palette, fontFamily, fontSize, strict, themeVariables, themeCSS } = options;
+  return {
+    startOnLoad: false,
+    theme: "base" as const,
+    // "antiscript" preserves author `style`/`classDef` directives while stripping scripts.
+    securityLevel: (strict ? "strict" : "antiscript") as "strict" | "antiscript",
+    ...(strict ? { htmlLabels: false } : {}),
+    ...MERMAID_V11_RENDERING,
+    ...mermaidStyling!.buildMermaidRenderOptions(palette, fontSize, strict),
+    fontFamily,
+    fontSize,
+    themeVariables,
+    themeCSS,
+  };
+}
+
 /**
  * Initialize Mermaid with Mochie-aligned theme variables, CSS, and spacing
  * derived from VMark's live design tokens.
  */
 function applyMermaidConfig(family = "", strict = false): MermaidPalette {
   const tokens = readDiagramThemeTokens();
-  const palette = resolveMermaidPalette(tokens);
+  const styling = mermaidStyling!;
+  const palette = styling.resolveMermaidPalette(tokens);
   const key = computeConfigKey(family, strict);
   if (!mermaidModule) {
     appliedConfigKey = key;
@@ -95,23 +138,16 @@ function applyMermaidConfig(family = "", strict = false): MermaidPalette {
     return palette;
   }
 
-  const themeVariables = buildMermaidThemeVariables(tokens, currentFontSize);
-  const themeCSS = buildMermaidThemeCSS(family, palette, currentFontSize);
-  const renderOptions = buildMermaidRenderOptions(palette, currentFontSize, strict);
-
-  mermaidModule.default.initialize({
-    startOnLoad: false,
-    theme: "base",
-    // "antiscript" preserves author `style`/`classDef` directives while stripping scripts.
-    securityLevel: strict ? "strict" : "antiscript",
-    ...(strict ? { htmlLabels: false } : {}),
-    ...MERMAID_V11_RENDERING,
-    ...renderOptions,
-    fontFamily: palette.fontFamily,
-    fontSize: currentFontSize,
-    themeVariables,
-    themeCSS,
-  });
+  mermaidModule.default.initialize(
+    buildInitializeConfig({
+      palette,
+      fontFamily: palette.fontFamily,
+      fontSize: currentFontSize,
+      strict,
+      themeVariables: styling.buildMermaidThemeVariables(tokens, currentFontSize),
+      themeCSS: styling.buildMermaidThemeCSS(family, palette, currentFontSize),
+    }),
+  );
   appliedConfigKey = key;
   observedConfigKey = computeThemeKey();
   return palette;
@@ -157,7 +193,8 @@ export async function renderMermaid(
 
   return withRenderLock(async () => {
     currentFontSize = getMonoFontSize();
-    const family = detectMermaidFamily(content);
+    const styling = mermaidStyling!;
+    const family = styling.detectMermaidFamily(content);
     const diagramId =
       id ?? `mermaid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
@@ -165,9 +202,9 @@ export async function renderMermaid(
       const palette =
         strict || appliedConfigKey !== computeConfigKey(family, strict)
           ? applyMermaidConfig(family, strict)
-          : resolveMermaidPalette(readDiagramThemeTokens());
+          : styling.resolveMermaidPalette(readDiagramThemeTokens());
       const { svg } = await mermaidModule!.default.render(diagramId, content);
-      return ensureSvgSize(styleMermaidSvg(svg, family, palette));
+      return ensureSvgSize(styling.styleMermaidSvg(svg, family, palette));
     } catch (error) {
       diagramWarn("Failed to render diagram:", error);
       return null;
@@ -194,31 +231,29 @@ export async function renderMermaidForExport(
   }
 
   return withRenderLock(async () => {
-    const family = detectMermaidFamily(content);
-    const exportTheme = theme === "dark" ? "dark" : "default";
-    const { palette, themeVariables, themeCSS } = buildExportMermaidConfig(
+    const styling = mermaidStyling!;
+    const family = styling.detectMermaidFamily(content);
+    const { palette, themeVariables, themeCSS } = styling.buildExportMermaidConfig(
       theme,
       EXPORT_FONT_FAMILY,
       currentFontSize,
       family,
     );
-    const renderOptions = buildMermaidRenderOptions(palette, currentFontSize, false);
     const diagramId = `export-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
     try {
-      mermaidModule!.default.initialize({
-        startOnLoad: false,
-        theme: exportTheme,
-        securityLevel: "antiscript",
-        ...MERMAID_V11_RENDERING,
-        ...renderOptions,
-        fontFamily: EXPORT_FONT_FAMILY,
-        fontSize: currentFontSize,
-        themeVariables,
-        themeCSS,
-      });
+      mermaidModule!.default.initialize(
+        buildInitializeConfig({
+          palette,
+          fontFamily: EXPORT_FONT_FAMILY,
+          fontSize: currentFontSize,
+          strict: false,
+          themeVariables,
+          themeCSS,
+        }),
+      );
       const { svg } = await mermaidModule!.default.render(diagramId, content);
-      return ensureSvgSize(styleMermaidSvg(svg, family, palette));
+      return ensureSvgSize(styling.styleMermaidSvg(svg, family, palette));
     } catch (error) {
       diagramWarn("Failed to render export diagram:", error);
       return null;

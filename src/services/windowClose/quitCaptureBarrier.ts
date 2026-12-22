@@ -22,14 +22,14 @@
  * @module services/windowClose/quitCaptureBarrier
  */
 
+import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { safeUnlisten } from "@/utils/safeUnlisten";
 
 type CloseLog = (label: string, ...args: unknown[]) => void;
 
-/** Webview → Rust: this window's documents are resolved; it waits for the capture. */
-export const QUIT_WINDOW_RESOLVED_EVENT = "quit:window-resolved";
+/** Webview → Rust command: this window's documents are resolved; it waits for the capture. */
+export const QUIT_WINDOW_RESOLVED_COMMAND = "quit_window_resolved";
 /** Rust → webview: `{ label, proceed }` — close now, or stay open. */
 export const QUIT_CAPTURE_FINISHED_EVENT = "quit:capture-finished";
 
@@ -63,8 +63,7 @@ export async function awaitQuitCapture(
       if (reply?.label === windowLabel) answer(reply.proceed);
     });
     log(windowLabel, "documents resolved — waiting for the quit session capture");
-    await getCurrentWebviewWindow().emit(QUIT_WINDOW_RESOLVED_EVENT, {
-      label: windowLabel,
+    await invoke(QUIT_WINDOW_RESOLVED_COMMAND, {
       discardedTabIds: [...discarded],
       settled: [...settled].map(([tabId, content]) => ({ tabId, content })),
     });

@@ -47,7 +47,7 @@ vi.mock("mermaid", () => ({
   },
 }));
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { MermaidPreviewView, getMermaidPreviewView } from "./MermaidPreviewView";
 import { registerDiagramPreviewers } from "@/services/assembly/registerDiagramPreviewers";
 
@@ -55,6 +55,15 @@ const ANCHOR = { top: 100, left: 200, bottom: 120, right: 250 };
 
 /** Let the async mermaid render chain (lazy import, render lock) settle. */
 const flushRender = () => vi.advanceTimersByTimeAsync(0);
+
+// Preload lazy mermaid styling helpers so fake-timer microtask flushing matches production cache hits.
+beforeAll(async () => {
+  await Promise.all([
+    import("@/plugins/mermaid/colorPalette"),
+    import("@/plugins/mermaid/themeConfig"),
+    import("@/plugins/mermaid/svgPostProcess"),
+  ]);
+});
 
 beforeEach(() => {
   registerDiagramPreviewers();

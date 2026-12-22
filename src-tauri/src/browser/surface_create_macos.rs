@@ -145,7 +145,23 @@ fn create_webview(
 /// Forget a named profile's on-disk data — the native half of the
 /// management UI's "Remove profile". Main-thread; no-op for an unknown profile.
 pub fn forget_profile(app: &AppHandle, profile: String) -> Result<(), NativeSurfaceError> {
+    let app_handle = app.clone();
     super::on_main(app, move |mtm| {
+        use tauri::Manager;
+        // Re-check under the main thread right before store deletion so a tab
+        // opened after the command-level check cannot flush stale cookies back.
+        if let Some(state) = app_handle.try_state::<crate::browser::surface::BrowserSurface>() {
+            let live = state
+                .registry
+                .lock()
+                .map_err(|_| NativeSurfaceError::Unclassified("browser registry lock poisoned".into()))?
+                .has_live_profile_tab(&profile);
+            if live {
+                return Err(NativeSurfaceError::Unclassified(format!(
+                    "profile '{profile}' is still open in a live browser tab"
+                )));
+            }
+        }
         super::browser_store::forget_profile(&profile, mtm)
     })
 }

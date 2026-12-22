@@ -57,6 +57,8 @@ const nightTokens: DiagramThemeTokens = {
 describe("detectMermaidFamily", () => {
   it("extracts diagram family after frontmatter, directives, and comments", () => {
     expect(detectMermaidFamily("flowchart LR\n  A --> B")).toBe("flowchart");
+    expect(detectMermaidFamily("flowchart-v2 LR\n  A --> B")).toBe("flowchart");
+    expect(detectMermaidFamily("flowchart-elk LR\n  A --> B")).toBe("flowchart");
     expect(detectMermaidFamily("  %% comment\nsequenceDiagram\n  A->>B: hi")).toBe("sequencediagram");
     expect(
       detectMermaidFamily("---\ntitle: Demo\n---\n%%{init: {'theme': 'dark'}}%%\nstateDiagram-v2\n  [*] --> A"),
@@ -121,13 +123,15 @@ describe("buildMermaidThemeVariables", () => {
 describe("buildMermaidThemeCSS", () => {
   const palette = resolveMermaidPalette(lightTokens);
 
-  it("emits low-specificity node fills, decision dashes, and edge-label masks for flowcharts", () => {
-    const css = buildMermaidThemeCSS("flowchart", palette, 14);
-    expect(css).toContain(":where(.label-container)");
-    expect(css).toContain(".vmark-decision");
-    expect(css).toContain(".edgeLabel .labelBkg");
-    expect(css).toContain(".edgePaths .flowchart-link");
-    expect(css).toContain("stroke-linecap:round");
+  it("emits low-specificity node fills, decision dashes, and edge-label masks for flowcharts and aliases", () => {
+    for (const family of ["flowchart", "flowchart-v2", "flowchart-elk"]) {
+      const css = buildMermaidThemeCSS(family, palette, 14);
+      expect(css).toContain(":where(.label-container)");
+      expect(css).toContain(".vmark-decision");
+      expect(css).toContain(".edgeLabel .labelBkg");
+      expect(css).toContain(".edgePaths .flowchart-link");
+      expect(css).toContain("stroke-linecap:round");
+    }
   });
 
   it("emits family-specific CSS for sequence, mindmap, gantt, and journey", () => {
@@ -155,11 +159,9 @@ describe("buildMermaidRenderOptions", () => {
 });
 
 describe("exportThemeVariables & buildExportMermaidConfig", () => {
-  it("keeps fixed light and dark palettes for PNG export", () => {
-    expect(exportThemeVariables.light.primaryColor).toBe("#f0f4f8");
-    expect(exportThemeVariables.light.primaryTextColor).toBe("#1a1a1a");
-    expect(exportThemeVariables.dark.primaryColor).toBe("#374151");
-    expect(exportThemeVariables.dark.primaryTextColor).toBe("#f3f4f6");
+  it("keeps only the fixed secondaryTextColor override for PNG export", () => {
+    expect(exportThemeVariables.light).toEqual({ secondaryTextColor: "#4b5563" });
+    expect(exportThemeVariables.dark).toEqual({ secondaryTextColor: "#d1d5db" });
   });
 
   it("builds Mochie-aligned export themeCSS and fontSize", () => {

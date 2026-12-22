@@ -47,13 +47,27 @@ function rgbOf(hex: string): readonly [number, number, number] {
 }
 
 describe("parseRgba", () => {
-  it("parses short/long hex, alpha hex, rgb/rgba, and keywords", () => {
+  it("parses short/long hex, alpha hex, legacy and CSS Color 4 rgb/rgba, and keywords", () => {
     expect(parseRgba("#fff")).toEqual([255, 255, 255, 1]);
     expect(parseRgba("#0066cc")).toEqual([0, 102, 204, 1]);
     expect(parseRgba("#0066cc80")?.[3]).toBeCloseTo(128 / 255, 3);
     expect(parseRgba("rgba(10, 20, 30, 0.25)")).toEqual([10, 20, 30, 0.25]);
+    expect(parseRgba("rgb(10 20 30 / 0.25)")).toEqual([10, 20, 30, 0.25]);
+    expect(parseRgba("rgb(10 20 30 / 50%)")).toEqual([10, 20, 30, 0.5]);
     expect(parseRgba("white")).toEqual([255, 255, 255, 1]);
     expect(parseRgba("not-a-color")).toBeNull();
+  });
+
+  it("composites CSS Color 4 translucent tokens over the canvas in resolveMermaidPalette", () => {
+    const base = themeToDiagramTokens(Object.values(themes)[0]);
+    const palette = resolveMermaidPalette({
+      ...base,
+      bgColor: "rgb(255 255 255 / 1)",
+      bgSecondary: "rgb(0 0 0 / 10%)",
+      accentBg: "rgb(0 102 204 / 20%)",
+    });
+    expect(palette.label).toBe("#ffffff");
+    expect(palette.labelSoft).toBe("#e6e6e6");
   });
 });
 

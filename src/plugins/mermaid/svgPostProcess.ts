@@ -18,16 +18,11 @@
  * @module plugins/mermaid/svgPostProcess
  */
 
+import { diagramWarn } from "@/utils/debug";
 import type { MermaidPalette } from "./colorPalette";
+import { EDGE_LABEL_FAMILIES, normalizeMermaidFamily } from "./themeConfig";
 
-const EDGE_LABEL_FAMILIES = new Set([
-  "flowchart",
-  "graph",
-  "statediagram-v2",
-  "classdiagram",
-  "classdiagram-v2",
-  "erdiagram",
-]);
+const DIAMOND_EPSILON = 0.5;
 
 function roundFlowchartAndClusterRects(root: Element, palette: MermaidPalette): boolean {
   let changed = false;
@@ -45,7 +40,12 @@ function roundFlowchartAndClusterRects(root: Element, palette: MermaidPalette): 
   for (const polygon of root.querySelectorAll(".node > polygon.label-container")) {
     // A diamond has four axis extrema, unlike a slanted input/output box.
     const points = polygon.getAttribute("points")?.trim().split(/[\s,]+/).map(Number);
-    if (points?.length === 8 && points[0] === points[4] && points[3] === points[7]) {
+    if (
+      points?.length === 8 &&
+      points.every(Number.isFinite) &&
+      Math.abs(points[0] - points[4]) <= DIAMOND_EPSILON &&
+      Math.abs(points[3] - points[7]) <= DIAMOND_EPSILON
+    ) {
       polygon.classList.add("vmark-decision");
       changed = true;
     }
@@ -158,13 +158,17 @@ export function styleMermaidSvg(
     return svg;
   }
 
-  if (doc.getElementsByTagName("parsererror").length > 0) return svg;
+  if (doc.getElementsByTagName("parsererror").length > 0) {
+    diagramWarn("Mermaid SVG post-process skipped due to XML parsererror");
+    return svg;
+  }
   const root = doc.documentElement;
   if (!root || root.tagName.toLowerCase() !== "svg") return svg;
 
-  const isFlowchart = family === "flowchart" || family === "graph";
-  const isState = family === "statediagram-v2";
-  const hasEdgeLabels = EDGE_LABEL_FAMILIES.has(family);
+  const normalized = normalizeMermaidFamily(family);
+  const isFlowchart = normalized === "flowchart" || normalized === "graph";
+  const isState = normalized === "statediagram-v2";
+  const hasEdgeLabels = EDGE_LABEL_FAMILIES.has(normalized);
 
   let changed = false;
   if (hasEdgeLabels) {

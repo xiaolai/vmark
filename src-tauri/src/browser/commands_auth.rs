@@ -29,7 +29,8 @@ use crate::browser::ai_guards::{lock_failure, require_browser_enabled, surface_f
 use crate::browser::authorize::{authorize_driver_op, command_still_fresh};
 use crate::browser::eval_outcome::eval_error;
 use crate::browser::mint::{
-    attach_ai_tab, mint_one_shot, parse_act_target, script_hash, set_standing_grants,
+    attach_ai_tab, ensure_profile_idle, mint_one_shot, parse_act_target, script_hash,
+    set_standing_grants_at,
 };
 use crate::browser::one_shot::OneShotTarget;
 use crate::browser::operation;
@@ -38,6 +39,7 @@ use crate::browser::profile_open::{self, ProfileOpen};
 use crate::browser::refusals::stale_command;
 use crate::browser::script_limit::ensure_script_within_limit;
 use crate::browser::surface::{self, AttachmentState, BrowserSurface};
+use crate::browser::window_instance::observe_invoking_window;
 use crate::command_error::CommandError;
 use tauri::{AppHandle, State};
 
@@ -59,7 +61,8 @@ pub async fn browser_set_grants(
     state: State<'_, BrowserSurface>,
     grants: Vec<StandingGrant>,
 ) -> Result<(), CommandError> {
-    set_standing_grants(&state, webview.label(), grants).map_err(CommandError::invalid_input)
+    let (window_label, window_instance) = observe_invoking_window(&state, &webview)?;
+    set_standing_grants_at(&state, &window_label, window_instance, grants)
 }
 
 /// Mint a single-use authorization from the user's "Allow once" (R5).
@@ -286,7 +289,12 @@ pub async fn browser_add_profile_open(
 /// Delete a named profile's on-disk WebKit data — user-initiated from the
 /// management UI's "Remove profile", so removal actually revokes the login.
 #[tauri::command]
-pub async fn browser_forget_profile(app: AppHandle, profile: String) -> Result<(), CommandError> {
+pub async fn browser_forget_profile(
+    app: AppHandle,
+    state: State<'_, BrowserSurface>,
+    profile: String,
+) -> Result<(), CommandError> {
     profile_open::validate_profile(&profile).map_err(CommandError::invalid_input)?;
+    ensure_profile_idle(&state, &profile)?;
     surface::forget_profile(&app, profile).map_err(|e| surface_failure(&e))
 }

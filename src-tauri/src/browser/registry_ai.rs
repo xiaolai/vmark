@@ -164,6 +164,17 @@ impl BrowserRegistry {
             }),
         }
     }
+    /// Whether any non-terminal tab is currently bound to `profile`.
+    pub fn has_live_profile_tab(&self, profile: &str) -> bool {
+        self.tabs.values().any(|entry| {
+            !entry.state.is_terminal()
+                && entry
+                    .ai_request
+                    .as_ref()
+                    .and_then(|req| req.profile.as_deref())
+                    == Some(profile)
+        })
+    }
 }
 
 #[cfg(test)]

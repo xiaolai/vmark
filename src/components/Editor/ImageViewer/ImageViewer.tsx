@@ -56,6 +56,7 @@ import "./ImageViewer.css";
 
 const EMPTY_SIZE: Size = { width: 0, height: 0 };
 const IDENTITY: ZoomState = { scale: 1, offsetX: 0, offsetY: 0 };
+let mountedViewers = 0;
 
 function measureStage(stage: HTMLElement | null): Size {
   if (!stage) return EMPTY_SIZE;
@@ -70,19 +71,23 @@ export function ImageViewer() {
   const alt = useImageViewerStore((s) => s.alt);
   const trigger = useImageViewerStore((s) => s.trigger);
   const openId = useImageViewerStore((s) => s.openId);
-
   const close = useCallback(() => {
     useImageViewerStore.getState().close();
   }, []);
 
-  // Leaving the editor (tab switch, Source mode) must not strand the store
-  // pointing at an image from the document that is gone.
-  useEffect(
-    () => () => {
-      useImageViewerStore.getState().close();
-    },
-    [],
-  );
+  // Only close when the last mounted viewer leaves OR the opening trigger was
+  // detached, so unmounting an inactive split pane keeps the active viewer open.
+  useEffect(() => {
+    mountedViewers += 1;
+    return () => {
+      mountedViewers -= 1;
+      const state = useImageViewerStore.getState();
+      if (!state.isOpen) return;
+      if (mountedViewers === 0 || (state.trigger && !state.trigger.isConnected)) {
+        state.close();
+      }
+    };
+  }, []);
 
   if (!isOpen || !src) return null;
   return (
@@ -170,13 +175,19 @@ function ImageViewerDialog({
     return () => stage.removeEventListener("wheel", onWheel);
   }, [natural]);
 
-  // A cached image can be complete before React attaches onLoad.
   useEffect(() => {
     const img = imgRef.current;
-    if (img?.complete && img.naturalWidth > 0) {
-      applyFit(img.naturalWidth, img.naturalHeight);
-    }
+    if (img?.complete && img.naturalWidth > 0) applyFit(img.naturalWidth, img.naturalHeight);
   }, [src, applyFit]);
+
+  useEffect(() => {
+    if (preset !== "fit" || !natural) return;
+    const onResize = () => {
+      setZoom({ scale: fitScale(natural, measureStage(stageRef.current)), offsetX: 0, offsetY: 0 });
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [preset, natural]);
   const handleLoad = (event: React.SyntheticEvent<HTMLImageElement>) => {
     const img = event.currentTarget;
     if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
@@ -267,6 +278,7 @@ function ImageViewerDialog({
             className="image-viewer-image"
             src={src}
             alt={alt}
+            hidden={errored}
             draggable={false}
             style={imageStyle}
             onLoad={handleLoad}

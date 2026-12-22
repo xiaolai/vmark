@@ -26,7 +26,7 @@ import {
 
 export type MermaidThemeVariables = Record<string, string | boolean>;
 
-const EDGE_LABEL_FAMILIES = new Set([
+export const EDGE_LABEL_FAMILIES = new Set([
   "flowchart",
   "graph",
   "statediagram-v2",
@@ -35,15 +35,21 @@ const EDGE_LABEL_FAMILIES = new Set([
   "erdiagram",
 ]);
 
+/** Normalize Mermaid diagram family aliases (e.g. `flowchart-v2`, `flowchart-elk` → `"flowchart"`). */
+export function normalizeMermaidFamily(family: string): string {
+  const lower = family.toLowerCase();
+  return lower.startsWith("flowchart-") ? "flowchart" : lower;
+}
+
 /**
- * Detect the lowercase Mermaid diagram family keyword from source text,
+ * Detect the normalized lowercase Mermaid diagram family keyword from source text,
  * skipping leading YAML frontmatter (`--- ... ---`) and `%%` comments/directives.
  */
 export function detectMermaidFamily(content: string): string {
   let clean = content.replace(/^\s*---[ \t]*\r?\n[\s\S]*?\r?\n[ \t]*---[ \t]*(?:\r?\n|$)/, "");
   clean = clean.replace(/%%\{[\s\S]*?\}%%/g, "");
   const match = /^(?:%%[^\n]*\n|\s)*([a-zA-Z0-9-]+)/.exec(clean);
-  return match?.[1]?.toLowerCase() ?? "";
+  return normalizeMermaidFamily(match?.[1] ?? "");
 }
 
 function buildVariablesFromPalette(
@@ -205,12 +211,13 @@ export function buildMermaidThemeCSS(
   palette: MermaidPalette,
   fontSize: number,
 ): string {
-  const isCleanFamily = family === "flowchart" || family === "graph" || family === "statediagram-v2";
-  const hasEdgeLabels = EDGE_LABEL_FAMILIES.has(family);
+  const normalized = normalizeMermaidFamily(family);
+  const isCleanFamily = normalized === "flowchart" || normalized === "graph" || normalized === "statediagram-v2";
+  const hasEdgeLabels = EDGE_LABEL_FAMILIES.has(normalized);
   return (
     (isCleanFamily ? cleanPresentationCSS(palette, fontSize) : "") +
     (hasEdgeLabels ? annotationPresentationCSS(palette, fontSize) : "") +
-    familyThemeCSS(family, palette)
+    familyThemeCSS(normalized, palette)
   );
 }
 
@@ -245,32 +252,15 @@ export function buildMermaidRenderOptions(
 }
 
 /**
- * Fixed palettes for PNG export ("light"/"dark" background choice in the
- * export button). Deliberately NOT token-driven: exports must look the same
- * regardless of the exporting user's active theme.
+ * Fixed secondary text overrides for PNG export ("light"/"dark" mode in the
+ * export button); the rest of the palette comes from `resolveExportPalette`.
  */
 export const exportThemeVariables = {
   light: {
-    primaryColor: "#f0f4f8",
-    secondaryColor: "#e8f0fe",
-    tertiaryColor: "#fff",
-    clusterBkg: "#f5f5f5",
-    clusterBorder: "#d5d5d5",
-    nodeBorder: "#9ca3af",
-    primaryTextColor: "#1a1a1a",
     secondaryTextColor: "#4b5563",
-    lineColor: "#6b7280",
   },
   dark: {
-    primaryColor: "#374151",
-    secondaryColor: "#1f2937",
-    tertiaryColor: "#111827",
-    clusterBkg: "#1f2937",
-    clusterBorder: "#4b5563",
-    nodeBorder: "#6b7280",
-    primaryTextColor: "#f3f4f6",
     secondaryTextColor: "#d1d5db",
-    lineColor: "#9ca3af",
   },
 } as const;
 
@@ -280,7 +270,7 @@ export function buildExportMermaidConfig(
   fontFamily: string,
   fontSize: number,
   family: string,
-) {
+): { palette: MermaidPalette; themeVariables: MermaidThemeVariables; themeCSS: string } {
   const palette = resolveExportPalette(theme, fontFamily);
   const fixed = exportThemeVariables[theme];
   return {
