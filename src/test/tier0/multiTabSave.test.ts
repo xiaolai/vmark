@@ -8,7 +8,7 @@
  * Real stores and save pipeline over the stateful disk fake; only
  * `@tauri-apps/*` and the history snapshot backend are replaced.
  *
- * @module test/tier0/multiTabSave
+ * @module test/tier0/multiTabSave.test
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
