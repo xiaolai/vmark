@@ -187,6 +187,19 @@ fn revocation_with_sub_nanosecond_fraction_still_supersedes() {
 }
 
 #[test]
+fn space_separated_revocation_still_supersedes() {
+    let grant = Uuid::now_v7();
+    let base = grant_entry(grant, "codex-cli", &["resolve.accept-newer"], FUTURE, None);
+    let mut revoke = grant_entry(grant, "codex-cli", &[], FUTURE, Some(base.id));
+    assert!(base.time.contains('T'));
+    revoke.time = base.time.replace('T', " ");
+    let store = DelegationStore::from_entries(&[base, revoke]);
+    assert!(store
+        .live_delegation_for("codex-cli", "resolve.accept-newer", NOW)
+        .is_none());
+}
+
+#[test]
 fn grant_then_revoke_roundtrip_through_the_kernel() {
     let (_td, mut kernel) = workspace();
     let receipt = perform_delegate(

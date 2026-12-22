@@ -61,26 +61,31 @@ pub(super) fn parse_rfc3339(text: &str) -> Result<jiff::Timestamp, String> {
     if !is_rfc3339_shape(text) {
         return Err("not an RFC 3339 date-time".to_string());
     }
+    let leap_second = text.as_bytes()[17..19] == *b"60";
+    let mut candidate = text.to_string();
+    if leap_second {
+        candidate.replace_range(17..19, "59");
+    }
     // RFC 3339 allows arbitrary fractional precision; jiff parses nanoseconds.
     // Truncate digits past the ninth, as chrono did, instead of rejecting.
-    let parsed = match text.find('.') {
-        Some(dot) => {
-            let frac_end = text[dot + 1..]
-                .find(|c: char| !c.is_ascii_digit())
-                .map_or(text.len(), |i| dot + 1 + i);
-            if frac_end - dot - 1 > 9 {
-                let mut trimmed = String::with_capacity(text.len() - (frac_end - dot - 10));
-                trimmed.push_str(&text[..dot + 1]);
-                trimmed.push_str(&text[dot + 1..dot + 10]);
-                trimmed.push_str(&text[frac_end..]);
-                trimmed.parse::<jiff::Timestamp>()
-            } else {
-                text.parse::<jiff::Timestamp>()
-            }
+    if let Some(dot) = candidate.find('.') {
+        let frac_end = candidate[dot + 1..]
+            .find(|c: char| !c.is_ascii_digit())
+            .map_or(candidate.len(), |i| dot + 1 + i);
+        if frac_end - dot - 1 > 9 {
+            candidate.replace_range(dot + 10..frac_end, "");
         }
-        None => text.parse::<jiff::Timestamp>(),
-    };
-    parsed.map_err(|e| e.to_string())
+    }
+    let parsed = candidate
+        .parse::<jiff::Timestamp>()
+        .map_err(|e| e.to_string())?;
+    if leap_second {
+        parsed
+            .checked_add(jiff::SignedDuration::from_secs(1))
+            .map_err(|e| e.to_string())
+    } else {
+        Ok(parsed)
+    }
 }
 
 fn is_rfc3339_shape(t: &str) -> bool {
@@ -96,7 +101,7 @@ fn is_rfc3339_shape(t: &str) -> bool {
     }
     if b[4] != b'-'
         || b[7] != b'-'
-        || !matches!(b[10], b'T' | b't')
+        || !matches!(b[10], b'T' | b't' | b' ')
         || b[13] != b':'
         || b[16] != b':'
     {
@@ -113,24 +118,31 @@ fn is_rfc3339_shape(t: &str) -> bool {
             return false;
         }
     }
-    match b.get(i) {
-        Some(b'Z' | b'z') => i + 1 == b.len(),
-        Some(b'+' | b'-') => {
-            if i + 6 != b.len()
-                || !digit(i + 1)
-                || !digit(i + 2)
-                || b[i + 3] != b':'
-                || !digit(i + 4)
-                || !digit(i + 5)
-            {
-                return false;
+    let tail = &t[i..];
+    if tail == "Z" || tail == "z" {
+        return true;
+    }
+    let rest = tail
+        .strip_prefix('+')
+        .or_else(|| tail.strip_prefix('-'))
+        .or_else(|| tail.strip_prefix('\u{2212}'));
+    let Some(rest) = rest else {
+        return false;
+    };
+    let rb = rest.as_bytes();
+    rb.len() == 5
+        && rb.iter().enumerate().all(|(j, c)| {
+            if j == 2 {
+                *c == b':'
+            } else {
+                c.is_ascii_digit()
             }
-            let hour = (b[i + 1] - b'0') * 10 + (b[i + 2] - b'0');
-            let minute = (b[i + 4] - b'0') * 10 + (b[i + 5] - b'0');
+        })
+        && {
+            let hour = (rb[0] - b'0') * 10 + (rb[1] - b'0');
+            let minute = (rb[3] - b'0') * 10 + (rb[4] - b'0');
             hour <= 23 && minute <= 59
         }
-        _ => false,
-    }
 }
 
 /// v1 actor identity (spec §5.4.3): git user.name, else OS username.
