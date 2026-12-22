@@ -209,6 +209,8 @@ See [Markdown Lint](/guide/lint) for the full rule list and severity levels.
 Regardless of these settings, dangerous tags (`<script>`, `<style>`, `<iframe>`, `<form>`, event handlers, …) are **always** stripped — the custom-tags field cannot re-enable them. Allow-list breadth only affects the WYSIWYG preview; the raw HTML in your file is never modified.
 :::
 
+**Upgrade note:** If you had saved **Hidden** in a version before VMark recorded an explicit HTML rendering choice, upgrading resets it to **Sanitized** once. Choosing **Hidden** again is remembered.
+
 ## Files & Images
 
 File browser, saving, document history, image handling, and document tools.

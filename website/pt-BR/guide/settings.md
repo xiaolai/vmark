@@ -210,6 +210,8 @@ Veja [Lint de Markdown](/pt-BR/guide/lint) para a lista completa de regras e ní
 Independentemente dessas configurações, tags perigosas (`<script>`, `<style>`, `<iframe>`, `<form>`, manipuladores de eventos, …) são **sempre** removidas — o campo de tags personalizadas não consegue reativá-las. A amplitude da lista de permitidas afeta apenas a prévia WYSIWYG; o HTML bruto no seu arquivo nunca é modificado.
 :::
 
+**Nota de atualização:** Se você salvou **Oculto** em uma versão anterior ao registro, pelo VMark, de uma escolha explícita de renderização HTML, a atualização o redefine para **Sanitizado** uma vez. Se escolher **Oculto** novamente, a escolha é lembrada.
+
 ## Arquivos e Imagens
 
 Navegador de arquivos, salvamento, histórico de documentos, tratamento de imagens e ferramentas de documento.
