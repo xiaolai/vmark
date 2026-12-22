@@ -144,31 +144,32 @@ fn perform_grant_requires_future_expiry_and_known_scope() {
 #[test]
 fn relaxed_non_rfc3339_expiry_is_rejected_and_never_authorizes() {
     let (_td, mut kernel) = workspace();
-    let relaxed = "2099-01-01T12:00Z";
-    let err = perform_delegate(
-        &mut kernel,
-        &DelegateRequest {
-            delegate: "codex-cli".into(),
-            scope: vec!["resolve.accept-newer".into()],
-            expires: relaxed.into(),
-            revoke: None,
-        },
-        "xiaolai",
-        NOW,
-    )
-    .unwrap_err();
-    assert!(err.contains("RFC 3339"), "{err}");
+    for malformed in ["2099-01-01T12:00Z", "2099-01-01T12:00:00+25:59"] {
+        let err = perform_delegate(
+            &mut kernel,
+            &DelegateRequest {
+                delegate: "codex-cli".into(),
+                scope: vec!["resolve.accept-newer".into()],
+                expires: malformed.into(),
+                revoke: None,
+            },
+            "xiaolai",
+            NOW,
+        )
+        .unwrap_err();
+        assert!(err.contains("RFC 3339"), "{malformed}: {err}");
 
-    let store = DelegationStore::from_entries(&[grant_entry(
-        Uuid::now_v7(),
-        "codex-cli",
-        &["resolve.accept-newer"],
-        relaxed,
-        None,
-    )]);
-    assert!(store
-        .live_delegation_for("codex-cli", "resolve.accept-newer", NOW)
-        .is_none());
+        let store = DelegationStore::from_entries(&[grant_entry(
+            Uuid::now_v7(),
+            "codex-cli",
+            &["resolve.accept-newer"],
+            malformed,
+            None,
+        )]);
+        assert!(store
+            .live_delegation_for("codex-cli", "resolve.accept-newer", NOW)
+            .is_none());
+    }
 }
 
 #[test]

@@ -97,12 +97,18 @@ fn is_rfc3339_shape(t: &str) -> bool {
     match b.get(i) {
         Some(b'Z' | b'z') => i + 1 == b.len(),
         Some(b'+' | b'-') => {
-            i + 6 == b.len()
-                && digit(i + 1)
-                && digit(i + 2)
-                && b[i + 3] == b':'
-                && digit(i + 4)
-                && digit(i + 5)
+            if i + 6 != b.len()
+                || !digit(i + 1)
+                || !digit(i + 2)
+                || b[i + 3] != b':'
+                || !digit(i + 4)
+                || !digit(i + 5)
+            {
+                return false;
+            }
+            let hour = (b[i + 1] - b'0') * 10 + (b[i + 2] - b'0');
+            let minute = (b[i + 4] - b'0') * 10 + (b[i + 5] - b'0');
+            hour <= 23 && minute <= 59
         }
         _ => false,
     }
