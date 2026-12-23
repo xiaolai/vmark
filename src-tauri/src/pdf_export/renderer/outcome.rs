@@ -14,10 +14,11 @@
 //!   - **Linux** — `webkit_print_operation_run_dialog` returns
 //!     `WEBKIT_PRINT_OPERATION_RESPONSE_CANCEL` or `_PRINT`; a confirmed job
 //!     then emits `finished` (or `failed`), which is where completion is known.
-//!   - **Windows** — `ICoreWebView2_16::ShowPrintUI` returns as soon as the
-//!     UI is shown, with no completion handler and no result. Only `Print`
-//!     and `PrintToPdf`, which show no dialog, report a status. So Windows can
-//!     only ever say `Unknown`.
+//!   - **Windows** — `ICoreWebView2_16::ShowPrintUI` has no completion
+//!     handler and no result. The SYSTEM dialog is modal, so the call returns
+//!     (and the outcome settles) when the user dismisses it, still with no
+//!     result. Only `Print` and `PrintToPdf`, which show no dialog, report a
+//!     status. So Windows can only ever say `Unknown`.
 //!
 //! `Unknown` is a first-class value, not an error: on Windows the dialog was
 //! shown and the user is doing something with it, and nothing the app can

@@ -225,10 +225,10 @@ fn post_process(
 /// platforms).
 ///
 /// Renders the HTML in a helper webview and shows the platform's dialog:
-/// the NSPrintOperation panel on macOS, WebView2 `ShowPrintUI` on Windows,
-/// `webkit_print_operation_run_dialog` on Linux. The helper is hidden on
-/// macOS and Linux; on Windows it must stay visible because `ShowPrintUI`
-/// draws the print UI inside it.
+/// the NSPrintOperation panel on macOS, WebView2 `ShowPrintUI` (system dialog)
+/// on Windows, `webkit_print_operation_run_dialog` on Linux. The helper is
+/// hidden on macOS and Linux; on Windows it stays visible behind the modal
+/// system print dialog.
 ///
 /// Resolves with what the dialog reported: `completed` or
 /// `cancelled` on macOS and Linux, `unknown` on Windows — see
