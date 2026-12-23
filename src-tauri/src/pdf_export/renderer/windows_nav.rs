@@ -25,7 +25,8 @@
 //!     behind (a `with_webview` that fails included);
 //!   - the caller's timeout can close the window too: the
 //!     window's close is armed on the sink as soon as the window exists,
-//!     and `wait.rs` runs it when its bound elapses.
+//!     and `wait.rs` runs it when its bound elapses;
+//!   - the visible print helper is maximized: WebView2 clamps the preview to the control.
 //!
 //! @coordinates-with windows.rs — export: prints to PDF once loaded
 //! @coordinates-with windows_print.rs — print: shows the print UI once loaded
@@ -81,9 +82,14 @@ impl RenderWindow {
     ) -> Result<(WebviewWindow, Self), CommandError> {
         let label = format!("{LABEL_PREFIX}{}", uuid::Uuid::new_v4().simple());
         let initial = INITIAL_PAGE.parse().expect("the initial page parses");
+        // WebView2 draws the browser print preview inside the webview control
+        // and constrains its layout to the control's bounds; the default
+        // 800x600 window is smaller than one sheet, so the preview paginated
+        // only part of the document (#1808). Hidden export windows stay small.
         let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(initial))
             .visible(visible)
             .title(title)
+            .maximized(visible)
             .build()
             .map_err(|e| window_error(&e.to_string()))?;
         Ok((
