@@ -19,9 +19,8 @@
 //!   - **The window is hidden** (#1341): users read a raw-document window
 //!     behind the dialog as a stray bug window, and a hidden WebKitGTK
 //!     webview provably still renders and prints — the export path always
-//!     has. Do NOT unify this with Windows: there `ShowPrintUI` draws the
-//!     print UI INSIDE the webview window, so hiding it would hide the
-//!     dialog itself.
+//!     has. Do NOT unify this with Windows: there the helper stays visible
+//!     behind the modal system print dialog so the user can see the document.
 //!   - **The outcome is reported.** `run_dialog` returns
 //!     `Cancel` or `Print`; Cancel settles `cancelled` on the spot, and a
 //!     confirmed job settles `completed` from `finished` (or its error from

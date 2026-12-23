@@ -5,12 +5,24 @@
 //! renders into a VISIBLE window and hands control to the user, where export
 //! renders off-screen and completes on its own.
 //!
-//! Settles once the dialog has been SHOWN, with the outcome `unknown`.
-//! `ICoreWebView2_16::ShowPrintUI` takes only the dialog kind and
-//! returns as soon as the UI is up: no completion handler, no status. The
-//! interface's `Print` and `PrintToPdf` do report a `COREWEBVIEW2_PRINT_STATUS`,
-//! but neither shows a dialog, so they cannot replace this. Windows is the one
-//! platform that cannot say what the user then chose; macOS and Linux can.
+//! Dialog kind: SYSTEM, not BROWSER. The browser print preview is drawn
+//! inside the webview control and confined to the control's bounds
+//! (WebView2Feedback #3350 / #3798); on a common 1080p display at 125%
+//! scaling the window cannot be sized to show one full A4 sheet on screen,
+//! so the preview truncated the document (#1808). The SYSTEM dialog shows no
+//! preview in the webview (WebView2Feedback #5744), but it prints through the
+//! same pipeline `PrintToPdf` uses for export, which produces the correct
+//! paginated output.
+//!
+//! The SYSTEM dialog is modal and `ShowPrintUI` blocks the UI thread until
+//! the user dismisses it. `shown` is signalled and the timeout teardown
+//! disarmed BEFORE the call, so the bounded wait ends as the dialog opens and
+//! the timeout cannot close the window from under the live dialog; `settle`
+//! runs after the call returns. WebView2 reports nothing about the user's
+//! choice: no completion handler and no status. The interface's `Print` and
+//! `PrintToPdf` do report a `COREWEBVIEW2_PRINT_STATUS`, but neither shows a
+//! dialog, so they cannot replace this. Windows is the one platform that
+//! cannot say what the user then chose; macOS and Linux can.
 //!
 //! The window, the one-shot navigation and every failure's cleanup are
 //! `windows_nav.rs`'s, shared with export: the
@@ -28,7 +40,7 @@ use std::sync::Arc;
 
 use tauri::AppHandle;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    ICoreWebView2_16, COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER,
+    ICoreWebView2_16, COREWEBVIEW2_PRINT_DIALOG_KIND_SYSTEM,
 };
 use windows_core::Interface;
 
@@ -41,9 +53,10 @@ use super::RenderSink;
 
 /// Show the system print dialog for the rendered document.
 ///
-/// Settles once the dialog has been SHOWN, and with `unknown`: WebView2
-/// reports nothing about the print UI after that point, so nothing more
-/// definite would be true.
+/// Signals `shown` just before the modal dialog opens, then settles with
+/// `unknown` once `ShowPrintUI` returns (after the user dismisses it):
+/// WebView2 reports nothing about the choice after that point, so nothing
+/// more definite would be true.
 pub(super) fn print_on_main_thread(
     app: &AppHandle,
     html_path: &str,
@@ -74,12 +87,22 @@ fn start_print(
         &title,
         sink,
         Box::new(|core, app, label, sink| {
+            // The SYSTEM dialog is modal: `ShowPrintUI` blocks this UI thread
+            // until the user dismisses it. Disarm the timeout teardown and
+            // signal `shown` BEFORE the call, so the bounded wait ends as the
+            // dialog opens and the timeout cannot close the window from under
+            // the live dialog; `settle` runs after the call returns. (The sink
+            // was already claimed by the navigation gate, so `wait.rs` leaves
+            // a claimed dialog alone regardless; disarming makes the window's
+            // survival independent of that ordering.)
+            sink.teardown.disarm();
+            sink.shown();
             let outcome = core
                 .cast::<ICoreWebView2_16>()
                 // SAFETY: `v` is a live `ICoreWebView2_16` (`cast` is a checked
                 // `QueryInterface`), called on its own UI thread with a valid
                 // dialog-kind constant.
-                .and_then(|v| unsafe { v.ShowPrintUI(COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER) })
+                .and_then(|v| unsafe { v.ShowPrintUI(COREWEBVIEW2_PRINT_DIALOG_KIND_SYSTEM) })
                 .map_err(|e| com_error("ShowPrintUI", &e))
                 .map(|()| PrintOutcome::from_show_print_ui());
             // On FAILURE close; on success deliberately do not. The window
@@ -90,9 +113,8 @@ fn start_print(
             if outcome.is_err() {
                 close(app, label);
             }
-            // Shown and settled in one breath: there is no later signal to
-            // wait for on this platform.
-            sink.shown();
+            // Settled once the modal call has returned. There is no later
+            // signal to wait for on this platform.
             sink.settle(outcome);
         }),
     )

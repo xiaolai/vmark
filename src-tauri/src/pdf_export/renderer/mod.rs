@@ -205,8 +205,9 @@ pub async fn print_document(
             // claims the sink, calls `shown()` once its dialog is up, then
             // settles with the outcome — macOS from the print operation's
             // delegate when the sheet ends, Linux on cancel or on the
-            // confirmed job's finished/failed signal (#1343), Windows
-            // immediately after ShowPrintUI, which reports nothing further.
+            // confirmed job's finished/failed signal (#1343), Windows after
+            // the modal SYSTEM ShowPrintUI returns, which reports nothing
+            // about the user's choice.
             #[cfg(target_os = "windows")]
             windows_print::print_on_main_thread(app, temp_html, temp_dir, sink);
             #[cfg(target_os = "macos")]
