@@ -26,7 +26,7 @@
 //!   - the caller's timeout can close the window too: the
 //!     window's close is armed on the sink as soon as the window exists,
 //!     and `wait.rs` runs it when its bound elapses;
-//!   - the visible print helper is sized for a sheet and maximized.
+//!   - the visible print helper gets an explicit size at least one A4 sheet tall and is not maximized.
 //!
 //! @coordinates-with windows.rs — export: prints to PDF once loaded
 //! @coordinates-with windows_print.rs — print: shows the print UI once loaded

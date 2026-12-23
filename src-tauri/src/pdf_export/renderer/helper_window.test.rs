@@ -8,11 +8,11 @@ const TAURI_DEFAULT_INNER_SIZE: (u32, u32) = (800, 600);
 const A4_SHEET_PX: (u32, u32) = (794, 1123);
 
 #[test]
-fn the_visible_print_helper_is_sized_for_a_sheet_and_maximized() {
+fn the_visible_print_helper_is_explicitly_sized_at_least_one_sheet_tall() {
     let sizing = helper_window_sizing(true);
     assert!(
-        sizing.maximized,
-        "WebView2 keeps its print preview inside the webview control, so the visible helper must be maximized"
+        !sizing.maximized,
+        "maximizing overrides the explicit inner size and caps the control to the monitor work area, shorter than one A4 sheet on common 1080p displays"
     );
     let (width, height) = sizing
         .inner_size
@@ -23,8 +23,14 @@ fn the_visible_print_helper_is_sized_for_a_sheet_and_maximized() {
         "800x600 is smaller than one A4 sheet and truncated the preview (#1808)"
     );
     assert!(
-        width >= A4_SHEET_PX.0 && height >= A4_SHEET_PX.1,
-        "initial size {width}x{height} must fit one A4 sheet ({A4_SHEET_PX:?})"
+        height >= A4_SHEET_PX.1,
+        "explicit inner height {height} must be at least one A4 sheet tall ({} logical px at 96 DPI)",
+        A4_SHEET_PX.1
+    );
+    assert!(
+        width >= A4_SHEET_PX.0,
+        "explicit inner width {width} must fit one A4 sheet ({}) logical px wide",
+        A4_SHEET_PX.0
     );
 }
 
