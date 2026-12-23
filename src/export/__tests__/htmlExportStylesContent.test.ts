@@ -75,23 +75,6 @@ describe("getExportOverrides", () => {
     // Line numbers should respect editor setting, not be forced on
     expect(css).not.toMatch(/\.export-surface .code-line-numbers\s*\{[^}]*display:\s*flex/);
   });
-
-  // Issue #1808: the editor's own height:100% rules (`.tiptap-editor` and
-  // `.tiptap-editor > div`) are meant for the app's viewport-height shell. In a
-  // print/paged layout Chromium resolves percentage heights against the page
-  // box, so a constrained wrapper can clip the document to roughly a single
-  // page (the rest of the document never paginates). Export CSS must reset
-  // height/min-height/max-height and overflow on every wrapper the export
-  // template can produce, including a direct child wrapper div.
-  it("resets viewport-height and overflow constraints on the export wrappers (#1808)", () => {
-    const rule = css.match(
-      /([^{}]*)\{\s*height:\s*auto;\s*min-height:\s*0;\s*max-height:\s*none;\s*overflow:\s*visible;\s*\}/,
-    );
-    const selectors = rule?.[1] ?? "";
-    expect(selectors).toContain(".export-surface");
-    expect(selectors).toContain(".export-surface-editor.tiptap-editor");
-    expect(selectors).toMatch(/\.export-surface-editor\.tiptap-editor\s*>\s*div/);
-  });
 });
 
 describe("getEditorContentCSS (composed)", () => {

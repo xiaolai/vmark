@@ -26,11 +26,12 @@
 //!   - the caller's timeout can close the window too: the
 //!     window's close is armed on the sink as soon as the window exists,
 //!     and `wait.rs` runs it when its bound elapses;
-//!   - the visible print helper is maximized: WebView2 clamps the preview to the control.
+//!   - the visible print helper is sized for a sheet and maximized.
 //!
 //! @coordinates-with windows.rs — export: prints to PDF once loaded
 //! @coordinates-with windows_print.rs — print: shows the print UI once loaded
 //! @coordinates-with navigation.rs — the pure one-shot decision
+//! @coordinates-with helper_window.rs — the pure helper-window sizing policy
 //! @coordinates-with teardown.rs — the close the timeout runs
 //! @module pdf_export/renderer/windows_nav
 
@@ -51,6 +52,7 @@ use windows_core::{BOOL, HSTRING, PCWSTR, PWSTR};
 use crate::command_error::{CommandError, ErrorCode};
 use crate::localized_error;
 
+use super::helper_window::helper_window_sizing;
 use super::navigation::{Completion, NavigationStep, OneShotNavigation, INITIAL_PAGE};
 use super::windows::{close, com_error, fail_render, path_to_file_url, window_error, LABEL_PREFIX};
 use super::RenderSink;
@@ -73,8 +75,7 @@ struct RenderWindow {
 }
 
 impl RenderWindow {
-    /// A hidden-or-visible window on the initial page, labelled uniquely so
-    /// two concurrent renders cannot collide on a label Tauri treats as a key.
+    /// A hidden-or-visible window on the initial page, uniquely labelled per render.
     fn build(
         app: &AppHandle,
         visible: bool,
@@ -82,16 +83,15 @@ impl RenderWindow {
     ) -> Result<(WebviewWindow, Self), CommandError> {
         let label = format!("{LABEL_PREFIX}{}", uuid::Uuid::new_v4().simple());
         let initial = INITIAL_PAGE.parse().expect("the initial page parses");
-        // WebView2 draws the browser print preview inside the webview control
-        // and constrains its layout to the control's bounds; the default
-        // 800x600 window is smaller than one sheet, so the preview paginated
-        // only part of the document (#1808). Hidden export windows stay small.
-        let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(initial))
+        let sizing = helper_window_sizing(visible);
+        let mut builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(initial))
             .visible(visible)
             .title(title)
-            .maximized(visible)
-            .build()
-            .map_err(|e| window_error(&e.to_string()))?;
+            .maximized(sizing.maximized);
+        if let Some((width, height)) = sizing.inner_size {
+            builder = builder.inner_size(f64::from(width), f64::from(height));
+        }
+        let window = builder.build().map_err(|e| window_error(&e.to_string()))?;
         Ok((
             window,
             Self {

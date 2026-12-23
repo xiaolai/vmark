@@ -147,20 +147,6 @@ describe("renderPrintableHtml", () => {
 });
 
 describe("buildPrintHtml", () => {
-  // Issue #1808: in Chromium's print layout (WebView2 on Windows) the root
-  // box is the page box, so percentage heights, min-height:100% or a hidden
-  // overflow inherited from the editor shell can confine the document to one
-  // page — the print preview then reports a nearly empty second page. The
-  // print document must explicitly opt out of all three on html/body.
-  it("resets html/body height and overflow so the whole document paginates (#1808)", async () => {
-    const html = await buildPrintHtml("<p>body</p>");
-    const root = html.match(/html\s*,\s*body\s*\{([^}]*)\}/)?.[1] ?? "";
-    expect(root).toMatch(/height:\s*auto/);
-    expect(root).toMatch(/min-height:\s*(?:auto|0)/);
-    expect(root).toMatch(/max-height:\s*none/);
-    expect(root).toMatch(/overflow:\s*visible/);
-  });
-
   it("wraps the body in a self-contained, light-theme document", async () => {
     const html = await buildPrintHtml("<p>body</p>");
     expect(html.startsWith("<!DOCTYPE html>")).toBe(true);

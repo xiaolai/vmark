@@ -27,23 +27,9 @@ export function getExportOverrides(): string {
   padding: 2em;
 }
 
-/*
- * The editor stylesheets size .tiptap-editor (and any direct child div) to
- * the app's viewport-height shell (height: 100%). Export is a paged
- * document, not a scrolling pane: in Chromium's print layout the root box is
- * the page box, so a percentage height or hidden overflow carried over from
- * the shell can confine the document to about one page and the rest never
- * paginates (issue #1808 — print preview reported 2 pages with a blank body
- * on the second). Reset every wrapper the export templates can emit.
- */
-.export-surface,
-.export-surface-editor.tiptap-editor,
-.export-surface-editor.tiptap-editor > div,
-.export-surface-editor.tiptap-editor .ProseMirror {
+.export-surface-editor.tiptap-editor {
   height: auto;
-  min-height: 0;
-  max-height: none;
-  overflow: visible;
+  min-height: auto;
 }
 
 .export-surface-editor.tiptap-editor .ProseMirror {

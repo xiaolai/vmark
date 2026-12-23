@@ -70,6 +70,11 @@ mod wait;
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 mod navigation;
 
+/// Window sizing for the throwaway render/print webview; pure, so it is
+/// tested on every platform although only Windows drives it.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+mod helper_window;
+
 pub mod outcome;
 pub use outcome::PrintOutcome;
 

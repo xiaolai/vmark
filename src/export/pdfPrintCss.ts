@@ -3,9 +3,7 @@
  *
  * Purpose: the rules that exist ONLY because the medium is paper — page-break
  * behaviour, fitting oversized figures to the sheet, table layout under a fixed
- * width, the forced light palette, and resetting root/wrapper height and
- * overflow because Chromium's print layout uses the page box as the root box.
- * They are split out of
+ * width, and the forced light palette. They are split out of
  * `pdfHtmlTemplate.ts` because that file crossed the 300-line limit; the
  * document composer stays there, the paper-specific stylesheets live here.
  *
@@ -22,21 +20,6 @@
 /** Shared CSS for table layout, page breaks, and content surface. */
 function sharedContentCSS(): string {
   return `
-/*
- * Paper does not scroll, and Chromium's print layout uses the page box as the
- * root box: a percentage height, min-height: 100% or hidden overflow on
- * html/body can confine the whole document to one page instead of letting it
- * paginate across the sheet (issue #1808). Opt out explicitly for both the
- * print document and the PDF export template.
- */
-html,
-body {
-  height: auto;
-  min-height: 0;
-  max-height: none;
-  overflow: visible;
-}
-
 .export-surface {
   max-width: none;
   padding: 0;
