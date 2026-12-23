@@ -58,6 +58,11 @@ pub(super) fn now_rfc3339() -> String {
 /// relaxed ISO forms (e.g. missing seconds or offset); ledger inputs keep the
 /// RFC 3339 grammar chrono's `parse_from_rfc3339` enforced.
 ///
+/// A leap second (`:60`) clamps to `:59` within the same minute, keeping its
+/// fractional part, which is jiff's native parsing behaviour and orders the
+/// instant before the following midnight. Do not add a second to it: that
+/// moves `23:59:60` past midnight and past a midnight expiry.
+///
 /// Jiff's `Timestamp` range is narrower than chrono's. The maximum instant is
 /// `9999-12-30T22:00:00.999999999Z` UTC (`jiff::Timestamp::MAX`, leaving room
 /// for the widest supported UTC offset); later instants — including
@@ -68,11 +73,7 @@ pub(super) fn parse_rfc3339(text: &str) -> Result<jiff::Timestamp, String> {
     if !is_rfc3339_shape(text) {
         return Err("not an RFC 3339 date-time".to_string());
     }
-    let leap_second = text.as_bytes()[17..19] == *b"60";
     let mut candidate = text.to_string();
-    if leap_second {
-        candidate.replace_range(17..19, "59");
-    }
     // RFC 3339 allows arbitrary fractional precision; jiff parses nanoseconds.
     // Truncate digits past the ninth, as chrono did, instead of rejecting.
     if let Some(dot) = candidate.find('.') {
@@ -83,16 +84,9 @@ pub(super) fn parse_rfc3339(text: &str) -> Result<jiff::Timestamp, String> {
             candidate.replace_range(dot + 10..frac_end, "");
         }
     }
-    let parsed = candidate
+    candidate
         .parse::<jiff::Timestamp>()
-        .map_err(|e| e.to_string())?;
-    if leap_second {
-        parsed
-            .checked_add(jiff::SignedDuration::from_secs(1))
-            .map_err(|e| e.to_string())
-    } else {
-        Ok(parsed)
-    }
+        .map_err(|e| e.to_string())
 }
 
 fn is_rfc3339_shape(t: &str) -> bool {
