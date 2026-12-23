@@ -57,6 +57,13 @@ pub(super) fn now_rfc3339() -> String {
 /// Strict RFC 3339 date-time parser. Jiff's timestamp parser also accepts
 /// relaxed ISO forms (e.g. missing seconds or offset); ledger inputs keep the
 /// RFC 3339 grammar chrono's `parse_from_rfc3339` enforced.
+///
+/// Jiff's `Timestamp` range is narrower than chrono's. The maximum instant is
+/// `9999-12-30T22:00:00.999999999Z` UTC (`jiff::Timestamp::MAX`, leaving room
+/// for the widest supported UTC offset); later instants — including
+/// `9999-12-31T23:59:59Z` — fail here as out of range. The rejection is
+/// deliberate: an expiry that cannot be represented must never be treated as
+/// long-lived authorization.
 pub(super) fn parse_rfc3339(text: &str) -> Result<jiff::Timestamp, String> {
     if !is_rfc3339_shape(text) {
         return Err("not an RFC 3339 date-time".to_string());
