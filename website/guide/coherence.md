@@ -180,7 +180,10 @@ delegation** from the Breakdown: name the agent, choose the scope
 "forever"). Every delegated resolution is recorded against the grant, so
 the audit trail always shows who acted under whose authority. Revoke any
 grant with one click. Canon claims and contexts stay human-only — an
-agent can never promote a claim or enforce a context.
+agent can never promote a claim or enforce a context. An expiry must be a
+valid RFC 3339 date-time no later than `9999-12-30T22:00:00.999999999Z`
+UTC; later dates are rejected as out of range, never treated as
+long-lived authorization.
 
 **Branch contexts.** A context can be mapped to a git branch. When you
 check out a mapped branch, the Breakdown shows a **candidate chip**
