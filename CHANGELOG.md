@@ -11,6 +11,23 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-24
+
+### Changed
+
+- The settings and coherence guides (all locales) now match the app's localized HTML rendering labels, and the coherence guide documents that a delegation expiry must be an RFC 3339 instant no later than `9999-12-30T22:00:00.999999999Z` UTC; later dates are rejected rather than treated as long-lived authorization.
+
+### Fixed
+
+- Printing on Windows now uses the system print dialog instead of the WebView2 browser print preview, so long documents paginate across all pages instead of stopping after two.
+- Auto-save now rechecks the window-wide Move To save guard before each tab save, so a Move To that starts while a tab save is awaiting no longer races the remaining tabs.
+- Coherence now rejects a Unicode minus (U+2212) as an RFC 3339 offset sign, matching strict RFC 3339 parsing.
+
+### Security
+
+- Updated `tao` to 0.37.3 for RUSTSEC-2026-0717 (null pointer dereference when no X11 display can be opened).
+- Reviewed and documented six `domutils` npm audit advisories (Denial of Service on pathologically nested HTML) pending an upstream `cheerio` move to `domutils` 4.
+
 ## [1.1.1] - 2026-12-23
 
 ### Changed
@@ -907,7 +924,8 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
-[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/xiaolai/vmark/releases/tag/v1.1.2
 [1.1.1]: https://github.com/xiaolai/vmark/releases/tag/v1.1.1
 [1.1.0]: https://github.com/xiaolai/vmark/releases/tag/v1.1.0
 [1.0.21]: https://github.com/xiaolai/vmark/releases/tag/v1.0.21
