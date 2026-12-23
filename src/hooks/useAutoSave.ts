@@ -11,7 +11,8 @@
  *
  * Key decisions:
  *   - Uses saveToPath() for consistent line ending normalization + history snapshots
- *   - Checks the window "save" guard (Move To) and each tab's save guard
+ *   - Checks the window "save" guard (Move To) before the cycle and before each
+ *     tab save, plus each tab's save guard
  *   - Interval restarts when autoSaveInterval setting changes
  *   - Skips save if document is currently in the middle of an operation
  *   - Reentry guard prevents overlapping save cycles on slow filesystems
@@ -87,6 +88,13 @@ export function useAutoSave() {
         let anySaved = false;
 
         for (const tab of tabs) {
+          // Move To (or a manual Save / Save As) can take the window-wide save
+          // guard while the previous tab's save is awaited — stop rather than
+          // save to a path the move is leaving.
+          if (isOperationInProgress(windowLabel, "save")) {
+            autoSaveLog("Skipping - manual save in progress");
+            break;
+          }
           // Re-read doc state per tab to get fresh content (avoids stale snapshot)
           const doc = useDocumentStore.getState().getDocument(tab.id);
           // Skip if no document, not dirty, no file path (untitled), file was deleted,

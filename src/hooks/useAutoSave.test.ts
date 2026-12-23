@@ -374,6 +374,50 @@ describe("useAutoSave", () => {
     expect(saveToPath).toHaveBeenCalledWith("tab-2", "/tmp/doc2.md", "Content 2", "auto");
   });
 
+  it("stops remaining tab saves when a Move To takes the window save guard mid-cycle", async () => {
+    const { isOperationInProgress } = await import("@/utils/reentryGuard");
+    const { saveError } = await import("@/utils/debug");
+
+    vi.mocked(useTabStore.getState).mockReturnValue({
+      tabs: { main: [{ id: "tab-1" }, { id: "tab-2" }] },
+    } as unknown as ReturnType<typeof useTabStore.getState>);
+
+    const getDocMock = vi.fn((tabId: string) => ({
+      isDirty: true,
+      filePath: tabId === "tab-1" ? "/tmp/doc1.md" : "/tmp/doc2.md",
+      content: `Content ${tabId}`,
+      isMissing: false,
+      isDivergent: false,
+    }));
+    vi.mocked(useDocumentStore.getState).mockReturnValue({
+      getDocument: getDocMock,
+    } as unknown as ReturnType<typeof useDocumentStore.getState>);
+
+    let guardHeld = false;
+    vi.mocked(isOperationInProgress).mockImplementation(
+      (_windowLabel, operation) => operation === "save" && guardHeld
+    );
+    vi.mocked(saveToPath).mockImplementation(async (tabId) => {
+      if (tabId === "tab-1") guardHeld = true; // Move To starts during tab-1's await
+      return true;
+    });
+    onTestFinished(() => {
+      guardHeld = false;
+      vi.mocked(isOperationInProgress).mockImplementation(() => false);
+    });
+
+    renderHook(() => useAutoSave());
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(saveToPath).toHaveBeenCalledTimes(1);
+    expect(saveToPath).toHaveBeenCalledWith("tab-1", "/tmp/doc1.md", "Content tab-1", "auto");
+    expect(saveToPath).not.toHaveBeenCalledWith("tab-2", expect.anything(), expect.anything(), "auto");
+    expect(saveError).not.toHaveBeenCalled();
+  });
+
   it("prevents overlapping save cycles (reentry guard)", async () => {
     // Make saveToPath take a long time (longer than the interval)
     let resolveSave: (() => void) | null = null;
