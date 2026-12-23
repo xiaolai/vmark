@@ -122,10 +122,8 @@ fn is_rfc3339_shape(t: &str) -> bool {
     if tail == "Z" || tail == "z" {
         return true;
     }
-    let rest = tail
-        .strip_prefix('+')
-        .or_else(|| tail.strip_prefix('-'))
-        .or_else(|| tail.strip_prefix('\u{2212}'));
+    // RFC 3339 allows only ASCII `+`/`-` as the offset sign.
+    let rest = tail.strip_prefix('+').or_else(|| tail.strip_prefix('-'));
     let Some(rest) = rest else {
         return false;
     };
@@ -163,3 +161,7 @@ pub fn actor_identity(root: &std::path::Path) -> String {
         .or_else(|_| std::env::var("USERNAME"))
         .unwrap_or_else(|_| "unknown-human".to_string())
 }
+
+#[cfg(test)]
+#[path = "command_types.test.rs"]
+mod tests;
