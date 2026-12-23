@@ -28,6 +28,37 @@ fn ascii_offset_signs_and_zulu_parse_to_the_expected_instant() {
 }
 
 #[test]
+fn leap_second_clamps_to_the_same_minutes_fifty_ninth_second() {
+    let leap = parse_rfc3339("1998-12-31T23:59:60Z").unwrap();
+    assert_eq!(leap, parse_rfc3339("1998-12-31T23:59:59Z").unwrap());
+    assert_eq!(leap, parse_rfc3339("1998-12-31T23:59:60+00:00").unwrap());
+    assert!(leap < parse_rfc3339("1999-01-01T00:00:00Z").unwrap());
+}
+
+#[test]
+fn leap_second_fraction_stays_with_the_clamped_second() {
+    let leap = parse_rfc3339("2016-12-31T23:59:60.5Z").unwrap();
+    assert_eq!(leap, parse_rfc3339("2016-12-31T23:59:59.5Z").unwrap());
+    // Fractional digits past nanosecond precision still truncate.
+    assert_eq!(
+        parse_rfc3339("2016-12-31T23:59:60.5000000001Z").unwrap(),
+        leap
+    );
+    assert!(leap < parse_rfc3339("2017-01-01T00:00:00Z").unwrap());
+}
+
+#[test]
+fn out_of_range_time_components_are_rejected() {
+    for bad in [
+        "1998-12-31T23:59:61Z",
+        "1998-12-31T23:60:00Z",
+        "1998-12-31T24:00:00Z",
+    ] {
+        assert!(parse_rfc3339(bad).is_err(), "{bad:?}");
+    }
+}
+
+#[test]
 fn malformed_offsets_are_rejected_as_bad_shape() {
     for bad in [
         "2099-01-01T12:00:00",

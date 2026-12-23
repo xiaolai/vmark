@@ -80,6 +80,26 @@ fn expired_grants_never_authorize() {
 }
 
 #[test]
+fn leap_second_clock_orders_before_the_next_midnight_expiry() {
+    let store = DelegationStore::from_entries(&[grant_entry(
+        Uuid::now_v7(),
+        "codex-cli",
+        &["resolve.waive"],
+        "1999-01-01T00:00:00Z",
+        None,
+    )]);
+    // A leap second clamps to :59 in its own minute, so it stays before
+    // midnight and the grant is still live.
+    assert!(store
+        .live_delegation_for("codex-cli", "resolve.waive", "1998-12-31T23:59:60Z")
+        .is_some());
+    // At midnight the expiry is no longer strictly in the future.
+    assert!(store
+        .live_delegation_for("codex-cli", "resolve.waive", "1999-01-01T00:00:00Z")
+        .is_none());
+}
+
+#[test]
 fn empty_scope_supersession_revokes() {
     let grant = Uuid::now_v7();
     let e1 = grant_entry(grant, "codex-cli", &["resolve.accept-newer"], FUTURE, None);
