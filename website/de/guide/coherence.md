@@ -225,7 +225,11 @@ Aussetzen) und setzen Sie ein Ablaufdatum (standardmäßig 7 Tage, nie
 sodass der Audit-Verlauf immer zeigt, wer unter wessen Befugnis
 gehandelt hat. Widerrufen Sie jede Erteilung mit einem Klick.
 Kanon-Aussagen und Kontexte bleiben rein menschlich — ein Agent kann
-eine Aussage nie hochstufen oder einen Kontext durchsetzen.
+eine Aussage nie hochstufen oder einen Kontext durchsetzen. Ein
+Ablaufdatum muss ein gültiger RFC-3339-Zeitstempel sein und darf nicht
+nach `9999-12-30T22:00:00.999999999Z` UTC liegen; spätere Daten werden
+als außerhalb des gültigen Bereichs abgelehnt, statt als langfristige
+Erteilung zu gelten.
 
 **Branch-Kontexte.** Ein Kontext kann einem Git-Branch zugeordnet
 werden. Wenn Sie einen zugeordneten Branch auschecken, zeigt die

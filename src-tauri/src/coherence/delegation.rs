@@ -4,6 +4,11 @@
 //! empty scope (append-only, I5). `live_delegation_for` is the single
 //! authorization gate the mutating MCP surface consults — fail closed
 //! on expiry, revocation, scope, and principal alike.
+//!
+//! Expiries are RFC 3339 instants that must fit `jiff::Timestamp` (at most
+//! `9999-12-30T22:00:00.999999999Z` UTC, earlier than chrono's reach).
+//! Out-of-range expiries are rejected at grant time and read as not live:
+//! an unrepresentable expiry must never become long-lived authorization.
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -90,7 +95,8 @@ impl DelegationStore {
     }
 
     /// D2.4's gate: current ∧ unexpired ∧ unrevoked (non-empty scope) ∧
-    /// scope-covering ∧ principal-matching. Any failure → None.
+    /// scope-covering ∧ principal-matching. Any failure → None; a malformed
+    /// or out-of-range expiry is never live.
     pub fn live_delegation_for(
         &self,
         principal: &str,
@@ -151,7 +157,9 @@ pub struct DelegateRequest {
     /// The authenticated bridge principal being empowered.
     pub delegate: String,
     pub scope: Vec<String>,
-    /// REQUIRED, RFC 3339, in the future (spec §5.4.7).
+    /// REQUIRED, RFC 3339, in the future (spec §5.4.7), within
+    /// `jiff::Timestamp`'s range (at most `9999-12-30T22:00:00.999999999Z`
+    /// UTC). Later instants are rejected, never clamped.
     pub expires: String,
     /// Present = revoke this grant (scope is forced empty).
     #[serde(default)]

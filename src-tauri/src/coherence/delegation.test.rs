@@ -293,3 +293,76 @@ fn nonhuman_resolution_without_delegation_ref_is_malformed() {
     );
     assert!(good.typed().is_ok(), "{:?}", good.typed().err());
 }
+
+// jiff::Timestamp::MAX is 9999-12-30T22:00:00.999999999Z (narrower than
+// chrono's 9999-12-31T23:59:59Z): the maximum instant leaves room for the
+// widest supported UTC offset. Pin the bound so the rejection of later
+// expiries stays deliberate and visible.
+const JIFF_MAX_RFC3339: &str = "9999-12-30T22:00:00.999999999Z";
+
+#[test]
+fn expiry_at_jiff_timestamp_max_parses_and_authorizes() {
+    assert_eq!(
+        crate::coherence::command_types::parse_rfc3339(JIFF_MAX_RFC3339).unwrap(),
+        jiff::Timestamp::MAX
+    );
+
+    let (_td, mut kernel) = workspace();
+    let receipt = perform_delegate(
+        &mut kernel,
+        &DelegateRequest {
+            delegate: "codex-cli".into(),
+            scope: vec!["resolve.accept-newer".into()],
+            expires: JIFF_MAX_RFC3339.into(),
+            revoke: None,
+        },
+        "xiaolai",
+        NOW,
+    )
+    .expect("jiff's maximum instant is a valid expiry");
+    let entries = kernel.ledger().read_all().unwrap().entries;
+    let store = DelegationStore::from_entries(&entries);
+    assert!(store
+        .live_delegation_for("codex-cli", "resolve.accept-newer", NOW)
+        .is_some());
+    assert!(store.all_current().iter().any(|e| e.grant == receipt.grant));
+}
+
+#[test]
+fn expiry_beyond_jiff_range_is_rejected_and_never_authorizes() {
+    // 9999-12-31T23:59:59Z parsed under chrono but is past jiff's maximum;
+    // one second past jiff's maximum likewise.
+    for out_of_range in ["9999-12-30T22:00:01Z", "9999-12-31T23:59:59Z"] {
+        let err = crate::coherence::command_types::parse_rfc3339(out_of_range).unwrap_err();
+        assert!(
+            err.contains("range"),
+            "{out_of_range}: expected an out-of-range error, got: {err}"
+        );
+
+        let (_td, mut kernel) = workspace();
+        let err = perform_delegate(
+            &mut kernel,
+            &DelegateRequest {
+                delegate: "codex-cli".into(),
+                scope: vec!["resolve.accept-newer".into()],
+                expires: out_of_range.into(),
+                revoke: None,
+            },
+            "xiaolai",
+            NOW,
+        )
+        .unwrap_err();
+        assert!(err.contains("RFC 3339"), "{out_of_range}: {err}");
+
+        let store = DelegationStore::from_entries(&[grant_entry(
+            Uuid::now_v7(),
+            "codex-cli",
+            &["resolve.accept-newer"],
+            out_of_range,
+            None,
+        )]);
+        assert!(store
+            .live_delegation_for("codex-cli", "resolve.accept-newer", NOW)
+            .is_none());
+    }
+}
