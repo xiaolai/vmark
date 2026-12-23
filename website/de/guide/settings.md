@@ -158,7 +158,7 @@ Siehe [Große Dateien](/de/guide/large-files) für die vollständige Aufschlüss
 
 ## Markdown
 
-Einstellungen für Öffnen, Einfügen, Layout und HTML-Rendering.
+Einstellungen für Öffnen, Einfügen, Layout und HTML-Darstellung.
 
 ### Verhalten
 
@@ -194,16 +194,16 @@ Einstellungen für Öffnen, Einfügen, Layout und HTML-Rendering.
 
 Siehe [Markdown-Lint](/de/guide/lint) für die vollständige Regelliste und Schweregrade.
 
-### HTML-Rendering
+### HTML-Darstellung
 
 | Einstellung | Beschreibung | Standard | Optionen |
 |-------------|-------------|---------|---------|
-| Rohes HTML im Rich-Text | Steuert, ob rohe HTML-Blöcke im WYSIWYG-Modus gerendert werden | Bereinigt | Versteckt, Bereinigt, Bereinigt + Stile |
+| Roh-HTML im Rich-Text | Steuert, ob rohe HTML-Blöcke im WYSIWYG-Modus gerendert werden | Bereinigt | Ausgeblendet, Bereinigt, Bereinigt + Stile |
 | Erlaubte HTML-Tags | Wie umfangreich der Satz gerenderter Tags ist | Streng | Streng, Erweitert |
 | Diese Tags zusätzlich erlauben | Zusätzlich erlaubte Tag-Namen, kommagetrennt | _(leer)_ | z. B. `kbd, samp, var` |
 
 ::: tip
-**Versteckt** rendert rohes HTML nicht, sondern zeigt an seiner Stelle einen kleinen Platzhalter (Doppelklick, um das HTML im Quellmodus anzuzeigen). **Bereinigt** rendert HTML mit entfernten gefährlichen Tags. **Bereinigt + Stile** behält zusätzlich eine sichere Teilmenge von Inline-`style`-Attributen bei.
+**Ausgeblendet** rendert rohes HTML nicht, sondern zeigt an seiner Stelle einen kleinen Platzhalter (Doppelklick, um das HTML im Quellmodus anzuzeigen). **Bereinigt** rendert HTML mit entfernten gefährlichen Tags. **Bereinigt + Stile** behält zusätzlich eine sichere Teilmenge von Inline-`style`-Attributen bei.
 
 **Streng** erlaubt einen kleinen, konservativen Satz von Tags. **Erweitert** rendert zusätzlich `<svg>` (und seine sicheren Kindelemente), `<figure>`/`<figcaption>`, `<details>`/`<summary>` und weitere semantische/strukturelle Tags — alle weiterhin bereinigt. Mit **Diese Tags zusätzlich erlauben** fügen Sie gezielt weitere hinzu (z. B. `kbd, samp, var`).
 :::
@@ -212,7 +212,7 @@ Siehe [Markdown-Lint](/de/guide/lint) für die vollständige Regelliste und Schw
 Unabhängig von diesen Einstellungen werden gefährliche Tags (`<script>`, `<style>`, `<iframe>`, `<form>`, Event-Handler, …) **immer** entfernt — das Feld für zusätzliche Tags kann sie nicht wieder aktivieren. Der Umfang der Erlaubnisliste wirkt sich nur auf die WYSIWYG-Vorschau aus; das rohe HTML in Ihrer Datei wird nie verändert.
 :::
 
-**Hinweis zum Upgrade:** Wenn Sie **Versteckt** in einer Version gespeichert hatten, in der VMark noch keine explizite HTML-Rendering-Auswahl erfasste, wird es beim Upgrade einmalig auf **Bereinigt** zurückgesetzt. Wenn Sie **Versteckt** erneut wählen, wird diese Auswahl beibehalten.
+**Hinweis zum Upgrade:** Wenn Sie **Ausgeblendet** in einer Version gespeichert hatten, in der VMark noch keine explizite Auswahl für die HTML-Darstellung erfasste, wird es beim Upgrade einmalig auf **Bereinigt** zurückgesetzt. Wenn Sie **Ausgeblendet** erneut wählen, wird diese Auswahl beibehalten.
 
 ## Dateien & Bilder
 
