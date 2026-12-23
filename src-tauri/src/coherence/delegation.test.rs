@@ -317,10 +317,7 @@ fn expiry_at_jiff_timestamp_max_parses_and_authorizes() {
     assert!(store
         .live_delegation_for("codex-cli", "resolve.accept-newer", NOW)
         .is_some());
-    assert!(store
-        .all_current()
-        .iter()
-        .any(|e| e.grant == receipt.grant));
+    assert!(store.all_current().iter().any(|e| e.grant == receipt.grant));
 }
 
 #[test]
