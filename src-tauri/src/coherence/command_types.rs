@@ -123,9 +123,7 @@ fn is_rfc3339_shape(t: &str) -> bool {
         return true;
     }
     // RFC 3339 allows only ASCII `+`/`-` as the offset sign.
-    let rest = tail
-        .strip_prefix('+')
-        .or_else(|| tail.strip_prefix('-'));
+    let rest = tail.strip_prefix('+').or_else(|| tail.strip_prefix('-'));
     let Some(rest) = rest else {
         return false;
     };
