@@ -11,6 +11,12 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-25
+
+### Fixed
+
+- Coherence now clamps a leap-second (`:60`) timestamp to `:59` within the same minute instead of rolling it forward by one second, so a clock read during a leap second no longer expires a grant whose expiry is midnight.
+
 ## [1.1.2] - 2026-12-24
 
 ### Changed
@@ -925,6 +931,7 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
 [Unreleased]: https://github.com/xiaolai/vmark/compare/v1.1.2...HEAD
+[1.1.3]: https://github.com/xiaolai/vmark/releases/tag/v1.1.3
 [1.1.2]: https://github.com/xiaolai/vmark/releases/tag/v1.1.2
 [1.1.1]: https://github.com/xiaolai/vmark/releases/tag/v1.1.1
 [1.1.0]: https://github.com/xiaolai/vmark/releases/tag/v1.1.0
