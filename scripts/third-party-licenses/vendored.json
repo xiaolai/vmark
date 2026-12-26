@@ -64,6 +64,13 @@
       "license": "MIT",
       "source": "https://github.com/remarkjs/remark-math/blob/6.0.0/license",
       "file": "remark-math-6.0.0.txt"
+    },
+    {
+      "name": "react-compiler-runtime",
+      "version": "1.0.0",
+      "license": "MIT",
+      "source": "https://github.com/facebook/react/blob/5c15c1cd3442f28044217703b5625f98c40042ee/LICENSE (the package tarball ships no license file; github.com/facebook/react redirects to react/react)",
+      "file": "react-compiler-runtime-1.0.0.txt"
     }
   ],
   "embedded": [

@@ -426,11 +426,14 @@ module.exports = [
     // gate could target without also matching htmlExportStyles.
     // LAZY: every graph surface (workflow canvas, KB graph) is behind a
     // React.lazy boundary. Keeping it that way matters more than its own
-    // 120 kB — xyflow's d3-* dependencies chunk into vendor-mermaid, so one
+    // 192 kB — xyflow's d3-* dependencies chunk into vendor-mermaid, so one
     // static import of it drags ~3.1 MB onto cold start.
+    // Bumped 130 → 203 kB: @xyflow/react 12.12 → 13.1 grew the chunk to
+    // 192.4 kB (v13 code plus its new react-compiler-runtime dependency)
+    // without changing what imports it; limit is the new size plus 5%.
     name: "LAZY: vendor-xyflow",
     path: "dist/assets/vendor-xyflow-*.js",
-    limit: "130 kB",
+    limit: "203 kB",
     brotli: false,
   },
   {
