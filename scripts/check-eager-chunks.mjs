@@ -147,35 +147,31 @@ export function findLazyOnlyViolations(names, reachable, patterns = LAZY_ONLY_CH
  *
  * The per-chunk EAGER budgets in .size-limit.cjs cannot tell "more code" from
  * "the same code in fewer files": vite 8.3 (rolldown 1.2.11) merged shared
- * chunks into their importers, so `entry` went 14.6 → 185 kB while the
- * closure went 3.05 → 3.09 MiB. This bounds what launch actually loads,
- * whatever shape the bundler gives it. ~5% above the measured 3.09 MiB.
+ * chunks into their importers, so `entry` went 14.6 → 185 kB while the closure
+ * went 3.05 → 3.09 MiB. This bounds what launch actually loads, whatever shape
+ * the bundler gives it. ~5% above the measured 3.09 MiB.
  *
  * Lowered 3,407,872 → 3,384,010 bytes when the markdown paste extension and
- * turndown stopped being reachable from App-side code (they moved out of the
- * cold-start popupComponents chunk into the lazy markdownSurface chunk). The
- * measured closure went 3,246,541 → 3,223,808 bytes; the headroom ratio over
- * the measurement is unchanged (1.0497).
+ * turndown moved from the cold-start popupComponents chunk into the lazy
+ * markdownSurface chunk. Measured closure 3,246,541 → 3,223,808 bytes; the
+ * headroom ratio over the measurement is unchanged (1.0497).
  *
  * Lowered 3,384,010 → 3,310,399 bytes when classic zod left the App chunk
  * (the hot-exit schemas use `zod/mini`) and the JSON tree view left the entry
- * chunk for a lazy one. The measured closure went 3,223,808 → 3,153,662
- * bytes; same ratio again.
+ * chunk for a lazy one. Measured closure 3,223,808 → 3,153,662 bytes; same
+ * ratio.
  *
- * Lowered 3,310,399 → 3,305,484 bytes when smol-toml left the entry chunk for
- * the lazy `vendor-toml` chunk (the TOML parser now loads on first use). The
- * measured closure is 3,148,980 bytes; same ratio again.
+ * Lowered 3,310,399 → 3,305,484 bytes when smol-toml left the entry chunk for the lazy
+ * `vendor-toml` chunk (loads on first use); measured 3,148,980 bytes; same ratio.
  *
- * Raised 3,305,484 → 3,310,871 bytes by the i18next 27.1.3 bump. A clean
- * build of main against a clean build of the bump differs by +5,387 bytes in
- * one reachable chunk only: the shared `commandError` chunk, which bundles
- * i18next, went 44,590 → 49,977 bytes (its fallback-language and plural
- * resolver code). The measured closure went 3,304,577 → 3,309,964 bytes. The
- * new cap preserves the 907 bytes of headroom main had left
- * (3,305,484 − 3,304,577), so the gate is not loosened beyond the measured growth. No import moved.
- * Raised 3,310,871 → 3,313,414 bytes by the react-arborist 5.3.0 bump (react-dnd → @dnd-kit; TreeDndScope removed); measured 3,312,507, same 907-byte headroom.
+ * Raised 3,305,484 → 3,317,577 bytes across the i18next 27.1.3 (+5,387 in
+ * `commandError`), @tiptap 3.35.3 (prosemirror dedupe) and react-arborist 5.3.0
+ * (react-dnd → @dnd-kit; TreeDndScope removed) bumps. Measured closure
+ * 3,304,577 → 3,316,670 bytes; the cap keeps main's 907 bytes of headroom
+ * (3,305,484 − 3,304,577), so the gate is not loosened beyond measured growth.
+ * No import moved to a lazy chunk.
  */
-export const MAX_EAGER_BYTES = 3_313_414;
+export const MAX_EAGER_BYTES = 3_317_577;
 
 /** A failure message when `closureBytes` exceeds `max`, else null. */
 export function eagerBudgetViolation(closureBytes, max = MAX_EAGER_BYTES) {
