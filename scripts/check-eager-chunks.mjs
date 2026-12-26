@@ -164,14 +164,14 @@ export function findLazyOnlyViolations(names, reachable, patterns = LAZY_ONLY_CH
  * Lowered 3,310,399 → 3,305,484 bytes when smol-toml left the entry chunk for the lazy
  * `vendor-toml` chunk (loads on first use); measured 3,148,980 bytes; same ratio.
  *
- * Raised 3,305,484 → 3,325,118 bytes across the i18next, @tiptap 3.35.3
+ * Raised 3,305,484 → 3,324,676 bytes across the i18next, @tiptap 3.35.3
  * (prosemirror dedupe), react-arborist 5.3.0 (react-dnd → @dnd-kit) and npm
  * minor/patch group (i18next 27.2.15 etc.) bumps. Measured closure
- * 3,304,577 → 3,324,211 bytes; the cap keeps main's 907 bytes of headroom
+ * 3,304,577 → 3,323,769 bytes; the cap keeps main's 907 bytes of headroom
  * (3,305,484 − 3,304,577), so the gate is not loosened beyond measured growth.
  * No import moved to a lazy chunk.
  */
-export const MAX_EAGER_BYTES = 3_325_118;
+export const MAX_EAGER_BYTES = 3_324_676;
 
 /** A failure message when `closureBytes` exceeds `max`, else null. */
 export function eagerBudgetViolation(closureBytes, max = MAX_EAGER_BYTES) {
