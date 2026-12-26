@@ -393,15 +393,17 @@ describe("eager byte budget — what cold start loads, whatever the chunk shape"
   });
 
   it("sits within ~5% of the measured cold-start closure (3.16 MiB), like every other budget", () => {
-    const measured = 3_309_964;
+    const measured = 3_312_507;
     expect(MAX_EAGER_BYTES).toBeGreaterThan(measured);
     expect(MAX_EAGER_BYTES).toBeLessThanOrEqual(measured * 1.06);
   });
 
-  it("spends only the 907 bytes of headroom main had left on the i18next bump", () => {
+  it("spends only the 907 bytes of headroom main had left, across the i18next and react-arborist bumps", () => {
     // 3,305,484 (old cap) − 3,304,577 (main's closure) = 907. The i18next 27
-    // code adds 5,387 bytes; the new cap must not buy any further slack.
-    expect(MAX_EAGER_BYTES).toBe(3_309_964 + 907);
+    // code adds 5,387 bytes; react-arborist 5.3.0 (@dnd-kit in place of
+    // react-dnd, minus TreeDndScope) brings the measured closure to 3,312,507.
+    // The cap must not buy any further slack.
+    expect(MAX_EAGER_BYTES).toBe(3_312_507 + 907);
   });
 
   it("takes an explicit budget, so the check is testable apart from the constant", () => {
