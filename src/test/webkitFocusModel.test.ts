@@ -19,9 +19,9 @@ const engine: FocusEngine = {
   settle: nextFrame,
 };
 
-/** The real jsdom Window, which Document-impl calls for a focus fixup. */
+/** The jsdom Window, which Document-impl calls for a focus fixup; Vitest exposes it as `window.frames`. */
 function jsdomWindowInternals(): { _requestFocusFixup?: () => void } {
-  const internals = (window as unknown as { _globalObject?: { _requestFocusFixup?: () => void } })._globalObject;
+  const internals = (window as unknown as { frames?: { _requestFocusFixup?: () => void } }).frames;
   if (!internals) throw new Error("test setup: the jsdom Window internals are not reachable");
   return internals;
 }
