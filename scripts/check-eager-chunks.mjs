@@ -164,18 +164,14 @@ export function findLazyOnlyViolations(names, reachable, patterns = LAZY_ONLY_CH
  * Lowered 3,310,399 → 3,305,484 bytes when smol-toml left the entry chunk for the lazy
  * `vendor-toml` chunk (loads on first use); measured 3,148,980 bytes; same ratio.
  *
- * Raised 3,305,484 → 3,310,871 bytes by the i18next 27.1.3 bump: +5,387 bytes
- * in one reachable chunk only, the shared `commandError` chunk (bundles
- * i18next, 44,590 → 49,977 bytes). Measured closure 3,304,577 → 3,309,964
- * bytes; the new cap preserves main's 907 bytes of headroom (3,305,484 −
- * 3,304,577), so the gate is not loosened beyond the measured growth.
- *
- * Raised 3,310,871 → 3,312,141 bytes by the @tiptap 3.35.3 bump: measured
- * closure 3,309,964 → 3,311,234 bytes (+1,270), preserving the same 907 bytes
- * of headroom so the gate is not loosened beyond the measured growth. No import
- * moved in either bump.
+ * Raised 3,305,484 → 3,317,577 bytes across the i18next 27.1.3 (+5,387 in
+ * `commandError`), @tiptap 3.35.3 (prosemirror dedupe) and react-arborist 5.3.0
+ * (react-dnd → @dnd-kit; TreeDndScope removed) bumps. Measured closure
+ * 3,304,577 → 3,316,670 bytes; the cap keeps main's 907 bytes of headroom
+ * (3,305,484 − 3,304,577), so the gate is not loosened beyond measured growth.
+ * No import moved to a lazy chunk.
  */
-export const MAX_EAGER_BYTES = 3_312_141;
+export const MAX_EAGER_BYTES = 3_317_577;
 
 /** A failure message when `closureBytes` exceeds `max`, else null. */
 export function eagerBudgetViolation(closureBytes, max = MAX_EAGER_BYTES) {
