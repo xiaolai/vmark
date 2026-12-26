@@ -94,15 +94,18 @@ export function installWebKitFocusModel(): () => void {
   observer.observe(document, { attributes: true, attributeFilter: ["disabled"], subtree: true });
   // jsdom 31 models "update the rendering" and runs its own focus fixup on a
   // 60fps interval. Suspend it for the model's lifetime so the modelled frame
-  // is the only clock that moves focus. The vitest `window` is the global
-  // proxy; Document-impl calls the real jsdom Window, reachable as
-  // `_globalObject`, so that is the object to patch.
+  // is the only clock that moves focus. Document-impl calls
+  // `_defaultView._requestFocusFixup`, which jsdom 31.3 puts directly on its
+  // Window. Under Vitest the global `window` is a Node global whose property
+  // getters shadow writes, so patching it would not reach Document-impl;
+  // `window.frames` is the jsdom Window itself in a top-level context.
   //
   // A missing entry point is an ERROR, not a skip: jsdom is pinned to the
-  // major that has it, and a silent no-op would leave jsdom's rendering tick
-  // competing with this model's frame — the very bug this patch prevents.
-  // Failing here makes a jsdom bump that renames the internal fail loudly.
-  const internals = (window as unknown as { _globalObject?: { _requestFocusFixup?: () => void } })._globalObject;
+  // versions whose Window has it, and a silent no-op would leave jsdom's
+  // rendering tick competing with this model's frame — the very bug this
+  // patch prevents. Failing here makes a jsdom bump that renames the entry
+  // point fail loudly.
+  const internals = (window as unknown as { frames?: { _requestFocusFixup?: () => void } }).frames;
   const nativeFocusFixup = internals?._requestFocusFixup;
   if (!internals || typeof nativeFocusFixup !== "function") {
     throw new Error(

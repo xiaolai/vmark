@@ -39,7 +39,7 @@ let truncatedWindow = 0;
 let duringTruncation: ((path: string) => void) | null = null;
 
 /** Yield to other pending work `turns` times, without a timer. */
-export async function yieldTurns(turns = 1): Promise<void> {
+async function yieldTurns(turns = 1): Promise<void> {
   for (let i = 0; i < turns; i += 1) await Promise.resolve();
 }
 
