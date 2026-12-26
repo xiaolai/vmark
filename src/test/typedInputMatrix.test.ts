@@ -10,10 +10,10 @@
  *      number of steps (grouping differs per rule, so the bound — not a
  *      single step — is the invariant).
  * Immediate reversal is covered by the explicit heading-Backspace scenario
- * below (measured: the KEYMAP reverts the block, the literal text does not
- * return) — a dead `backspaceReverts` per-case field that no case populated
- * was removed in audit round 1 rather than left advertising an untested
- * contract.
+ * below (measured: undoInputRule reverts the block to a paragraph and restores
+ * the literal "# " text; history undo then returns to the initial document) —
+ * a dead `backspaceReverts` per-case field that no case populated was removed
+ * in audit round 1 rather than left advertising an untested contract.
  *
  * Every expectation is MEASURED production behavior, pinned — never a
  * transplanted golden (case ideas were mined from Lexical's shortcut tables
@@ -216,18 +216,24 @@ describe("typed-input matrix (production stack)", () => {
     });
   });
 
-  it("Backspace right after '# ' reverts the heading (measured: block reverts, literal text does NOT return)", () => {
+  it("Backspace right after '# ' reverts the heading and restores the literal '# ' text", () => {
     withTypingSession({ markdown: "" }, (s) => {
+      const initial = s.markdown();
       s.type("# ");
       expect(topBlocks(s)[0]).toBe("heading");
       const handled = s.press("Backspace");
-      // Pinned reality: the keydown is claimed and the empty heading becomes
-      // a paragraph again — but the typed "# " is NOT restored (this is the
-      // keymap's block revert, not a text-restoring undoInputRule). History
-      // undo remains the way back to the literal text.
+      // Pinned reality (@tiptap/core 3.35.x composes the trailing-paragraph
+      // appendedTransaction into the input rule's undoable transform, so
+      // undoInputRule inverts both steps): the keydown is claimed, the heading
+      // reverts to a paragraph, and the literal "# " returns as typed text.
       expect(handled, "keydown claimed").toBe(true);
       expect(topBlocks(s)[0]).toBe("paragraph");
-      expect(s.editor.state.doc.textContent).toBe("");
+      expect(s.editor.state.doc.textContent).toBe("# ");
+      expect(s.markdown(), "serialized markdown").toBe("\\# \n");
+      // History undo still returns to the initial empty document.
+      let steps = 0;
+      while (s.markdown() !== initial && steps < 25 && s.undo()) steps += 1;
+      expect(s.markdown(), `history undo (after ${steps} steps)`).toBe(initial);
     });
   });
 
