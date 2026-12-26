@@ -11,6 +11,14 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-27
+
+### Changed
+
+- The file explorer's tree drag-and-drop now runs on `@dnd-kit` through react-arborist 5.3.0; the remount guard for native file drops is preserved without the react-dnd backend.
+- Refreshed the npm dependency set: `@tiptap` 3.35.3 (with the linear-cost decoration-set patch kept on prosemirror-view 1.42.8), `@xyflow/react` 13.1.0, jsdom 31.3.0, CodeMirror 6.44, i18next 27.2, highlight.js 11.13, lucide-react 1.94, and the rest of the npm minor/patch group.
+- Refreshed the GitHub Actions pins and six Rust crates in the cargo minor/patch group.
+
 ## [1.1.3] - 2026-12-25
 
 ### Fixed
@@ -931,6 +939,7 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
 [Unreleased]: https://github.com/xiaolai/vmark/compare/v1.1.2...HEAD
+[1.1.4]: https://github.com/xiaolai/vmark/releases/tag/v1.1.4
 [1.1.3]: https://github.com/xiaolai/vmark/releases/tag/v1.1.3
 [1.1.2]: https://github.com/xiaolai/vmark/releases/tag/v1.1.2
 [1.1.1]: https://github.com/xiaolai/vmark/releases/tag/v1.1.1
