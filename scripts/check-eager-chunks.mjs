@@ -174,8 +174,13 @@ export function findLazyOnlyViolations(names, reachable, patterns = LAZY_ONLY_CH
  * new cap preserves the 907 bytes of headroom main had left
  * (3,305,484 − 3,304,577), so the gate is not loosened beyond the measured
  * growth. No import moved.
+ *
+ * Raised 3,310,871 → 3,313,414 bytes by the react-arborist 5.3.0 bump, which
+ * replaces react-dnd with @dnd-kit and removes the file explorer's TreeDndScope
+ * wrapper. No import moved; the measured closure is 3,312,507 bytes. The new
+ * cap again preserves only the same 907 bytes of headroom.
  */
-export const MAX_EAGER_BYTES = 3_310_871;
+export const MAX_EAGER_BYTES = 3_313_414;
 
 /** A failure message when `closureBytes` exceeds `max`, else null. */
 export function eagerBudgetViolation(closureBytes, max = MAX_EAGER_BYTES) {
