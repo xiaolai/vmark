@@ -48,7 +48,11 @@ import { bindHostPopups, resetHostPopups } from "@/plugins/shared/hostPopups";
 import i18n from "@/i18n";
 
 async function flushRaf(): Promise<void> {
-  await new Promise((r) => requestAnimationFrame(r));
+  // jsdom 31.3 schedules animation frames through setTimeout (its
+  // RenderingScheduler), so when setTimeout is faked for the grace timer,
+  // advance the fake clock one 60fps frame instead of awaiting a real timer.
+  if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync(17);
+  else await new Promise((r) => requestAnimationFrame(r));
 }
 
 function createView(content: string, cursorPos: number): EditorView {
@@ -82,7 +86,7 @@ describe("sourceImagePreview click-to-viewer entry", () => {
   });
 
   beforeEach(() => {
-    // Only the plugin's grace timer; CodeMirror's animation frames stay real.
+    // Only the plugin's grace timer; flushRaf advances jsdom's setTimeout-driven frames.
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     mockIsOpen = false;
     subscribers.clear();
