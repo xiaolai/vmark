@@ -3,12 +3,24 @@
 // them — documented, not "fixed". Tested here for the DOM-event behavior, and
 // (S-07) for the legacy key fields and the emulated default actions a page's
 // own handlers would otherwise never see from a synthetic key.
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, afterEach, beforeEach } from "vitest";
 import { buildSnapshotScript } from "./actScript";
 import { buildScrollToRefScript, buildScrollByScript, buildKeyScript } from "./interactScript";
 
+const frames: HTMLIFrameElement[] = [];
+afterEach(() => {
+  for (const frame of frames.splice(0)) frame.remove();
+});
+
+/** A fresh page document with a browsing context, as an injected script sees. */
 function parse(html: string): Document {
-  return new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  const frame = document.createElement("iframe");
+  document.body.appendChild(frame);
+  frames.push(frame);
+  const doc = frame.contentDocument;
+  if (!doc) throw new Error("test setup: iframe contentDocument is unavailable");
+  doc.body.innerHTML = html;
+  return doc;
 }
 /** Execute an injected script with `document`/`window` in scope, as the page would. */
 function exec(doc: Document, script: string): unknown {
