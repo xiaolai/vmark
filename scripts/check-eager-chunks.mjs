@@ -174,8 +174,13 @@ export function findLazyOnlyViolations(names, reachable, patterns = LAZY_ONLY_CH
  * new cap preserves the 907 bytes of headroom main had left
  * (3,305,484 − 3,304,577), so the gate is not loosened beyond the measured
  * growth. No import moved.
+ *
+ * Raised 3,310,871 → 3,312,141 bytes by the @tiptap 3.35.3 bump. The measured
+ * closure went 3,309,964 → 3,311,234 bytes (+1,270). The new cap preserves the
+ * same 907 bytes of headroom, so the gate is not loosened beyond the measured
+ * growth. No import moved.
  */
-export const MAX_EAGER_BYTES = 3_310_871;
+export const MAX_EAGER_BYTES = 3_312_141;
 
 /** A failure message when `closureBytes` exceeds `max`, else null. */
 export function eagerBudgetViolation(closureBytes, max = MAX_EAGER_BYTES) {

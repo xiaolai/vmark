@@ -152,7 +152,7 @@
     "@tiptap/extension-paragraph": "^3.35.3",
     "@tiptap/extension-table": "^3.35.3",
     "@tiptap/extension-table-row": "^3.35.3",
-    "@tiptap/pm": "^3.32.1",
+    "@tiptap/pm": "^3.35.3",
     "@tiptap/react": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
     "@viz-js/viz": "^3.31.0",
@@ -254,7 +254,8 @@
       "re2js": ">=2.8.7 <2.9",
       "@vmark/content-server>hono": ">=5.0.2 <6",
       "@modelcontextprotocol/sdk>hono": ">=4.13.16 <5",
-      "@modelcontextprotocol/node>hono": ">=4.13.16 <5"
+      "@modelcontextprotocol/node>hono": ">=4.13.16 <5",
+      "prosemirror-view": "1.42.8"
     },
     "patchedDependencies": {
       "micromark@4.0.2": "patches/micromark@4.0.2.patch",
