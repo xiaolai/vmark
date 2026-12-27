@@ -55,5 +55,13 @@
   "history.revertTitle": "Revert to Earlier Version",
   "history.revertMessage": "Revert to version from {{time}}?\n\nYour current changes will be saved as a new history entry first.",
   "history.revertButton": "Revert to this Version",
-  "history.deleteSnapshot": "Delete this version"
+  "history.deleteSnapshot": "Delete this version",
+  "tree.dragInstructions": "To pick up a node, press the mouse button and drag it. Press Escape to cancel.",
+  "tree.dragStart": "Picked up {{name}}.",
+  "tree.dragOver": "{{name}} moved over {{target}}.",
+  "tree.dragOverNone": "{{name}} is no longer over a row.",
+  "tree.dragEnd": "Dropped {{name}} at {{target}}.",
+  "tree.dragEndNone": "Dropped {{name}}.",
+  "tree.dragCancel": "Cancelled dragging {{name}}.",
+  "tree.dragEndOfList": "the end of the list"
 }

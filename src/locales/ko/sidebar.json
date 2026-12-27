@@ -55,5 +55,13 @@
   "history.revertTitle": "이전 버전으로 되돌리기",
   "history.revertMessage": "{{time}}의 버전으로 되돌릴까요?\n\n현재 변경 사항은 먼저 새 기록 항목으로 저장됩니다.",
   "history.revertButton": "이 버전으로 되돌리기",
-  "history.deleteSnapshot": "이 버전 삭제"
+  "history.deleteSnapshot": "이 버전 삭제",
+  "tree.dragInstructions": "노드를 선택하려면 마우스 버튼을 누른 상태로 드래그하세요. 취소하려면 Esc 키를 누르세요.",
+  "tree.dragStart": "{{name}} 항목을 집었습니다.",
+  "tree.dragOver": "{{name}} 항목을 {{target}} 위로 이동했습니다.",
+  "tree.dragOverNone": "{{name}} 항목은 더 이상 행 위에 있지 않습니다.",
+  "tree.dragEnd": "{{name}} 항목을 {{target}}에 놓았습니다.",
+  "tree.dragEndNone": "{{name}} 항목을 놓았습니다.",
+  "tree.dragCancel": "{{name}} 항목 드래그를 취소했습니다.",
+  "tree.dragEndOfList": "목록의 끝"
 }

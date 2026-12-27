@@ -392,17 +392,18 @@ describe("eager byte budget — what cold start loads, whatever the chunk shape"
     expect(message).toContain((MAX_EAGER_BYTES / MiB).toFixed(2));
   });
 
-  it("sits within ~5% of the measured cold-start closure (3.16 MiB), like every other budget", () => {
-    const measured = 3_323_769;
+  it("sits within ~5% of the measured cold-start closure (3.17 MiB), like every other budget", () => {
+    const measured = 3_325_023;
     expect(MAX_EAGER_BYTES).toBeGreaterThan(measured);
     expect(MAX_EAGER_BYTES).toBeLessThanOrEqual(measured * 1.06);
   });
 
-  it("spends only the 907 bytes of headroom main had left across the i18next, @tiptap, react-arborist and npm-group bumps", () => {
-    // 3,305,484 (old cap) − 3,304,577 (main's closure) = 907; the i18next,
-    // @tiptap 3.35.3, react-arborist 5.3.0 and npm minor/patch bumps preserve
-    // only those 907 bytes of headroom (measured combined closure 3,323,769).
-    expect(MAX_EAGER_BYTES).toBe(3_323_769 + 907);
+  it("spends only the 907 bytes of headroom main had left across the #1882 file-tree localization growth", () => {
+    // 3,305,484 (old cap) − 3,304,577 (main's closure) = 907; #1882's localized
+    // react-arborist drag instructions/announcements (new tree.drag* keys in
+    // all ten sidebar locale bundles + fileTreeAccessibility.ts) preserve only
+    // those 907 bytes of headroom (measured combined closure 3,325,023).
+    expect(MAX_EAGER_BYTES).toBe(3_325_023 + 907);
   });
 
   it("takes an explicit budget, so the check is testable apart from the constant", () => {

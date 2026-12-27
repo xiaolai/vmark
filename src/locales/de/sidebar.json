@@ -55,5 +55,13 @@
   "history.revertTitle": "Zu früherer Version zurücksetzen",
   "history.revertMessage": "Auf Version von {{time}} zurücksetzen?\n\nIhre aktuellen Änderungen werden zuerst als neuer Verlaufseintrag gespeichert.",
   "history.revertButton": "Auf diese Version zurücksetzen",
-  "history.deleteSnapshot": "Diese Version löschen"
+  "history.deleteSnapshot": "Diese Version löschen",
+  "tree.dragInstructions": "Um einen Knoten aufzunehmen, die Maustaste gedrückt halten und ziehen. Zum Abbrechen Escape drücken.",
+  "tree.dragStart": "{{name}} aufgenommen.",
+  "tree.dragOver": "{{name}} über {{target}} bewegt.",
+  "tree.dragOverNone": "{{name}} ist nicht mehr über einer Zeile.",
+  "tree.dragEnd": "{{name}} bei {{target}} abgelegt.",
+  "tree.dragEndNone": "{{name}} abgelegt.",
+  "tree.dragCancel": "Ziehen von {{name}} abgebrochen.",
+  "tree.dragEndOfList": "das Ende der Liste"
 }
