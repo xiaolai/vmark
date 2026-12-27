@@ -170,8 +170,12 @@ export function findLazyOnlyViolations(names, reachable, patterns = LAZY_ONLY_CH
  * 3,304,577 → 3,323,769 bytes; the cap keeps main's 907 bytes of headroom
  * (3,305,484 − 3,304,577), so the gate is not loosened beyond measured growth.
  * No import moved to a lazy chunk.
+ *
+ * Raised 3,324,676 → 3,325,930 bytes for #1882 (localized react-arborist drag
+ * instructions/announcements: `tree.drag*` keys in all ten sidebar locale bundles
+ * + fileTreeAccessibility.ts); measured 3,323,769 → 3,325,023; same 907-byte headroom.
  */
-export const MAX_EAGER_BYTES = 3_324_676;
+export const MAX_EAGER_BYTES = 3_325_930;
 
 /** A failure message when `closureBytes` exceeds `max`, else null. */
 export function eagerBudgetViolation(closureBytes, max = MAX_EAGER_BYTES) {
