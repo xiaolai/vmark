@@ -55,5 +55,13 @@
   "history.revertTitle": "Rétablir une version antérieure",
   "history.revertMessage": "Rétablir la version du {{time}} ?\n\nVos modifications actuelles seront d'abord enregistrées dans l'historique.",
   "history.revertButton": "Rétablir cette version",
-  "history.deleteSnapshot": "Supprimer cette version"
+  "history.deleteSnapshot": "Supprimer cette version",
+  "tree.dragInstructions": "Pour saisir un nœud, maintenez le bouton de la souris enfoncé et faites-le glisser. Appuyez sur Échap pour annuler.",
+  "tree.dragStart": "{{name}} saisi.",
+  "tree.dragOver": "{{name}} déplacé au-dessus de {{target}}.",
+  "tree.dragOverNone": "{{name}} n'est plus au-dessus d'une ligne.",
+  "tree.dragEnd": "{{name}} déposé sur {{target}}.",
+  "tree.dragEndNone": "{{name}} déposé.",
+  "tree.dragCancel": "Glissement de {{name}} annulé.",
+  "tree.dragEndOfList": "la fin de la liste"
 }

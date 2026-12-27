@@ -55,5 +55,13 @@
   "history.revertTitle": "恢复至早期版本",
   "history.revertMessage": "恢复至 {{time}} 的版本？\n\n您当前的更改将首先保存为新的历史记录条目。",
   "history.revertButton": "恢复至此版本",
-  "history.deleteSnapshot": "删除此版本"
+  "history.deleteSnapshot": "删除此版本",
+  "tree.dragInstructions": "要拿起节点，请按住鼠标按钮并拖动。按 Escape 取消。",
+  "tree.dragStart": "已拿起 {{name}}。",
+  "tree.dragOver": "{{name}} 已移动到 {{target}} 上方。",
+  "tree.dragOverNone": "{{name}} 已不再位于任何行上。",
+  "tree.dragEnd": "已将 {{name}} 放到 {{target}}。",
+  "tree.dragEndNone": "已放下 {{name}}。",
+  "tree.dragCancel": "已取消拖动 {{name}}。",
+  "tree.dragEndOfList": "列表末尾"
 }

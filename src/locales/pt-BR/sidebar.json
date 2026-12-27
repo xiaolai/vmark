@@ -55,5 +55,13 @@
   "history.revertTitle": "Reverter para versão anterior",
   "history.revertMessage": "Reverter para a versão de {{time}}?\n\nSuas alterações atuais serão salvas como uma nova entrada no histórico primeiro.",
   "history.revertButton": "Reverter para esta versão",
-  "history.deleteSnapshot": "Excluir esta versão"
+  "history.deleteSnapshot": "Excluir esta versão",
+  "tree.dragInstructions": "Para pegar um nó, pressione o botão do mouse e arraste-o. Pressione Esc para cancelar.",
+  "tree.dragStart": "{{name}} foi pego.",
+  "tree.dragOver": "{{name}} foi movido sobre {{target}}.",
+  "tree.dragOverNone": "{{name}} não está mais sobre uma linha.",
+  "tree.dragEnd": "{{name}} foi solto em {{target}}.",
+  "tree.dragEndNone": "{{name}} foi solto.",
+  "tree.dragCancel": "Arrasto de {{name}} cancelado.",
+  "tree.dragEndOfList": "o fim da lista"
 }

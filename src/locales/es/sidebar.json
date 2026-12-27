@@ -55,5 +55,13 @@
   "history.revertTitle": "Revertir a una versión anterior",
   "history.revertMessage": "¿Revertir a la versión de {{time}}?\n\nTus cambios actuales se guardarán primero como una nueva entrada en el historial.",
   "history.revertButton": "Revertir a esta versión",
-  "history.deleteSnapshot": "Eliminar esta versión"
+  "history.deleteSnapshot": "Eliminar esta versión",
+  "tree.dragInstructions": "Para recoger un nodo, mantén pulsado el botón del ratón y arrástralo. Pulsa Escape para cancelar.",
+  "tree.dragStart": "Se recogió {{name}}.",
+  "tree.dragOver": "{{name}} se movió sobre {{target}}.",
+  "tree.dragOverNone": "{{name}} ya no está sobre ninguna fila.",
+  "tree.dragEnd": "Se soltó {{name}} en {{target}}.",
+  "tree.dragEndNone": "Se soltó {{name}}.",
+  "tree.dragCancel": "Se canceló el arrastre de {{name}}.",
+  "tree.dragEndOfList": "el final de la lista"
 }

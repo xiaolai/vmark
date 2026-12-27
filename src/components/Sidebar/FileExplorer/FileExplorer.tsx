@@ -33,8 +33,12 @@
  *     for a remount to collide with, and native OS file drags never enter it.
  *     The Tree is keyed per workspace instance so a rail switch still mounts a
  *     fresh tree context rather than reusing the old tree's state.
+ *   - @dnd-kit's screen-reader instructions and drag announcements are
+ *     localized through the sidebar namespace (fileTreeAccessibility) and
+ *     memoized per translator, so assistive technology follows the locale.
  *
  * @coordinates-with useTreeWiring.tsx — identity-stable Tree children/ref, measured height, scroller class
+ * @coordinates-with fileTreeAccessibility.ts — localized drag instructions and announcements
  * @coordinates-with useFileTree.ts — loads directory tree and watches for fs changes
  * @coordinates-with useExplorerActionWiring.ts — open-by-type, create flows, context-menu dispatch, tree handlers
  * @coordinates-with useExplorerContextMenu.ts — context-menu state, keyed to the workspace
@@ -42,9 +46,10 @@
  * @coordinates-with Sidebar.tsx — parent component that provides the ref
  * @module components/Sidebar/FileExplorer/FileExplorer
  */
-import { useRef, forwardRef, useImperativeHandle } from "react";
+import { useRef, forwardRef, useImperativeHandle, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Tree, type TreeApi } from "react-arborist";
+import { createFileTreeAccessibility } from "./fileTreeAccessibility";
 import { useFileTree } from "./useFileTree";
 import {
   useFileExplorerOpenState,
@@ -109,6 +114,8 @@ export const FileExplorer = forwardRef<FileExplorerHandle, FileExplorerProps>(
   );
   // Identity-stable Tree wiring — see useTreeWiring's header (#1187).
   const { setTreeContainer, renderNode, treeHeight, scrollerClassName, treeElRef } = useTreeWiring(currentFilePath);
+  // Stable per translator; react-i18next hands out a new `t` on locale change.
+  const treeAccessibility = useMemo(() => createFileTreeAccessibility(t), [t]);
 
   // Persisted folder open state — preserved across sidebar view-mode switches
   // (react-arborist unmounts on viewMode change, losing internal state otherwise).
@@ -207,6 +214,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, FileExplorerProps>(
           disableDrag={false}
           disableDrop={false}
           disableEdit={false}
+          accessibility={treeAccessibility}
         >
           {renderNode}
         </Tree>

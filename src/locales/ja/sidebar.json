@@ -55,5 +55,13 @@
   "history.revertTitle": "以前のバージョンに戻す",
   "history.revertMessage": "{{time}} のバージョンに戻しますか？\n\n現在の変更は最初に新しい履歴エントリとして保存されます。",
   "history.revertButton": "このバージョンに戻す",
-  "history.deleteSnapshot": "この版を削除"
+  "history.deleteSnapshot": "この版を削除",
+  "tree.dragInstructions": "ノードを選択するには、マウスボタンを押したままドラッグします。キャンセルするには Esc キーを押します。",
+  "tree.dragStart": "{{name}} を選択しました。",
+  "tree.dragOver": "{{name}} を {{target}} の上に移動しました。",
+  "tree.dragOverNone": "{{name}} は行の上にありません。",
+  "tree.dragEnd": "{{name}} を {{target}} にドロップしました。",
+  "tree.dragEndNone": "{{name}} をドロップしました。",
+  "tree.dragCancel": "{{name}} のドラッグをキャンセルしました。",
+  "tree.dragEndOfList": "リストの末尾"
 }
