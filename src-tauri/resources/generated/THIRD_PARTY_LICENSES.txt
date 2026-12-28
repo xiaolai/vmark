@@ -2971,7 +2971,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ------------------------------------------------------------------------------
 MIT License (MIT)
 Used by:
-field-offset 0.3.6
+field-offset 0.3.8
 
 MIT License
 
