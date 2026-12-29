@@ -11,6 +11,10 @@
  *     custom-protocol invocations from terminal output.
  *   - OSC 8 links are rendered natively by xterm; activation is routed through
  *     `term.options.linkHandler` to the same `openSafeUri` as regex links.
+ *   - While the foreground app has mouse tracking enabled, activation is
+ *     suppressed: xterm still delivers the click to the app as an SGR mouse
+ *     event, and TUIs such as Codex open transcript links on mouse-up. Opening
+ *     here as well would launch two browser tabs from one click.
  *   - Cached `openerPromise` is invalidated on plugin import failure so
  *     the next click can retry.
  *
@@ -30,6 +34,14 @@ export function setupWebLinks(term: Terminal): void {
 
   /** Open a URI iff its scheme is allowlisted, via the cached opener plugin. */
   const openSafeUri = (uri: string): void => {
+    // The foreground app owns the mouse while it has tracking enabled. xterm
+    // reports the click to the app as an SGR mouse event, and a TUI such as
+    // Codex opens transcript links on mouse-up; activating here too would
+    // open two browser tabs for one click (#1890).
+    if (term.modes.mouseTrackingMode !== "none") {
+      terminalLog("Skipped link activation while mouse tracking is enabled");
+      return;
+    }
     // Reject control chars (terminal output can smuggle them) before parsing.
     // eslint-disable-next-line no-control-regex -- terminal output can smuggle control characters into a URI; detecting them is the check
     if (/[\u0000-\u001f\u007f]/.test(uri)) {

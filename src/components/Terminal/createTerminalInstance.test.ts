@@ -93,7 +93,7 @@ vi.mock("@xterm/xterm", () => ({
     registerMarker = vi.fn(() => ({ line: 0, onDispose: vi.fn(), dispose: vi.fn() }));
     cols = 80;
     rows = 24;
-    options = {};
+    options = {}; modes = { mouseTrackingMode: "none" };
     unicode = { activeVersion: "6" };
     buffer = { active: { getLine: vi.fn() }, onBufferChange: vi.fn(() => ({ dispose: vi.fn() })) };
   },

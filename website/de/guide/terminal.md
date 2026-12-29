@@ -153,6 +153,10 @@ Das Terminal erkennt drei Arten von Links in der Befehlsausgabe:
 - **OSC-8-Hyperlinks** — explizite Terminal-Hyperlinks, die von Tools wie `ls --hyperlink=auto`, `gh` und modernen Compilern ausgegeben werden. Der sichtbare Text und die zugrunde liegende URL können sich unterscheiden; ein Klick öffnet die URL.
 - **Dateipfade** — ein Pfad, der ein `/` enthält und auf eine Dateiendung endet; klicken, um die Datei im Editor zu öffnen (unterstützt `:Zeile:Spalte`-Suffixe; ein relativer Pfad wird gegen das aktuelle Verzeichnis der Shell aufgelöst, sofern die [Shell-Integration](#shell-integration) es meldet, andernfalls gegen das Arbeitsbereichsstammverzeichnis)
 
+Wenn die Vordergrundanwendung die Mausberichterstattung aktiviert hat (z. B. eine
+Vollbild-TUI), gehören ihr die Mausklicks: VMark öffnet Web-Links nicht zusätzlich
+per Klick, damit ein Klick nicht doppelt behandelt wird.
+
 ## Shell-Umgebung
 
 VMark setzt diese Umgebungsvariablen in jeder Terminal-Sitzung:
