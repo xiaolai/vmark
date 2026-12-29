@@ -153,6 +153,11 @@ Le terminal détecte trois types de liens dans la sortie des commandes :
 - **Hyperliens OSC 8** — hyperliens de terminal explicites émis par des outils comme `ls --hyperlink=auto`, `gh` et les compilateurs modernes. Le texte visible et l'URL sous-jacente peuvent différer ; cliquer ouvre l'URL.
 - **Chemins de fichiers** — un chemin contenant un `/` et se terminant par une extension de fichier ; cliquez pour ouvrir le fichier dans l'éditeur (prend en charge les suffixes `:ligne:col` ; un chemin relatif est résolu par rapport au répertoire courant du shell lorsque l'[intégration du shell](#integration-du-shell) le signale, sinon par rapport à la racine de l'espace de travail)
 
+Lorsque l'application au premier plan a activé le signalement de la souris (par
+exemple, une TUI en plein écran), c'est elle qui reçoit les clics de la souris :
+VMark n'ouvre pas en plus les liens web au clic, afin qu'un clic ne soit pas
+traité deux fois.
+
 ## Environnement shell
 
 VMark définit ces variables d'environnement dans chaque session de terminal :

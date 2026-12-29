@@ -15,13 +15,16 @@ vi.mock("@xterm/addon-web-links", () => ({
 
 import { setupWebLinks } from "./setupWebLinks";
 
+type MouseTrackingMode = Terminal["modes"]["mouseTrackingMode"];
+
 interface TestTerm {
   loadAddon: ReturnType<typeof vi.fn>;
+  modes: { mouseTrackingMode: MouseTrackingMode };
   options: { linkHandler?: { activate: (e: unknown, uri: string) => void } };
 }
 
-function makeTerm(): TestTerm {
-  return { loadAddon: vi.fn(), options: {} };
+function makeTerm(mouseTrackingMode: MouseTrackingMode = "none"): TestTerm {
+  return { loadAddon: vi.fn(), modes: { mouseTrackingMode }, options: {} };
 }
 
 function fire(term: TestTerm, uri: string): void {
@@ -102,5 +105,50 @@ describe("setupWebLinks — URL-open security allowlist", () => {
     addon.handler({}, "javascript:alert(1)");
     await settle();
     expect(openUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe("setupWebLinks — mouse-tracking ownership (#1890)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it.each(["x10", "vt200", "drag", "any"] as const)(
+    "does not activate OSC 8 links while mouse tracking is %s",
+    async (mode) => {
+      const term = makeTerm(mode);
+      setupWebLinks(term as unknown as Terminal);
+      fire(term, "https://example.com");
+      await settle();
+      expect(openUrl).not.toHaveBeenCalled();
+    },
+  );
+
+  it("still activates OSC 8 links when mouse tracking is off", async () => {
+    const term = makeTerm("none");
+    setupWebLinks(term as unknown as Terminal);
+    fire(term, "https://example.com");
+    await vi.waitFor(() => expect(openUrl).toHaveBeenCalledWith("https://example.com/"));
+  });
+
+  it("does not activate regex links while mouse tracking is on", async () => {
+    const term = makeTerm("any");
+    setupWebLinks(term as unknown as Terminal);
+    const addon = term.loadAddon.mock.calls[0][0] as {
+      handler: (e: unknown, uri: string) => void;
+    };
+    addon.handler({}, "https://example.com");
+    await settle();
+    expect(openUrl).not.toHaveBeenCalled();
+  });
+
+  it("reads the live mouse-tracking mode on each click", async () => {
+    const term = makeTerm("any");
+    setupWebLinks(term as unknown as Terminal);
+    fire(term, "https://example.com");
+    await settle();
+    expect(openUrl).not.toHaveBeenCalled();
+
+    term.modes.mouseTrackingMode = "none";
+    fire(term, "https://example.com");
+    await vi.waitFor(() => expect(openUrl).toHaveBeenCalledWith("https://example.com/"));
   });
 });

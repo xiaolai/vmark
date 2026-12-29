@@ -152,6 +152,10 @@ Il terminale rileva tre tipi di collegamenti nell'output dei comandi:
 - **Collegamenti ipertestuali OSC 8** — collegamenti ipertestuali espliciti del terminale emessi da strumenti come `ls --hyperlink=auto`, `gh` e i compilatori moderni. Il testo visibile e l'URL sottostante possono essere diversi; facendo clic si apre l'URL.
 - **Percorsi file** — un percorso che contiene una `/` e termina con un'estensione di file; fai clic per aprire il file nell'editor (supporta suffissi `:line:col`; un percorso relativo viene risolto rispetto alla directory corrente della shell quando l'[integrazione della shell](#integrazione-della-shell) la comunica, altrimenti rispetto alla radice del workspace)
 
+Quando l'applicazione in primo piano ha attivato il reporting del mouse (ad
+esempio, una TUI a schermo intero), è lei a ricevere i clic del mouse: VMark non
+apre inoltre i link web al clic, così un clic non viene gestito due volte.
+
 ## Ambiente Shell
 
 VMark imposta queste variabili d'ambiente in ogni sessione del terminale:

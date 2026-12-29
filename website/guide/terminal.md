@@ -149,6 +149,10 @@ The terminal detects three kinds of links in command output:
 - **OSC 8 hyperlinks** — explicit terminal hyperlinks emitted by tools like `ls --hyperlink=auto`, `gh`, and modern compilers. The visible text and the underlying URL can differ; clicking opens the URL.
 - **File paths** — a path containing a `/` and ending in a file extension; click to open the file in the editor (supports `:line:col` suffixes; a relative path resolves against the shell's current directory when [shell integration](#shell-integration) reports it, otherwise against the workspace root)
 
+When the foreground app has mouse reporting enabled (for example, a full-screen
+TUI), it receives mouse clicks itself: VMark does not also open web links on
+click, so one click is never handled twice.
+
 ## Shell Environment
 
 VMark sets these environment variables in every terminal session:

@@ -151,6 +151,10 @@ O terminal detecta três tipos de links na saída dos comandos:
 - **Hiperlinks OSC 8** — hiperlinks de terminal explícitos emitidos por ferramentas como `ls --hyperlink=auto`, `gh` e compiladores modernos. O texto visível e a URL subjacente podem ser diferentes; clicar abre a URL.
 - **Caminhos de arquivo** — um caminho que contém uma `/` e termina em uma extensão de arquivo; clique para abrir o arquivo no editor (suporta sufixos `:linha:coluna`; um caminho relativo é resolvido em relação ao diretório atual do shell quando a [integração com o shell](#integracao-com-o-shell) o informa e, caso contrário, em relação à raiz da área de trabalho)
 
+Quando o aplicativo em primeiro plano tem o relatório de mouse ativado (por
+exemplo, uma TUI em tela cheia), ele recebe os cliques do mouse: o VMark não abre
+também os links da web ao clicar, para que um clique não seja tratado duas vezes.
+
 ## Ambiente do Shell
 
 O VMark define estas variáveis de ambiente em cada sessão do terminal:
