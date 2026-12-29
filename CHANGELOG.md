@@ -11,6 +11,12 @@ section as part of the version bump (`.claude/rules/40-version-bump.md`).
 
 ## [Unreleased]
 
+## [1.1.7] - 2026-12-30
+
+### Fixed
+
+- Clicking a web link in the integrated terminal while a full-screen TUI (such as Codex CLI) has mouse reporting enabled no longer opens two browser tabs.
+
 ## [1.1.6] - 2026-12-29
 
 ### Security
@@ -950,7 +956,8 @@ Text you may want to copy stays selectable: messages, approval dialogs, Genie an
 
 - Raised the `markdown-it` version floor past GHSA-253c-mchw-3w2r.
 
-[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.1.6...HEAD
+[Unreleased]: https://github.com/xiaolai/vmark/compare/v1.1.7...HEAD
+[1.1.7]: https://github.com/xiaolai/vmark/releases/tag/v1.1.7
 [1.1.6]: https://github.com/xiaolai/vmark/releases/tag/v1.1.6
 [1.1.5]: https://github.com/xiaolai/vmark/releases/tag/v1.1.5
 [1.1.4]: https://github.com/xiaolai/vmark/releases/tag/v1.1.4
