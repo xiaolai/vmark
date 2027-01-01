@@ -19,7 +19,7 @@ describe("aiProviderStore", () => {
         { type: "anthropic", name: "Anthropic", endpoint: "https://api.anthropic.com", apiKey: "", model: "claude-sonnet-5-5" },
         { type: "openai", name: "OpenAI", endpoint: "https://api.openai.com", apiKey: "", model: "gpt-6-luna" },
         { type: "openai-compatible", name: "OpenAI-compatible", endpoint: "", apiKey: "", model: "" },
-        { type: "google-ai", name: "Google AI", endpoint: "", apiKey: "", model: "gemini-2.0-flash" },
+        { type: "google-ai", name: "Google AI", endpoint: "", apiKey: "", model: "gemini-3.6-flash" },
         { type: "ollama-api", name: "Ollama (API)", endpoint: "http://localhost:11434", apiKey: "", model: "llama3.2" },
       ],
       detecting: false,
@@ -609,7 +609,7 @@ describe("aiProviderStore", () => {
       const byType = new Map(restProviders.map((p) => [p.type, p]));
       expect(byType.get("anthropic")?.model).toBe("claude-sonnet-4-5-20250929");
       expect(byType.get("openai")?.model).toBe("gpt-4o");
-      expect(byType.get("google-ai")?.model).toBe("gemini-2.0-flash");
+      expect(byType.get("google-ai")?.model).toBe("gemini-3.6-flash");
     });
 
     it("does not duplicate existing providers on rehydration", () => {

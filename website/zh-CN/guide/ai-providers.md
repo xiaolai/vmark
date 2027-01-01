@@ -67,7 +67,7 @@ REST 提供商直接连接到云端（或本地）API。每个提供商需要端
 
 - **API 端点**——基础 URL（Google AI 使用固定端点，该字段隐藏）。末尾带 `/v1` 也没问题——VMark 会对其进行规范化，避免路径重复（例如 `https://host/v1` 和 `https://host` 都可以）
 - **API 密钥**——你的密钥。它保存在操作系统的凭据存储中，绝不会存放在 `localStorage` 或明文设置文件里——参见 [API 密钥的存放位置](#api-密钥的存放位置)
-- **模型**——模型标识符（例如 `claude-sonnet-5-5`、`gpt-6-luna`、`gemini-2.0-flash`）
+- **模型**——模型标识符（例如 `claude-sonnet-5-5`、`gpt-6-luna`、`gemini-3.6-flash`）
 
 ### 环境变量自动填充
 
@@ -117,7 +117,7 @@ export ANTHROPIC_API_KEY="sk-ant-..."
 1. 从 [aistudio.google.com](https://aistudio.google.com) 获取 API 密钥
 2. 在 VMark 设置 > 集成中选择 **Google AI**
 3. 粘贴你的 API 密钥
-4. 选择模型（默认：`gemini-2.0-flash`）
+4. 选择模型（默认：`gemini-3.6-flash`）
 
 ### 设置：Ollama API（REST）
 

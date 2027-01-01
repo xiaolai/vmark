@@ -13,7 +13,12 @@ describe("DEFAULT_REST_PROVIDERS", () => {
     expect(openai?.model).toBe("gpt-6-luna");
   });
 
-  it("omits retired and retiring model IDs from every default", () => {
+  it("defaults Google AI to the current replacement model", () => {
+    const google = DEFAULT_REST_PROVIDERS.find((p) => p.type === "google-ai");
+    expect(google?.model).toBe("gemini-3.6-flash");
+  });
+
+  it("omits retired and rerouted model IDs from every default", () => {
     const models = DEFAULT_REST_PROVIDERS.map((p) => p.model);
     for (const id of [
       "claude-sonnet-4-5-20250929",
@@ -22,6 +27,9 @@ describe("DEFAULT_REST_PROVIDERS", () => {
       "gpt-4.1",
       "gpt-4.1-mini",
       "gpt-4.1-nano",
+      "gemini-2.0-flash",
+      "gemini-2.5-flash",
+      "gemini-2.5-pro",
     ]) {
       expect(models).not.toContain(id);
     }

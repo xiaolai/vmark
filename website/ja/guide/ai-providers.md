@@ -67,7 +67,7 @@ REST プロバイダーを選択すると、3 つのフィールドが表示さ�
 
 - **APIエンドポイント**——ベース URL（Google AI は固定エンドポイントを使用するため非表示）。末尾に `/v1` があっても構いません——VMark がパスが二重にならないよう正規化します（例：`https://host/v1` と `https://host` のどちらも動作します）
 - **APIキー**——シークレットキー。OS の資格情報ストアに保管され、`localStorage` や平文の設定ファイルには決して保存されません——[API キーの保存場所](#api-キーの保存場所)を参照してください
-- **モデル**——モデル識別子（例：`claude-sonnet-5-5`、`gpt-6-luna`、`gemini-2.0-flash`）
+- **モデル**——モデル識別子（例：`claude-sonnet-5-5`、`gpt-6-luna`、`gemini-3.6-flash`）
 
 ### 環境変数の自動入力
 
@@ -117,7 +117,7 @@ export ANTHROPIC_API_KEY="sk-ant-..."
 1. [aistudio.google.com](https://aistudio.google.com) から API キーを取得
 2. VMark の設定 > インテグレーションで **Google AI** を選択
 3. API キーを貼り付け
-4. モデルを選択（デフォルト：`gemini-2.0-flash`）
+4. モデルを選択（デフォルト：`gemini-3.6-flash`）
 
 ### セットアップ：Ollama API（REST）
 

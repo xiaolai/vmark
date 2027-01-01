@@ -41,7 +41,7 @@ export const DEFAULT_REST_PROVIDERS: RestProviderConfig[] = [
     name: "Google AI",
     endpoint: "",
     apiKey: "",
-    model: "gemini-2.0-flash",
+    model: "gemini-3.6-flash",
   },
   {
     type: "ollama-api",
