@@ -86,21 +86,21 @@
     },
     {
       "component": "Node.js",
-      "version": "22.23.5",
+      "version": "22.24.0",
       "license": "MIT and the licenses of its bundled dependencies",
-      "host": { "name": "@yao-pkg/pkg-fetch", "version": "3.6.10" },
-      "embeddedIn": "the runtime inside the vmark-mcp-server sidecar binary, as built by @yao-pkg/pkg-fetch 3.6.10",
-      "source": "https://github.com/nodejs/node/blob/v22.23.5/LICENSE",
-      "file": "nodejs-22.23.5.txt"
+      "host": { "name": "@yao-pkg/pkg-fetch", "version": "3.6.11" },
+      "embeddedIn": "the runtime inside the vmark-mcp-server sidecar binary, as built by @yao-pkg/pkg-fetch 3.6.11",
+      "source": "https://github.com/nodejs/node/blob/v22.24.0/LICENSE",
+      "file": "nodejs-22.24.0.txt"
     },
     {
       "component": "pkg runtime bootstrap",
-      "version": "6.26.3",
+      "version": "6.27.0",
       "license": "MIT",
-      "host": { "name": "@yao-pkg/pkg", "version": "6.26.3" },
-      "embeddedIn": "the bootstrap inside the vmark-mcp-server sidecar binary, as built by @yao-pkg/pkg 6.26.3",
-      "source": "https://github.com/yao-pkg/pkg/blob/v6.26.3/LICENSE",
-      "file": "yao-pkg-6.26.3.txt"
+      "host": { "name": "@yao-pkg/pkg", "version": "6.27.0" },
+      "embeddedIn": "the bootstrap inside the vmark-mcp-server sidecar binary, as built by @yao-pkg/pkg 6.27.0",
+      "source": "https://github.com/yao-pkg/pkg/blob/v6.27.0/LICENSE",
+      "file": "yao-pkg-6.27.0.txt"
     }
   ]
 }
