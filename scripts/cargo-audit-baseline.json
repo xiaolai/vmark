@@ -40,11 +40,6 @@
       "crate": "chrono",
       "kind": "unmaintained",
       "reason": "vmark > tauri > tauri-utils > serde_with > chrono_0_4 (optional). chrono is no longer a direct dependency and no code in this repo uses it — timestamps, RFC 3339 parsing/formatting, and local backup names migrated to jiff, so chrono is not compiled or linked into any shipped build. Cargo still records it in the lockfile only because serde_with's `alloc`/`std` features mention its optional chrono integration with weak features (`chrono_0_4?/alloc`, `chrono_0_4?/clock`, `chrono_0_4?/std`); the feature is not enabled (`cargo tree -i chrono` finds nothing). RUSTSEC-2026-0543 marks the whole 0.4 line unmaintained with no patched release, so `cargo update` cannot clear it. This acceptance expires once tauri-utils' serde_with dependency stops listing optional chrono, which drops it from the lockfile."
-    },
-    "RUSTSEC-2026-0724": {
-      "crate": "zbus",
-      "kind": "vulnerability",
-      "reason": "vmark > tauri-plugin-notification / tauri-plugin-opener / tauri-plugin-single-instance > zbus 5.16. Linux only (absent from the macOS and Windows graphs). RustSec lists patched >=6.9.0, a major bump: every stable Tauri plugin here (2.x) requires zbus 5.x, and only the prerelease 3.0.0-alpha line accepts zbus 6, so no fixed version is reachable from this repo. zbus is the D-Bus client used only for Linux desktop integration (notifications, URL opener, single-instance name) and is not compiled or linked into the shipped macOS or Windows builds; the flaw needs a malicious message from another process on the user's session D-Bus."
     }
   }
 }
