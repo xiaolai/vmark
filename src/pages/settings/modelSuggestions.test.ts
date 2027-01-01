@@ -9,6 +9,9 @@ const RETIRED_MODELS = [
   "gpt-4.1",
   "gpt-4.1-mini",
   "gpt-4.1-nano",
+  "gemini-2.0-flash",
+  "gemini-2.5-flash",
+  "gemini-2.5-pro",
 ];
 
 describe("MODEL_SUGGESTIONS", () => {
@@ -20,7 +23,15 @@ describe("MODEL_SUGGESTIONS", () => {
     expect(MODEL_SUGGESTIONS.openai).toContain("gpt-6-luna");
   });
 
-  it("omits retired and retiring model IDs from every provider list", () => {
+  it("offers the current Google AI replacements", () => {
+    expect(MODEL_SUGGESTIONS["google-ai"]).toEqual([
+      "gemini-3.6-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
+    ]);
+  });
+
+  it("omits retired and rerouted model IDs from every provider list", () => {
     const all = Object.values(MODEL_SUGGESTIONS).flat();
     for (const id of RETIRED_MODELS) {
       expect(all).not.toContain(id);

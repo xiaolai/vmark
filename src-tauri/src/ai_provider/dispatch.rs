@@ -49,6 +49,20 @@ fn cli_stdin_args(provider: &str) -> Option<&'static [&'static str]> {
     }
 }
 
+/// Model a REST arm falls back to when the request omits `model`.
+///
+/// Google AI's host is hard-coded, so its fallback cannot be captured off a
+/// loopback server; `dispatch.test.rs` pins the table entry the arm reads.
+fn fallback_model(provider: &str) -> &'static str {
+    match provider {
+        "anthropic" => "claude-sonnet-5-5",
+        "openai" => "gpt-6-luna",
+        "google-ai" => "gemini-3.6-flash",
+        "ollama-api" => "llama3.2",
+        _ => "",
+    }
+}
+
 /// Provider dispatch shared between `run_ai_prompt` (window streaming) and
 /// `run_ai_prompt_collect` (channel-collect for the workflow runner).
 ///
@@ -99,7 +113,7 @@ pub(super) async fn dispatch_to_provider(
                 return Ok(());
             };
             let endpoint = endpoint::resolve_endpoint(endpoint, "https://api.anthropic.com");
-            let model = model.unwrap_or_else(|| "claude-sonnet-5-5".to_string());
+            let model = model.unwrap_or_else(|| fallback_model("anthropic").to_string());
             run_rest_with_cancel(sink, cancel, |s| async move {
                 rest_providers::run_rest_anthropic(
                     s.as_ref(),
@@ -118,7 +132,7 @@ pub(super) async fn dispatch_to_provider(
                 return Ok(());
             };
             let endpoint = endpoint::resolve_endpoint(endpoint, "https://api.openai.com");
-            let model = model.unwrap_or_else(|| "gpt-6-luna".to_string());
+            let model = model.unwrap_or_else(|| fallback_model("openai").to_string());
             run_rest_with_cancel(sink, cancel, |s| async move {
                 rest_providers::run_rest_openai(
                     s.as_ref(),
@@ -166,7 +180,7 @@ pub(super) async fn dispatch_to_provider(
             let Some(key) = require_api_key(sink.as_ref(), &api_key, "Google AI") else {
                 return Ok(());
             };
-            let model = model.unwrap_or_else(|| "gemini-2.0-flash".to_string());
+            let model = model.unwrap_or_else(|| fallback_model("google-ai").to_string());
             run_rest_with_cancel(sink, cancel, |s| async move {
                 rest_providers::run_rest_google(s.as_ref(), key, &model, prompt, max_tokens).await
             })
@@ -174,7 +188,7 @@ pub(super) async fn dispatch_to_provider(
         }
         "ollama-api" => {
             let endpoint = endpoint::resolve_endpoint(endpoint, "http://localhost:11434");
-            let model = model.unwrap_or_else(|| "llama3.2".to_string());
+            let model = model.unwrap_or_else(|| fallback_model("ollama-api").to_string());
             run_rest_with_cancel(sink, cancel, |s| async move {
                 rest_providers::run_rest_ollama(s.as_ref(), &endpoint, &model, prompt, max_tokens)
                     .await

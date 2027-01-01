@@ -67,7 +67,7 @@ Al seleccionar un proveedor REST, aparecen tres campos:
 
 - **Punto de acceso de API** — La URL base (oculta para Google AI, que usa un endpoint fijo). Un `/v1` final no es problema — VMark lo normaliza para que la ruta no se duplique (p. ej., tanto `https://host/v1` como `https://host` funcionan)
 - **Clave de API** — Tu clave secreta. Se guarda en el almacén de credenciales de tu sistema operativo, nunca en `localStorage` ni en un archivo de ajustes en texto plano — consulta [Dónde se guardan las claves de API](#donde-se-guardan-las-claves-de-api)
-- **Modelo** — El identificador del modelo (por ejemplo, `claude-sonnet-5-5`, `gpt-6-luna`, `gemini-2.0-flash`)
+- **Modelo** — El identificador del modelo (por ejemplo, `claude-sonnet-5-5`, `gpt-6-luna`, `gemini-3.6-flash`)
 
 ### Autorrelleno con variables de entorno
 
@@ -117,7 +117,7 @@ El endpoint es obligatorio — esta opción no tiene host predeterminado. Usa lo
 1. Obtén una clave de API en [aistudio.google.com](https://aistudio.google.com)
 2. En Ajustes > Integraciones de VMark, selecciona **Google AI**
 3. Pega tu clave de API
-4. Elige un modelo (predeterminado: `gemini-2.0-flash`)
+4. Elige un modelo (predeterminado: `gemini-3.6-flash`)
 
 ### Configuración: Ollama API (REST)
 

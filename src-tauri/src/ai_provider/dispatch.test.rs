@@ -201,7 +201,12 @@ async fn capture_one_request() -> (String, Arc<Mutex<Vec<u8>>>) {
 
 #[tokio::test]
 async fn rest_arms_fall_back_to_current_model_ids_when_the_model_is_omitted() {
+    // Google AI's host is hard-coded, so its fallback cannot be captured off
+    // a loopback server; the table entry the arm reads is pinned here.
+    assert_eq!(super::fallback_model("google-ai"), "gemini-3.6-flash");
+
     for (provider, expected) in [("anthropic", "claude-sonnet-5-5"), ("openai", "gpt-6-luna")] {
+        assert_eq!(super::fallback_model(provider), expected, "{provider}");
         let (endpoint, captured) = capture_one_request().await;
         let sink = Arc::new(RecordingSink::new());
         let mut req = request(provider, "hi");

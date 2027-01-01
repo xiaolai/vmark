@@ -10,7 +10,7 @@
 // ---------------------------------------------------------------------------
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
-const MODEL = "claude-sonnet-4-5"; // Reliable for structured JSON output
+const MODEL = "claude-sonnet-5-5"; // Reliable for structured JSON output
 
 export async function callClaude(systemPrompt: string, userMessage: string): Promise<string> {
   const apiKey = process.env.ANTHROPIC_API_KEY;

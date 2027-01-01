@@ -67,7 +67,7 @@ Wenn Sie einen REST-Anbieter auswählen, erscheinen drei Felder:
 
 - **API-Endpunkt** — Die Basis-URL (für Google AI ausgeblendet, da ein fester Endpunkt verwendet wird). Ein abschließendes `/v1` ist in Ordnung — VMark normalisiert es, sodass der Pfad nicht verdoppelt wird (z. B. funktionieren `https://host/v1` und `https://host` beide)
 - **API-Schlüssel** — Ihr geheimer Schlüssel. Er wird im Anmeldedatenspeicher Ihres Betriebssystems aufbewahrt, nie in `localStorage` oder einer Klartext-Einstellungsdatei — siehe [Wo API-Schlüssel liegen](#wo-api-schlussel-liegen)
-- **Modell** — Der Modell-Bezeichner (z. B. `claude-sonnet-5-5`, `gpt-6-luna`, `gemini-2.0-flash`)
+- **Modell** — Der Modell-Bezeichner (z. B. `claude-sonnet-5-5`, `gpt-6-luna`, `gemini-3.6-flash`)
 
 ### Automatisches Ausfüllen von Umgebungsvariablen
 
@@ -117,7 +117,7 @@ Der Endpunkt ist erforderlich — für diesen Eintrag gibt es keinen Standard-Ho
 1. API-Schlüssel von [aistudio.google.com](https://aistudio.google.com) abrufen
 2. In VMark Einstellungen > Integrationen **Google AI** auswählen
 3. API-Schlüssel einfügen
-4. Modell auswählen (Standard: `gemini-2.0-flash`)
+4. Modell auswählen (Standard: `gemini-3.6-flash`)
 
 ### Einrichtung: Ollama API (REST)
 
